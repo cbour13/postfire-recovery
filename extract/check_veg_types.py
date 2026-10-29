@@ -1,9 +1,12 @@
-"""Label each fire's vegetation type from the 2016 National Land Cover Database (NLCD).
+"""Label each fire's vegetation type from the National Land Cover Database (NLCD).
 
 Reads extract/fires.csv, measures what share of each fire's MTBS perimeter was
-forest, shrubland, grassland or developed land in 2016 (before every fire in the
-list), sets veg_type from the largest share, and saves the file back with the
-shares added as columns.
+forest, shrubland, grassland or developed land, sets veg_type from the largest
+share, and saves the shares back into the same file. Recent fires use the 2016
+map; older fires use the 2001 map (the earliest NLCD year).
+
+Rows that already have land-cover shares are skipped, so a rerun only fills in
+newly added fires and never changes existing values.
 
 Run from your project folder:  python extract/check_veg_types.py
 """
@@ -16,12 +19,10 @@ ee.Initialize(project="postfire-recovery-512320")  # <- your Cloud project ID
 FIRES_CSV = "extract/fires.csv"
 
 mtbs = ee.FeatureCollection("USFS/GTAC/MTBS/burned_area_boundaries/v1")
-landcover_2016 = (
-    ee.ImageCollection("USGS/NLCD_RELEASES/2019_REL/NLCD")
-    .filter(ee.Filter.eq("system:index", "2016"))
-    .first()
-    .select("landcover")
-)
+nlcd = ee.ImageCollection("USGS/NLCD_RELEASES/2019_REL/NLCD")
+
+# Which NLCD map year to use for each fire_group in fires.csv.
+NLCD_YEAR = {"recent": "2016", "older": "2001"}
 
 # NLCD class codes
 EVERGREEN_FOREST = [42]        # conifers, but also California live oaks
@@ -30,12 +31,19 @@ SHRUB = [52]                   # shrub/scrub, which includes chaparral
 GRASS = [71]                   # grassland/herbaceous
 DEVELOPED = [21, 22, 23, 24]   # roads, houses, towns
 
+PCT_COLS = ["pct_evergreen_forest", "pct_other_forest", "pct_shrub", "pct_grass", "pct_developed"]
 
-def landcover_shares(event_id):
+
+def landcover_map(year):
+    """Return the NLCD land-cover image for one year, e.g. "2016"."""
+    return nlcd.filter(ee.Filter.eq("system:index", year)).first().select("landcover")
+
+
+def landcover_shares(event_id, landcover):
     """Return the share of each land-cover group inside one fire's perimeter."""
     perimeter = mtbs.filter(ee.Filter.eq("Event_ID", event_id)).first().geometry()
     counts = (
-        landcover_2016.reduceRegion(
+        landcover.reduceRegion(
             reducer=ee.Reducer.frequencyHistogram(),
             geometry=perimeter,
             scale=30,
@@ -73,31 +81,49 @@ def label(s):
     return {"shrub": "chaparral", "grass": "grassland"}[top]
 
 
+def measure_fires(todo):
+    """Measure shares, veg_type and veg_group for each fire in todo."""
+    rows = {}
+    for i, fire in todo.iterrows():
+        year = NLCD_YEAR[fire["fire_group"]]
+        shares = landcover_shares(fire["event_id"], landcover_map(year))
+        shares["veg_type"] = label(shares)
+        rows[i] = shares
+        print(f"done: {fire['event_id']} (NLCD {year})")
+
+    result = pd.DataFrame.from_dict(rows, orient="index")
+    result[PCT_COLS] = (result[PCT_COLS] * 100).round(1)
+
+    # Simple two-group label for analysis: forest if forest is at least half the fire.
+    forest_share = result["pct_evergreen_forest"] + result["pct_other_forest"]
+    result["veg_group"] = forest_share.ge(50).map({True: "forest", False: "shrubland"})
+    return result
+
+
 fires = pd.read_csv(FIRES_CSV)
-rows = []
-for event_id in fires["event_id"]:
-    shares = landcover_shares(event_id)
-    shares["veg_type"] = label(shares)
-    rows.append(shares)
-    print("done:", event_id)
 
-result = pd.DataFrame(rows)
+# Add any result columns that don't exist yet. Results are written into these
+# columns, never added as new ones, so rerunning never duplicates columns.
+for col in PCT_COLS + ["veg_type", "veg_group"]:
+    if col not in fires.columns:
+        fires[col] = None
 
-# Clear results from any earlier run, so rerunning never duplicates columns.
-old_cols = [c for c in fires.columns if c.startswith("pct_") or c in ("veg_type", "veg_group")]
-fires = fires.drop(columns=old_cols)
-fires = pd.concat([fires, result], axis=1)
+# Only measure fires that are missing land-cover shares.
+todo = fires[fires[PCT_COLS].isna().any(axis=1)]
 
-pct_cols = [c for c in fires.columns if c.startswith("pct_")]
-fires[pct_cols] = (fires[pct_cols] * 100).round(1)
+unknown = todo.loc[~todo["fire_group"].isin(NLCD_YEAR), "fire_group"].unique()
+if len(unknown):
+    raise ValueError(f"No NLCD year set for fire_group {list(unknown)}; expected one of {list(NLCD_YEAR)}")
 
-# Simple two-group label for analysis: forest if forest is at least half the fire.
-forest_share = fires["pct_evergreen_forest"] + fires["pct_other_forest"]
-fires["veg_group"] = forest_share.ge(50).map({True: "forest", False: "shrubland"})
+if todo.empty:
+    print("Every fire already has land-cover shares, so nothing was measured or saved.")
+else:
+    result = measure_fires(todo)
+    fires.loc[result.index, result.columns] = result
+    fires.to_csv(FIRES_CSV, index=False)
 
-fires.to_csv(FIRES_CSV, index=False)
 print()
-print(fires[["fire_name", "veg_group", "veg_type", *pct_cols]].to_string(index=False))
+print(fires[["fire_name", "fire_group", "veg_group", "veg_type", *PCT_COLS]].to_string(index=False))
 
 flagged = fires[fires["pct_developed"] > 10]
 if not flagged.empty:
