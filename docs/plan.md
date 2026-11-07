@@ -2,21 +2,27 @@
 
 # READ FIRST (for Claude Code)
 
-- **Plan version 1**, exported 2026-11-06 from doc revision 138.
+- **Plan version 2**, exported 2026-11-06 from doc revision 159. It replaces version 1.
 - This file is a snapshot of Christian's plan. He replaces it whenever the plan changes; the newest version always wins over anything you remember.
 - `- [x]` items are done. The indented notes under an item say what was actually done or decided. `- [ ]` items are not done.
 - "Decision for you" means the decision belongs to Christian. Never make it yourself; stop and ask.
 - The architecture diagram is an image in the original and is not included here.
 
-## Changes in this version
+## Changes since version 1
 
-First version of this file. Where the plan stands:
+Christian approved these method changes on Nov 6:
 
-- Day 0 is complete. `extract/fires.csv` has 36 fires: 18 recent (2017 to 2020) and 18 older (2000 to 2010), 9 forest and 9 shrubland in each group.
-- Reburns use MTBS plus CAL FIRE perimeters (fire perimeters and prescribed burns), with two measures: `reburn_share_full` and `reburn_share_6yr`.
-- Reburn rule decided: stop tracking a point at its reburn year (censor it). Day 1 records each point's `reburn_year`; Day 3 applies the censoring; Day 4 adds two checks.
-- Day 1 control points must avoid areas burned in MTBS or CAL FIRE perimeters. Which years they must be fire-free for the older fires is still Christian's decision.
-- Day 3 has an optional disturbance flag; its thresholds are Christian's decision.
+- **Recovery index denominator.** The control side is now a control trend, not a plain average: regress log NBR (and log NDVI) of each fire's controls on control-point and year fixed effects, with controls weighted by entropy balancing to match the fire's burned points on elevation, slope, northness, pre-fire NBR and land cover. Trend = exp(year effect for t minus mean year effect over the 3 baseline summers). See "The question and the data".
+- **Control window (decided; no longer an open decision).** Controls must be fire-free in the 10 years before ignition. After the fire, a control that burns drops out of the control trend from its burn year.
+- **Prior-fire rule for burned points.** Before sampling, remove any part of a perimeter that burned in the 10 years before ignition. Record the share removed and each point's most recent earlier fire year.
+- **Sample size.** 1,000 controls per fire (was 500), so about 2,000 points per fire and about 1.5 million point-year rows.
+- **Day 1 covariates.** Each point also gets its NLCD land-cover class (2016 map for recent fires, 2001 for older), needed for the control weights.
+- **Thresholds.** SE_f comes from resampling 1 km blocks of controls, not single points. Before fixing thresholds, check whether control RI spreads out over time; if so, use thresholds by years since fire.
+- **Day 3 data quality report** adds the share of each fire removed by the prior-fire rule and control counts per fire and per fire group.
+- **Day 4 regression** is now two stages: stage 1 within fires with fire fixed effects (wild cluster bootstrap); stage 2 between fires, regressing the stage-1 fire effects on rain, forest vs. shrubland and older vs. recent (36 observations, HC3 errors).
+- **Day 4 time to recovery.** Kaplan-Meier bands come from resampling whole fires, and censoring includes reburns. The log-rank test is replaced by a discrete-time hazard model (logistic regression on point-years at risk, errors clustered by fire).
+- **Day 4 robustness** adds a rerun with controls 2 to 5 km out, plus the two reburn checks.
+- **Day 5.** Check calibration overall and fire by fire.
 
 ---
 
@@ -44,18 +50,18 @@ For each sample point, take one value per year: the median of cloud-free Landsat
 
 **RI(t) = \[NBR(t) ÷ NBR(pre)\] ÷ \[NBR\_ctrl(t) ÷ NBR\_ctrl(pre)\]**
 
-NBR\_ctrl is the mean over that fire's control points. RI = 1 means back to the pre-fire level, relative to unburned land that same year. "Recovered" is set from your control points. Compute the same index for every control point, against its fire's control average: unburned land hovers around 1, and the spread shows normal year-to-year noise. A burned point counts as recovered when its RI is at or above the 10th percentile of its own fire's control RI (partially pooled, below), meaning it is indistinguishable from unburned land, and stays there for 2 summers in a row, so one wet year doesn't count. The NDVI version gets its own threshold, set the same way. This follows Martín-Ortiz et al. (2026): an empirical threshold from each fire's own unburned controls, and recovery counted only once it persists. So the threshold is computed per fire, and a point that first reaches it in 2026 counts as not yet recovered (censored), because its second summer isn't observed. "Slow" still needs a rule; for example, RI below 0.7 at year 3. If you set it from data instead, for example as the year-3 value that best predicts non-recovery by year 15 in the older fires, treat it like any tuned setting: choose it inside the training fires only, check how much it moves across different groupings of fires, and among cutoffs within one standard error of the best, take the more conservative one. Justify both in the README.
+NBR\_ctrl(t) ÷ NBR\_ctrl(pre) is the fire's control trend, estimated rather than averaged. Regress log NBR of the fire's control points on a fixed effect for each control point and each year, with controls weighted to match the fire's burned points on elevation, slope, northness, pre-fire NBR and land cover (entropy balancing). The trend is exp(year effect for t − mean year effect over the 3 baseline summers). Each control's own fixed effect means controls entering or leaving don't move the trend, and a control drops out from the year it burns. RI = 1 means back to the pre-fire level, relative to unburned land that same year. "Recovered" is set from your control points. Compute the same index for every control point, against its fire's control trend: unburned land hovers around 1, and the spread shows normal year-to-year noise. A burned point counts as recovered when its RI is at or above the 10th percentile of its own fire's control RI (partially pooled, below), meaning it is indistinguishable from unburned land, and stays there for 2 summers in a row, so one wet year doesn't count. The NDVI version gets its own threshold, set the same way. This follows Martín-Ortiz et al. (2026): an empirical threshold from each fire's own unburned controls, and recovery counted only once it persists. So the threshold is computed per fire, and a point that first reaches it in 2026 counts as not yet recovered (censored), because its second summer isn't observed. "Slow" still needs a rule; for example, RI below 0.7 at year 3. If you set it from data instead, for example as the year-3 value that best predicts non-recovery by year 15 in the older fires, treat it like any tuned setting: choose it inside the training fires only, check how much it moves across different groupings of fires, and among cutoffs within one standard error of the best, take the more conservative one. Justify both in the README.
 
 **Partial pooling for fires with few controls.** Each fire's threshold is blended with the pooled threshold (all fires' control points together), weighted by how precisely the fire's own threshold is estimated. A fire with many controls keeps nearly its own value; one with few moves toward the pool, so no cutoff for "too few" is needed:
 
 **Partially pooled threshold: τ̂\_f = w\_f · τ\_f + (1 − w\_f) · τ\_pool,   where w\_f = σ²\_between ÷ (σ²\_between + SE\_f²)**
 
 - τ\_f: the fire's own 10th percentile of control RI
-- SE\_f: its standard error, from resampling the fire's control points (not point-years) about 1,000 times and recomputing the percentile
+- SE\_f: its standard error, from resampling 1 km blocks of the fire's control points about 1,000 times and recomputing the percentile; blocks rather than single points, because nearby controls aren't independent
 - σ²\_between: how much true thresholds differ between fires, estimated as the variance of the τ\_f values minus the average SE\_f²; if that comes out zero or negative, set it to zero, which gives every fire the pooled threshold
 - τ\_pool: the 10th percentile of all control RI, pooled across fires
 
-This is an empirical Bayes (shrinkage) estimate. It stabilizes the threshold only: the yearly control average inside each fire's recovery index still comes from that fire's own controls.
+This is an empirical Bayes (shrinkage) estimate. It stabilizes the threshold only: the yearly control trend inside each fire's recovery index still comes from that fire's own controls.
 
 **Optional upgrade: a full Bayesian hierarchical model.** Model each fire's control RI with its own distribution, whose parameters are drawn from a shared distribution across all fires, and fit it with MCMC (PyMC or Stan). Each fire's threshold is the 10th percentile of its fitted distribution. Fires with few controls borrow strength from the others, as in partial pooling, and the uncertainty in each threshold carries through to recovery times. Costs: priors to choose and defend, convergence checks (trace plots, R-hat), and longer run times. Report it alongside the partial pooling result.
 
@@ -78,7 +84,7 @@ State the main limit plainly: neither index measures trees directly. A conifer f
 
 **Which fires.** Use two groups, about 36 California wildfires in total. The **recent group** is your 18 fires from 2017 to 2020, with 6 to 9 summers of recovery by 2026. The **older group** is about 18 fires that started in 2000 to 2010, chosen from a pool of 147 candidates, with 16 to 26 summers by 2026: long enough to see full recovery, or its absence. Both groups mix shrubland and forest fires, and skip fires that burned mostly through towns, where rebuilding distorts greenness. The year-3 analyses use all 36 fires. Older fires are more likely to have burned again since, so Day 0 measures how much of each fire burned again, using both MTBS and CAL FIRE perimeters.
 
-Scale: about 36 fires × 1,500 points × 12 to 29 summers is roughly 1 million point-year rows, still easy for DuckDB on a laptop.
+Scale: about 36 fires × 2,000 points × 12 to 29 summers is roughly 1.5 million point-year rows, still easy for DuckDB on a laptop.
 
 ## Day 0, tonight (about 2 hours)
 
@@ -141,20 +147,21 @@ Goal: accounts ready, Earth Engine working from Python, and a shortlist of fires
 
 ## Day 1: sample points in Earth Engine (about 5½ hours)
 
-Goal: about 1,500 sample points per fire, burned and control, each with severity and terrain, saved as a CSV.
+Goal: about 2,000 sample points per fire (1,000 burned, 1,000 control), each with severity and terrain, saved as a CSV.
 
 - [ ] Write `extract/sample_points.py`. Load your fires from the MTBS boundaries by `Event_ID`, and export a fire table: ID, name, ignition date, acres, and centroid.
 
   **Started.** The first step is written: it loads the fires by Event\_ID and saves the fire table to `data/raw/fires_table.csv`, now including `fire_group`. It has only run on the 18 recent fires, and the older fires are now in fires.csv, so it's ready to rerun. The sampling steps aren't written yet.
+- [ ] Before sampling, remove any part of each fire's perimeter that burned in the 10 years before its ignition, using the combined MTBS and CAL FIRE perimeters, so every baseline is steady (decided Nov 6). Record the share of each fire removed, and store each point's most recent earlier fire year.
 - [ ] For each fire, take that year's CONUS severity mosaic (filter by date and `study_area`). Draw a stratified sample of 250 points per severity class 1 to 4 inside the perimeter with `stratifiedSample`, using a fixed seed. Skip classes 0, 5 and 6.
-- [ ] Draw 500 control points in a ring 1 to 5 km outside the perimeter, after removing any area that burned in another fire since 2007, using the same MTBS and CAL FIRE perimeters as the Day 0 reburn check. Controls must not have burned recently themselves. For the older fires, "since 2007" no longer works. Decision for you: which years a control point must be fire-free (for example, from 3 summers before its fire through 2026).
+- [ ] Draw 1,000 control points in a ring 1 to 5 km outside the perimeter, after removing any area that burned in another fire in the 10 years before ignition, using the same MTBS and CAL FIRE perimeters as the Day 0 reburn check. After the fire, a control that burns stays in the control trend until its burn year, then drops out; record that year like a reburn year (decided Nov 6).
 - [ ] Give every point, burned and control, a reburn year: the first year a later fire in the combined MTBS and CAL FIRE perimeters covers it, or blank if none. Your Day 0 reburn rule decides how it is used.
-- [ ] Add elevation, slope and aspect to every point from SRTM with `sampleRegions`.
+- [ ] Add each point's NLCD land-cover class (2016 map for recent fires, 2001 for older) and elevation, slope and aspect from SRTM with `sampleRegions`.
 - [ ] Export with `ee.batch.Export.table.toDrive`. Exports run as background tasks, so check `task.status()`, then download to `data/raw/`.
 - [ ] In Python, compute each burned point's distance to the fire's edge with geopandas in California Albers (EPSG:3310). Unburned edges are where seeds blow in from, so this is a strong feature later.
 - [ ] Map one fire's points over its perimeter to check them by eye. geemap layers the perimeter, the severity map and your points on one interactive map in a notebook.
 
-Done when: `data/raw/points.csv` has roughly 1,500 rows per fire, and the map shows control points outside the perimeter and burned points inside.
+Done when: `data/raw/points.csv` has roughly 2,000 rows per fire, and the map shows control points outside the perimeter and burned points inside.
 
 ## Day 2: greenness per year, plus weather (about 6½ hours)
 
@@ -176,14 +183,14 @@ Goal: raw tables become clean, tested analysis tables in three SQL layers, rebui
 
 - [ ] Staging, one model per raw table in `sql/staging/`: cast types, turn the MTBS ignition date (milliseconds since 1970) into a date, label severity classes, and add northness as the cosine of aspect.
 - [ ] Define post-fire year 1 as the first summer that starts after ignition. Drop summer composites that straddle the ignition date, and keep the 3 summers before it as the baseline.
-- [ ] Intermediate models: each point's pre-fire baseline, each fire's control mean by year, and weather by water year (October to September), with rain as a percent of the 1991 to 2020 average. Also compute the recovery index for the control points and take its 10th percentile for each fire: that's each fire's raw threshold. Then partially pool the thresholds toward the pooled value (see "Partial pooling" in The question and the data), and fix them before any Day 4 analysis.
+- [ ] Intermediate models: each point's pre-fire baseline, each fire's control trend by year, estimated as defined in The question and the data (weighted, with control-point and year fixed effects; control-years with NBR at or below 0 can't be logged, so drop and count them), and weather by water year (October to September), with rain as a percent of the 1991 to 2020 average. Also compute the recovery index for the control points and take its 10th percentile for each fire: that's each fire's raw threshold. Then partially pool the thresholds toward the pooled value (see "Partial pooling" in The question and the data), and fix them before any Day 4 analysis. Before fixing them, check whether control RI spreads out as years pass; if it does, set the thresholds by years since fire.
 - [ ] Drop points, both burned and control, with a pre-fire mean NDVI below 0.2 (rock, roads, bare ground) or a pre-fire mean NBR below 0.1, where the NBR recovery ratio becomes unstable because it divides by a number near zero or below it. A point that fails either screen is dropped from both the NBR and NDVI analyses, so the two compare the same points. Controls are screened too because they set the recovery thresholds. Check the pre-fire NBR distribution first: 0.1 is a judgment value, and sparse shrubland loses the most points, so report drops per fire and per vegetation group. Also drop summers with fewer than 3 clear scenes. Optional: instead of leaving those summers as gaps, fill them inside a Bayesian model of each point's recovery curve, fit with MCMC (PyMC or Stan), so each filled value comes with its uncertainty. Flag every filled summer. Many gaps will come from smoke, and smoky years are dry, high-fire years when recovery may stall, so the gaps aren't random: compare results with and without the filled values. Count every drop for the quality report. Apply your reburn rule from Day 0 here as well.
 - [ ] Optional (decision for you): flag disturbances neither perimeter set maps, such as 2026 fires. After year 2, flag a point when its recovery index drops by at least 0.2 in one summer while its fire's control mean moves less than 0.05; both thresholds are yours to set. Treat a flagged point as censored from that year. Flag controls the same way, and drop flagged controls before setting thresholds.
 - [ ] Marts in `sql/marts/`: `mart_point_year` with two recovery indexes per point per year, NBR (main) and NDVI (robustness check); `mart_point_recovery` with one row per burned point (RI at years 1, 3 and 5, years to recovery, a still-not-recovered flag, and model features); `mart_fire_summary` for the dashboard.
 - [ ] Use window functions where they fit: `LAG` for year-over-year change, and the first year a point reaches the recovery threshold and stays at or above it the next summer (LEAD looks one summer ahead).
 - [ ] Write tests in `sql/tests/`, each a query that returns rows only when something is wrong: unique point-year keys, NDVI between −1 and 1, every point linked to a fire, 3 baseline summers per fire, and no control point inside any perimeter.
 - [ ] Write `run_sql.py` to run the models in order, then the tests, failing loudly on any test that returns rows.
-- [ ] Write `docs/data_quality.md`: rows at each layer, and what was dropped and why.
+- [ ] Write `docs/data_quality.md`: rows at each layer, what was dropped and why, the share of each fire removed by the 10-year prior-fire rule, and control counts per fire and per fire group.
 
 Done when: one command rebuilds the warehouse from raw and every test passes. Stretch: port the models to dbt with the DuckDB adapter, which analytics engineering roles look for.
 
@@ -193,9 +200,9 @@ Goal: 3 to 5 findings, each with a number and a chart, from methods that hold up
 
 - [ ] Recovery curves: median recovery index by years since fire, one line per severity class. Build confidence bands by resampling whole fires, not points. Points in the same fire aren't independent, and saying so earns credibility.
 - [ ] Control comparison: for one fire, plot raw NDVI for burned and control points by calendar year. It's the same logic as an A/B test with a pre-period, and it shows why dry years don't fool your measure.
-- [ ] Regression: explain RI at year 3 with severity, slope, northness, elevation, distance to edge, baseline NDVI, and rain in the first 2 years. Fit it with statsmodels, and get p-values from a wild cluster bootstrap by fire using the wildboottest package; it treats each fire as a group and stays reliable with few fires, where regular clustered standard errors are too optimistic. Write one plain sentence per coefficient that matters. As a robustness check, also compute Conley standard errors, which allow points close together on the map to be correlated, including across fire boundaries. Run them at two or three distance cutoffs (decision for you, for example 1, 5 and 20 km) and report whether conclusions change. pyfixest doesn't list Conley errors, so use R's fixest package or code them by hand in Python.
-- [ ] Time to recovery: Kaplan–Meier curves by severity with lifelines, treating points not yet recovered by 2026 as censored. Add a log-rank test. This is the same survival analysis used for customer retention and churn. The older fires give 16 to 26 summers, long enough to see full recovery or its absence: report time to full recovery by severity and by forest vs. shrubland, and the share of points still not recovered by 2026.
-- [ ] Required robustness check: repeat the recovery curves, the regression and the time-to-recovery analysis with the NDVI recovery index. Report results for both indices, and note where they disagree, especially in conifer fires. Also, following Martín-Ortiz et al. (2026), rerun time to recovery using each point's own pre-fire baseline without the control adjustment, and report whether recovery times change. Optional cross-checks: measure recovery with LandTrendr, built into Earth Engine as ee.Algorithms.TemporalSegmentation.LandTrendr, and compare your recovery metrics with the spectral-recovery Python package.
+- [ ] Regression, in two stages. Stage 1, within fires: explain RI at year 3 with severity, slope, northness, elevation, distance to edge and baseline NDVI, plus a fixed effect for each fire, which removes any fire-level error in the control trend from these effects. Fit it with statsmodels, and get p-values from a wild cluster bootstrap by fire using the wildboottest package; it treats each fire as a group and stays reliable with few fires, where regular clustered standard errors are too optimistic. Stage 2, between fires: regress each fire's estimated fixed effect from stage 1 on rain in the first 2 years, forest vs. shrubland and older vs. recent, with the 36 fires as observations and robust (HC3) standard errors. Write one plain sentence per coefficient that matters. As a robustness check, also compute Conley standard errors, which allow points close together on the map to be correlated, including across fire boundaries. Run them at two or three distance cutoffs (decision for you, for example 1, 5 and 20 km) and report whether conclusions change. pyfixest doesn't list Conley errors, so use R's fixest package or code them by hand in Python.
+- [ ] Time to recovery: Kaplan–Meier curves by severity with lifelines, treating points not yet recovered by 2026, or reburned first, as censored, with confidence bands from resampling whole fires. Instead of a log-rank test, which treats points as independent, fit a discrete-time hazard model: a logistic regression on point-years at risk, with severity, vegetation group and fire group, and standard errors clustered by fire. This is the same survival analysis used for customer retention and churn. The older fires give 16 to 26 summers, long enough to see full recovery or its absence: report time to full recovery by severity and by forest vs. shrubland, and the share of points still not recovered by 2026.
+- [ ] Required robustness check: repeat the recovery curves, the regression and the time-to-recovery analysis with the NDVI recovery index. Report results for both indices, and note where they disagree, especially in conifer fires. Also, following Martín-Ortiz et al. (2026), rerun time to recovery using each point's own pre-fire baseline without the control adjustment, and report whether recovery times change. Rerun the main results with controls only 2 to 5 km out, to check for spillover from fire lines and salvage logging. For the reburn rule, compare years 1 and 2 of points that later reburned with points that didn't, and rerun the main results with reburned points dropped entirely. Optional cross-checks: measure recovery with LandTrendr, built into Earth Engine as ee.Algorithms.TemporalSegmentation.LandTrendr, and compare your recovery metrics with the spectral-recovery Python package.
 - [ ] Save charts to `docs/figures/` and write `docs/findings.md`, one short paragraph per finding.
 
 Done when: each finding states a number, the chart behind it, and its caveat.
@@ -215,7 +222,7 @@ Goal: a model that flags slow-recovery areas right after a fire, honestly tested
 * [ ] Validate with `GroupKFold` grouped by fire, so each test fold holds whole fires. Also run plain random K-fold and report the gap: nearby points leak information, and showing that you caught it is a strong interview story. Use one fixed, seeded fold assignment so every model is tested on the same fires. Tune any settings, such as gradient boosting's, inside each fold's training fires only, never on its test fires. Report each fold's score as well as the average, and repeat with a few different fold assignments to see how stable the ranking of models is. List each fire's held-out score: if one fire dominates, investigate it (bad controls, a reburn, development), and exclude it only for a documented reason outside the model, reporting results with and without it. A model that scores better on held-out fires than on its training fires is a warning sign, not good news.
 * [ ] Compare 3 models: severity only (the rule of thumb managers already use), logistic regression on all features, and `HistGradientBoostingClassifier`.
 * [ ] Report ROC AUC, plus a budget metric: if crews can visit 20% of the burned area, what share of the slow areas do the model's top 20% of picks catch, compared with severity alone?
-* [ ] Check calibration, then explain the model with permutation importance and partial dependence plots for distance to edge and severity.
+* [ ] Check calibration overall and fire by fire, to catch fire-level label shifts, then explain the model with permutation importance and partial dependence plots for distance to edge and severity.
 * [ ] Map predicted risk against actual slow areas for one held-out fire. lonboard can map all points at once in a notebook.
 * [ ] Write `docs/model_card.md`: training data, intended use, metrics on held-out fires, and known limits.
 
