@@ -157,7 +157,8 @@ def main():
     rows_all["l8_era"] = era_l8(rows_all, first)
     haz = hazard_with_era(rows_all)
     saved = pd.read_csv(RESULTS / "hazard_ratios.csv", float_precision="round_trip")
-    saved = saved[saved["contrast"] == "recent vs older"].set_index("veg_group")["hr"]
+    saved = saved[(saved["contrast"] == "recent vs older")
+                  & (saved["bound"] == "upper")].set_index("veg_group")["hr"]
     main_rows = haz[haz["model"] == "main"].set_index("veg_group")["recent_hr"]
     print(f"main hazard model reproduces analysis/hazard.py's recent HR: "
           f"largest gap {(main_rows - saved).abs().max():.2e}")

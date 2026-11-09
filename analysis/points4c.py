@@ -5,8 +5,10 @@ by point_id; its row number is its code everywhere in Part 4C.
   observed summers  valid and natural post-fire summers (rel_year >= 1) with RI
   last_observed     the last observed summer (0 if none)
   last_natural      the last natural post-fire summer, observed or gap (0 if none)
-  W                 n x 24: area weight x NBR censoring weight at each year
-                    (analysis/ipcw.py), 0 where the summer is not natural
+  max_year          the last post-fire year of any kept burned point (from the
+                    data; it was fixed at 24 before the Day 4 review)
+  W                 n x max_year: area weight x NBR censoring weight at each
+                    year (analysis/ipcw.py), 0 where the summer is not natural
 Outcomes: a recovery result (sql/rules/recovery.sql's rec_result, or the
 warehouse's) aligned to the codes, with each point's bootstrap copies.
 """
@@ -17,7 +19,6 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "data" / "results"
-MAX_YEAR = 24
 VEG_GROUPS = ("forest", "shrubland")
 
 
@@ -27,7 +28,8 @@ class Points:
             WITH summers AS (
                 SELECT point_id,
                        max(rel_year) FILTER (WHERE valid AND is_natural) AS last_observed,
-                       max(rel_year) FILTER (WHERE is_natural) AS last_natural
+                       max(rel_year) FILTER (WHERE is_natural) AS last_natural,
+                       max(rel_year) AS last_year
                 FROM mart_point_year
                 WHERE NOT is_control AND rel_year >= 1
                 GROUP BY point_id
@@ -35,10 +37,12 @@ class Points:
             SELECT m.point_id, m.event_id, m.fire_name, m.cluster_id, m.fire_group,
                    m.veg_group, m.severity_class, m.area_weight, m.park_or_wilderness,
                    coalesce(s.last_observed, 0) AS last_observed,
-                   coalesce(s.last_natural, 0) AS last_natural
+                   coalesce(s.last_natural, 0) AS last_natural,
+                   coalesce(s.last_year, 0) AS last_year
             FROM mart_point_recovery AS m LEFT JOIN summers AS s USING (point_id)
             ORDER BY m.point_id
         """).df()
+        self.max_year = int(self.df.pop("last_year").max())
         self.n = len(self.df)
         self.code = pd.Series(np.arange(self.n), index=self.df["point_id"].to_numpy())
         self.veg = np.searchsorted(VEG_GROUPS, self.df["veg_group"].to_numpy())
@@ -66,10 +70,13 @@ class Points:
         self.W = self.ipcw * self.area[:, None]
 
     def ipcw_matrix(self, ipcw):
-        """n x MAX_YEAR censoring weights from point_id, rel_year, weight (0 elsewhere)."""
-        C = np.zeros((self.n, MAX_YEAR))
+        """n x max_year censoring weights from point_id, rel_year, weight (0 elsewhere)."""
+        years = ipcw["rel_year"].to_numpy(dtype=int)
+        if len(years) and (years.min() < 1 or years.max() > self.max_year):
+            raise ValueError(f"censoring weights outside years 1 to {self.max_year}")
+        C = np.zeros((self.n, self.max_year))
         code = self.code[ipcw["point_id"]].to_numpy()
-        C[code, ipcw["rel_year"].to_numpy(dtype=int) - 1] = ipcw["weight"].to_numpy(dtype=float)
+        C[code, years - 1] = ipcw["weight"].to_numpy(dtype=float)
         return C
 
     def ri_at(self, year):

@@ -30,7 +30,9 @@ trimmed (capped) at the 1st and 99th percentiles of all natural point-year
 weights of the index.
 
 Writes data/results/ipcw_weights.parquet (point_id, idx, rel_year,
-weight_raw, weight) and data/results/ipcw_coefficients.csv.
+weight_raw, weight), data/results/ipcw_coefficients.csv and
+data/results/ipcw_summary.csv (weight_summary per index at lambda 0.01 and
+at the check lambda 1).
 
 Usage: .venv/bin/python analysis/ipcw.py
 """
@@ -217,16 +219,34 @@ def weights_for(points, observed, idx, lam):
     return natural, coefs.assign(idx=idx, lam=lam), info
 
 
-def summarize(natural, info, label):
-    q = lambda w: np.percentile(w, [0, 1, 50, 99, 100])  # noqa: E731
-    raw, cut = q(natural["weight_raw"]), q(natural["weight"])
-    print(f"\n{label}: {info['rows']:,} rows at risk, {info['events']:,} events, "
-          f"{len(natural):,} natural point-years")
+def weight_summary(natural, info, idx, lam):
+    """One row of ipcw_summary.csv: the fit's size, the raw and trimmed
+    weights' min, 1st percentile, median, 99th percentile and max, the share
+    trimmed, the caps, and the smallest and largest mean trimmed weight
+    across years since fire."""
+    q = ("min", "p1", "median", "p99", "max")
+    row = {"idx": idx, "lam": lam, "rows_at_risk": info["rows"], "events": info["events"],
+           "natural_point_years": len(natural)}
+    for kind, col in (("raw", "weight_raw"), ("trimmed", "weight")):
+        row.update({f"{kind}_{name}": v for name, v in
+                    zip(q, np.percentile(natural[col], [0, 1, 50, 99, 100]))})
+    by_year = natural.groupby("rel_year")["weight"].mean()
+    row.update(share_trimmed=float((natural["weight"] != natural["weight_raw"]).mean()),
+               cap_lo=info["trim_lo"], cap_hi=info["trim_hi"],
+               trimmed_mean_by_year_min=by_year.min(), trimmed_mean_by_year_max=by_year.max())
+    return row
+
+
+def summarize(natural, info, label, idx, lam):
+    s = weight_summary(natural, info, idx, lam)
+    print(f"\n{label}: {s['rows_at_risk']:,} rows at risk, {s['events']:,} events, "
+          f"{s['natural_point_years']:,} natural point-years")
     print("              min      p1   median     p99      max")
-    print("  raw     " + " ".join(f"{v:8.4f}" for v in raw))
-    print("  trimmed " + " ".join(f"{v:8.4f}" for v in cut))
-    print(f"  share trimmed: {(natural['weight'] != natural['weight_raw']).mean():.4f} "
-          f"(caps {info['trim_lo']:.4f}, {info['trim_hi']:.4f})")
+    for kind in ("raw", "trimmed"):
+        print(f"  {kind:<8}" + " ".join(f"{s[f'{kind}_{n}']:8.4f}"
+                                      for n in ("min", "p1", "median", "p99", "max")))
+    print(f"  share trimmed: {s['share_trimmed']:.4f} (caps {s['cap_lo']:.4f}, {s['cap_hi']:.4f})")
+    return s
 
 
 def main():
@@ -235,10 +255,10 @@ def main():
     observed = load_observed_ri(con)
     con.close()
 
-    saved, coefs = [], []
+    saved, coefs, summaries = [], [], []
     for idx in INDICES:
         natural, c, info = weights_for(points, observed, idx, LAMBDA)
-        summarize(natural, info, f"{idx.upper()}, lambda {LAMBDA}")
+        summaries.append(summarize(natural, info, f"{idx.upper()}, lambda {LAMBDA}", idx, LAMBDA))
         by_fire = (natural.groupby("fire_name")["weight"].mean().sort_values(ascending=False))
         print("  largest mean weight by fire (trimmed): "
               + ", ".join(f"{f} {v:.3f}" for f, v in by_fire.head(5).items()))
@@ -253,13 +273,15 @@ def main():
         coefs.append(c)
 
         check, c_check, info_check = weights_for(points, observed, idx, LAMBDA_CHECK)
-        summarize(check, info_check, f"{idx.upper()}, check lambda {LAMBDA_CHECK}")
+        summaries.append(summarize(check, info_check, f"{idx.upper()}, check lambda {LAMBDA_CHECK}",
+                                   idx, LAMBDA_CHECK))
         coefs.append(c_check)
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     out = pd.concat(saved, ignore_index=True)[["point_id", "idx", "rel_year", "weight_raw", "weight"]]
     out.to_parquet(RESULTS / "ipcw_weights.parquet", index=False)
     pd.concat(coefs, ignore_index=True).to_csv(RESULTS / "ipcw_coefficients.csv", index=False)
+    pd.DataFrame(summaries).to_csv(RESULTS / "ipcw_summary.csv", index=False)
     print(f"\nwrote {len(out):,} rows to {RESULTS / 'ipcw_weights.parquet'}")
 
 

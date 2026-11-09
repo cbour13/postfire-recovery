@@ -84,15 +84,19 @@ def plot_km(curves, path):
             ax.set_ylabel("share recovered (weighted Kaplan-Meier)", fontsize=8, color=INK_2)
             ax.set_title(f"{veg}: {title}", fontsize=10, loc="left")
             ax.legend(fontsize=7, frameon=False, labelcolor=INK, loc="upper left")
-    fig.text(0.01, 0.005, "Weights: area weight x censoring weight at each year. Recovery at the "
+    fig.text(0.01, 0.005, "Weights: area weight x censoring weight at the next observed summer "
+             "after each year (for a recovery, the summer that confirmed it). Recovery at the "
              "interval's upper bound; a point that has not recovered is at risk until "
              "min(censor year, last observed summer - 1).\n95% bands: re-pooling cluster bootstrap "
              "(33 clusters, 999 draws, seed 42), censoring weights fixed. Shaded: year 15. Each "
              "year's share is drawn from that year to the next.", fontsize=7, color=INK_2)
-    _save(fig, "Time to recovery by severity (NBR): share recovered by each year since fire", path)
+    _save(fig, "Time to recovery by severity (NBR): share recovered by each year since fire", path,
+          bottom=0.035)
 
 
 def plot_hazard(hrs, tests, path):
+    """The main run (recovery at the upper bound)."""
+    hrs, tests = hrs[hrs["bound"] == "upper"], tests[tests["bound"] == "upper"]
     fig, axes = _figure(1, 2, (12, 4.8))
     periods = ["1-5", "6-10", "11+"]
     for ax, veg in zip(axes[0], ("forest", "shrubland")):
@@ -118,10 +122,12 @@ def plot_hazard(hrs, tests, path):
                      f"p = {t['p']:.1e}", fontsize=9, loc="left")
         ax.legend(fontsize=7, frameon=False, labelcolor=INK, loc="lower right")
     fig.text(0.01, 0.005, "Discrete-time cloglog model on point-years at risk (area x censoring "
-             "weights), with year dummies, severity, recent vs older and severity x period. "
-             "95% intervals: CR1 by inference cluster, t(G - 1); approximate.",
+             "weight at the next observed summer after each year), with one dummy per year 1-16 "
+             "and one for 17+, severity, recent vs older\nand severity x period; recovery at the "
+             "upper bound. 95% intervals: CR1 by inference cluster, t(G - 1); approximate.",
              fontsize=7, color=INK_2)
-    _save(fig, "Severity and the yearly chance of recovering (NBR), by period since fire", path)
+    _save(fig, "Severity and the yearly chance of recovering (NBR), by period since fire", path,
+          bottom=0.07)
 
 
 def plot_tipping(grid, flips, path):

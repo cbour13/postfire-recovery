@@ -1,11 +1,14 @@
 """Step 1 of Part 4C: time to recovery (NBR), weighted Kaplan-Meier.
 
 Hand-coded Kaplan-Meier with weights that change over time
-(analysis/survival.py): w_i(t) = area weight x censoring weight at t; the
-event is the recovery year (recovery_upper; recovery_lower as a check); a
-point is at risk through its risk end, which for a point that has not
-recovered is min(censor_year, last observed natural summer - 1) (decided
-after the 4C questions, Q1).
+(analysis/survival.py): w_i(t) = area weight x censoring weight at the next
+observed summer after t, the summer that settles the point's status at t; a
+recovery is weighted at the observed summer after its recovery year
+(recovery_upper), the summer that confirmed it, in both runs (after the
+Day 4 review; it was the weight at t). The event is the recovery year
+(recovery_upper; recovery_lower as a check); a point is at risk through its
+risk end, which for a point that has not recovered is min(censor_year, last
+observed natural summer - 1) (decided after the 4C questions, Q1).
 
 Curves, by severity class and pooled over severity (area weights), for
 forest and shrubland fires separately:
@@ -19,15 +22,18 @@ and the share of older-fire points still not recovered by 2026: among points
 whose status at the end of the data is known (recovered at any time, or not
 recovered with the record running to the end), weighted by area x the
 censoring weight at the summer that settled it (the observed summer after
-the recovery year; the last natural summer for no recovery) (Q3).
+the recovery year, recovery_upper in both runs; the last natural summer for
+no recovery) (Q3).
 
 95% bands: the re-pooling cluster bootstrap (analysis/bootstrap.py; 33
 clusters, 999 draws, seed 42), thresholds re-pooled and recovery.sql rerun
 in every draw; censoring weights held fixed. Percentile intervals; a median
 not reached in a draw counts as infinite.
 
-Writes data/results/km_curves.csv, km_summary.csv, km_risk_windows.csv and
-km_draws.parquet; the figure is drawn by analysis/day4c_plots.py.
+Writes data/results/km_curves.csv, km_summary.csv, km_risk_windows.csv,
+km_bootstrap_info.csv (draws, and draws with a bin whose between-fire
+variance was undefined) and km_draws.parquet; the figure is drawn by
+analysis/day4c_plots.py.
 Usage: .venv/bin/python analysis/km.py
 """
 import sys
@@ -66,6 +72,7 @@ class KMStatistic:
                        for spec, (mask, T) in self.specs.items()}
         self.sev_labels = [(v, str(s)) for v in VEG_GROUPS for s in SEVERITIES]
         self.all_labels = [(v, "all") for v in VEG_GROUPS]
+        self.next_obs = sv.next_observed_matrix(pts.obs_code, pts.obs_year, pts.n, pts.W.shape[1])
 
     def event_year(self, out, bound):
         return out["recovery_upper"] if bound == "upper" else out["recovery_lower"]
@@ -74,15 +81,25 @@ class KMStatistic:
         return sv.risk_end(out["recovered"], self.event_year(out, bound), out["censor_year"],
                            self.pts.last_observed)
 
-    def settling_weights(self, out, bound):
+    def weights(self, out, bound, end):
+        """The Kaplan-Meier weights for this outcome and bound
+        (survival.km_weight_matrix); every year at risk must have one."""
+        W = sv.km_weight_matrix(self.pts.W, self.next_obs, out["recovered"],
+                                self.event_year(out, bound), out["recovery_upper"])
+        years = np.arange(1, W.shape[1] + 1)
+        at_risk = (years[None, :] <= np.asarray(end)[:, None]) & (out["copies"] > 0)[:, None]
+        if np.any(at_risk & (W <= 0)):
+            raise ValueError("a year at risk has no censoring weight at its settling summer")
+        return W
+
+    def settling_weights(self, out):
         """Status at the end of the data: 1 not recovered, 0 recovered, -1
-        unknown; and area x censoring weight at the summer that settled it."""
+        unknown; and area x censoring weight at the summer that settled it
+        (the same in both runs)."""
         p = self.pts
         status = out["still_not_recovered"]
-        rec_year = self.event_year(out, bound)
-        settle = np.where(out["recovered"],
-                          sv.next_observed(p.obs_code, p.obs_year, np.arange(p.n), rec_year),
-                          p.last_natural)
+        R = np.maximum(out["recovery_upper"], 1) - 1
+        settle = np.where(out["recovered"], self.next_obs[np.arange(p.n), R], p.last_natural)
         known = (status >= 0) & (out["copies"] > 0)
         w = np.zeros(p.n)
         w[known] = p.W[known, settle[known] - 1]
@@ -92,13 +109,15 @@ class KMStatistic:
 
     def __call__(self, out):
         res = {}
+        status, w_settle = self.settling_weights(out)
         for bound in BOUNDS:
             end = self.risk_end(out, bound)
+            W = self.weights(out, bound, end)
             for spec, (g_sev, g_all, T) in self.groups.items():
                 if spec == "park_older" and bound == "lower":
                     continue
                 for g, labels in ((g_sev, self.sev_labels), (g_all, self.all_labels)):
-                    at, ev = sv.risk_sums(end, out["recovered"], self.pts.W[:, :T], g,
+                    at, ev = sv.risk_sums(end, out["recovered"], W[:, :T], g,
                                           len(labels), out["copies"])
                     S = sv.km_survival(at, ev)
                     for k, (veg, sev) in enumerate(labels):
@@ -106,7 +125,7 @@ class KMStatistic:
                         for t in range(T):
                             res[f"F|{key}|{t + 1}"] = 1 - S[k, t]
                         res[f"median|{key}"] = sv.km_median(S[k])
-            status, w = self.settling_weights(out, bound)
+            w = w_settle
             for spec in ("older", "park_older"):
                 if spec == "park_older" and bound == "lower":
                     continue
@@ -235,6 +254,9 @@ def main():
     summary.to_csv(RESULTS / "km_summary.csv", index=False)
     windows.to_csv(RESULTS / "km_risk_windows.csv", index=False)
     result.draws.to_parquet(RESULTS / "km_draws.parquet")
+    pd.DataFrame([{"n_draws": len(result.draws), "undefined_draws": result.undefined_draws,
+                   "seconds_per_draw": result.seconds_per_draw}]).to_csv(
+        RESULTS / "km_bootstrap_info.csv", index=False)
 
     print(windows.to_string(index=False))
     show = summary[(summary["spec"] == "older") & (summary["bound"] == "upper")]

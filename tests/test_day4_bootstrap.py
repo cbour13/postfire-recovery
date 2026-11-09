@@ -220,3 +220,34 @@ def test_original_sample_reproduces_day3_recovery(engine):
     assert len(ours) == len(day3)
     pd.testing.assert_frame_equal(ours.reset_index(drop=True), day3[ours.columns],
                                   check_dtype=False)
+
+
+# ------------------------------- draw isolation (after the Day 4 review)
+
+DRAW_VIEWS = ("rec_points", "rec_summers", "rec_thresholds", "bs_drawn", "rec_judged",
+              "rec_observed", "rec_natural", "rec_result")
+
+
+@needs_warehouse
+def test_a_draw_leaves_no_views_for_the_next(engine):
+    """After every draw (and after setup) none of the draw's views or
+    registered inputs exist, so the next draw can't read them; each draw's
+    outcome covers exactly its own fires."""
+    import duckdb
+    for name in DRAW_VIEWS:
+        with pytest.raises(duckdb.CatalogException):
+            engine.con.execute(f"SELECT * FROM {name} LIMIT 1")
+    all_once = engine.all_fires_once()
+    first, _ = engine.repool(all_once)
+    out1 = engine.recovery(all_once, first)
+    few = all_once.iloc[:3]
+    second, _ = engine.repool(few)
+    out2 = engine.recovery(few, second)
+    assert set(out1["event_id"]) == set(all_once.index)
+    assert set(out2["event_id"]) == set(few.index)
+    for name in DRAW_VIEWS:
+        with pytest.raises(duckdb.CatalogException):
+            engine.con.execute(f"SELECT * FROM {name} LIMIT 1")
+    ours = out2.drop(columns=["event_id", "copies"]).reset_index(drop=True)
+    again = engine.recovery(few, second).drop(columns=["event_id", "copies"]).reset_index(drop=True)
+    pd.testing.assert_frame_equal(ours, again)

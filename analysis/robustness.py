@@ -164,6 +164,52 @@ def distance_to_perimeter(xy, perimeters):
     return pd.Series(shapely.distance(shapes, shapely.points(xy["x"], xy["y"])), index=xy.index)
 
 
+def far_controls(dist_m, inner_km=INNER_KM):
+    """c: which controls are at least inner_km from their fire's perimeter
+    (distances in metres; a control at or inside the perimeter is an error)."""
+    dist_m = pd.Series(dist_m)
+    if (dist_m <= 0).any():
+        raise ValueError("a kept control lies inside its fire's perimeter")
+    return dist_m >= inner_km * 1000
+
+
+def prior_fire_10_15(ignition_year, prev_fire_year, years=PRIOR_FIRE_YEARS):
+    """e: whose most recent earlier fire burned 10 to 15 years (both ends
+    included) before ignition; no earlier fire is False."""
+    gap = pd.Series(ignition_year, dtype=float) - pd.Series(prev_fire_year, dtype=float)
+    return gap.between(*years).fillna(False).astype(bool)
+
+
+def kept_rows(previous, variant, warehouse_name):
+    """h: when a variant's warehouse is missing, its rows from the previous
+    robustness.csv, with a note; empty when there are none."""
+    if previous is None or "variant" not in previous:
+        return pd.DataFrame()
+    rows = previous[previous["variant"] == variant].copy()
+    note = (f"kept from the previous run: {warehouse_name} missing, so not recomputed "
+            "with this code")
+    rows["note"] = [note if pd.isna(n) or not str(n) else f"{n}; {note}"
+                    for n in rows.get("note", pd.Series([np.nan] * len(rows), index=rows.index))]
+    return rows
+
+
+def threshold_table(thresholds, kind):
+    """One row per vegetation group and bin ("group_pool": the pool tau_pool
+    every fire of the group shrinks toward) or per bin ("common": the one
+    threshold every fire faces): idx, veg_group, bin, tau."""
+    if kind == "group_pool":
+        keys, col = ["idx", "veg_group", "bin"], "tau_pool"
+    else:
+        keys, col = ["idx", "bin"], "tau_pooled"
+    g = thresholds.groupby(keys)[col]
+    if (g.nunique() > 1).any():
+        raise ValueError(f"{col} differs between fires within a {', '.join(keys)} cell")
+    out = g.first().rename("tau").reset_index()
+    if kind != "group_pool":
+        out.insert(1, "veg_group", "all")
+    return out.assign(kind=kind)[["kind", "idx", "veg_group", "bin", "tau"]]
+
+
 def reburn_groups(natural_end, last_natural, reburn_year):
     """treated: record ended by reburn, years 1 and 2 natural; never: natural to
     the end of the data with no reburn record; check: no reburn record at all."""
@@ -196,6 +242,7 @@ class Variant:
     thresholds: str = "estimate"
     weights: str = "saved"
     parts: tuple = ALL_PARTS
+    draws: int = N_DRAWS          # Webb draws for M1 and M3
 
 
 def load_inputs(con):
@@ -270,9 +317,7 @@ def controls_2_5km(inp, con):
     ctrl = pts[pts["is_control"]]
     xy = im.to_albers(ctrl).set_index(ctrl.index)
     dist = distance_to_perimeter(xy, gpd.read_file(SAMPLING_AREAS, layer="perimeter"))
-    if (dist <= 0).any():
-        raise ValueError("a kept control lies inside its fire's perimeter")
-    keep = set(ctrl.loc[dist >= INNER_KM * 1000, "point_id"])
+    keep = set(ctrl.loc[far_controls(dist).to_numpy(), "point_id"])
     sub = pts[~pts["is_control"] | pts["point_id"].isin(keep)].reset_index(drop=True)
     weights, _, balance = im.fit_control_weights(sub)
     per_fire = (balance.groupby(["event_id", "fire_name"], as_index=False)
@@ -308,9 +353,13 @@ def disturbance(inp, con):
     burned = flags[~flags["is_control"]].set_index("point_id")["first_disturbance_year"]
     controls = flags[flags["is_control"]].set_index("point_id")["first_disturbance_year"]
     s, p = censor_at_flags(inp.summers, inp.points, burned)
-    return replace(inp, summers=s, points=p,
-                   control_ri=drop_flagged_control_summers(inp.control_ri, controls),
-                   info={"flagged_burned": len(burned), "flagged_controls": len(controls)})
+    kept = drop_flagged_control_summers(inp.control_ri, controls)
+    return replace(inp, summers=s, points=p, control_ri=kept,
+                   info={"disturbance_flags": pd.DataFrame([{
+                       "flagged_burned_points": len(burned),
+                       "flagged_control_points": len(controls),
+                       "control_summers_removed": len(inp.control_ri) - len(kept),
+                       "control_summers_before": len(inp.control_ri)}])})
 
 
 def six_summer(inp, con):
@@ -355,6 +404,7 @@ class VariantPoints(Points):
         self.park = self.df["park_or_wilderness"].fillna(False).to_numpy(dtype=bool)
         self.area = self.df["area_weight"].to_numpy(dtype=float)
         post = summers[summers["rel_year"] >= 1]
+        self.max_year = int(post["rel_year"].max())
         obs = post[post["valid"] & post["is_natural"]].sort_values(["point_id", "rel_year"])
         if obs[f"ri_{idx}"].isna().any():
             raise ValueError("an observed summer has no RI")
@@ -495,6 +545,8 @@ def run_variant(v, n_draws=N_DRAWS, family_draws=None, intervals=True, return_in
             res.update({"M3_h4_lo": r["ci_lo"], "M3_h4_hi": r["ci_hi"]})
     res["recovered_share"] = float(np.average(out["recovered"], weights=pts.area))
     res["seconds"] = time.perf_counter() - start
+    kind = "common" if v.thresholds == "common" else "group_pool"
+    inp.info["thresholds"] = threshold_table(thresholds, kind).assign(variant=v.name)
     return (res, inp) if return_inputs else res
 
 
@@ -513,8 +565,8 @@ VARIANTS = [
     Variant("d", "reburn_dropped", "reburned points dropped",
             prepare=drop_by(lambda p: p["reburn_year"].isna().to_numpy())),
     Variant("e", "prior_fire_10_15", "earlier fire 10 to 15 years before dropped",
-            prepare=drop_by(lambda p: ~(p["ignition_year"] - p["prev_fire_year"])
-                            .between(*PRIOR_FIRE_YEARS).fillna(False).to_numpy(dtype=bool)),
+            prepare=drop_by(lambda p: ~prior_fire_10_15(p["ignition_year"], p["prev_fire_year"])
+                            .to_numpy()),
             weights="refit"),
     Variant("g", "drop_low_nbr_fires", "without RICO, LA BREA and WALKER",
             prepare=lambda inp, con: drop_fires(inp, LOW_NBR_FIRES), weights="refit"),
@@ -527,7 +579,7 @@ VARIANTS = [
     Variant("j", "six_summer_baseline", "six-summer baseline", prepare=six_summer,
             weights="refit"),
     Variant("k", "common_threshold", "one common threshold per bin", thresholds="common",
-            parts=("M2", "M3")),
+            parts=("M2", "M3"), draws=9999),
 ]
 
 
@@ -605,26 +657,38 @@ def reburn_targeting(con, inp, pts):
 
 
 def main():
-    rows, extra = [], {}
+    path = RESULTS / "robustness.csv"
+    previous = pd.read_csv(path) if path.exists() else None
+    rows, kept, extra, thresholds = [], [], {}, []
     for v in VARIANTS:
         if not v.warehouse.exists():
-            print(f"{v.name}: {v.warehouse.name} missing; build it with run_sql.py --nbr-screen")
+            old = kept_rows(previous, v.name, v.warehouse.name)
+            print(f"WARNING {v.name}: {v.warehouse.name} missing (build it with run_sql.py "
+                  f"--nbr-screen); keeping {len(old)} row(s) from the previous robustness.csv")
+            kept.append(old)
             continue
-        res, inp = run_variant(v, return_inputs=True)
+        res, inp = run_variant(v, family_draws=v.draws, return_inputs=True)
         rows.append(res)
+        thresholds.append(inp.info.pop("thresholds"))
         extra.update(inp.info)
         shown = {k: (round(x, 4) if isinstance(x, float) else x) for k, x in res.items()
                  if k.startswith(("M", "n_"))}
         print(f"{v.check} {v.name}: {res['seconds']:.0f} s {shown}", flush=True)
     rows.extend(copied_rows())
-    table = pd.DataFrame(rows)
+    table = pd.concat([pd.DataFrame(rows), *[k for k in kept if not k.empty]], ignore_index=True)
+    order_names = [v.name for v in VARIANTS] + [r["variant"] for r in copied_rows()]
+    table = table.iloc[np.argsort([order_names.index(n) for n in table["variant"]], kind="stable")]
     first = ["check", "variant", "label", "idx", "parts"]
     order = first + sorted(c for c in table.columns if c.startswith("M")) + \
         [c for c in table.columns if c not in first and not c.startswith("M")]
     RESULTS.mkdir(parents=True, exist_ok=True)
-    table[order].to_csv(RESULTS / "robustness.csv", index=False)
+    table[order].to_csv(path, index=False)
+    pd.concat(thresholds, ignore_index=True)[["variant", "kind", "idx", "veg_group", "bin", "tau"]] \
+        .to_csv(RESULTS / "robustness_thresholds.csv", index=False)
     if "controls_2_5km" in extra:
         extra["controls_2_5km"].to_csv(RESULTS / "robustness_controls_2_5km.csv", index=False)
+    if "disturbance_flags" in extra:
+        extra["disturbance_flags"].to_csv(RESULTS / "robustness_disturbance_flags.csv", index=False)
 
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
     inp = load_inputs(con)

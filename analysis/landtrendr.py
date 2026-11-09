@@ -39,9 +39,14 @@ Y2R80 <= 15). Source values (LandTrendr's row 2) are checked against the
 warehouse's stored summer NBR.
 
 Writes data/results/landtrendr_fires.txt (--pick), landtrendr_points.csv and
-landtrendr_agreement.csv.
+landtrendr_agreement.csv. --summaries (no Earth Engine; reads
+landtrendr_points.csv and the warehouse's severity) writes
+landtrendr_year1_subset.csv: per fire, the points LandTrendr calls recovered
+in year 1 that we call recovered later, and their share at severity 1 or 2
+(year1_subset; quoted in docs/findings.md).
 Usage: .venv/bin/python -I analysis/landtrendr.py --pick   (once, first)
        .venv/bin/python -I analysis/landtrendr.py
+       .venv/bin/python -I analysis/landtrendr.py --summaries
 """
 import sys
 import time
@@ -130,6 +135,31 @@ def agreement(df, horizon=HORIZON):
             "neither_recovered_by_15": int((~ours & ~theirs).sum()),
             "only_ours_by_15": int((ours & ~theirs).sum()),
             "only_landtrendr_by_15": int((~ours & theirs).sum())}
+
+
+def year1_subset(points, severity):
+    """Per fire (main run): points with LandTrendr's recovery in year 1 and
+    ours in a later year, how many are severity 1 or 2, and that share.
+    points: landtrendr_points.csv rows; severity: point_id -> class."""
+    main_run = points[points["run"] == "main"]
+    rows = []
+    for fire, g in main_run.groupby("fire_name", sort=True):
+        sub = g[(g["lt_year"] == 1) & (g["ours_year"] > 1)]
+        low = int(sub["point_id"].map(severity).isin([1, 2]).sum())
+        rows.append({"fire_name": fire, "n_points": len(sub), "n_severity_1_2": low,
+                     "share_severity_1_2": low / len(sub) if len(sub) else np.nan})
+    return pd.DataFrame(rows)
+
+
+def write_summaries():
+    import duckdb
+    con = duckdb.connect(str(WAREHOUSE), read_only=True)
+    sev = con.execute("SELECT point_id, severity_class FROM mart_point_recovery").df()
+    con.close()
+    out = year1_subset(pd.read_csv(RESULTS / "landtrendr_points.csv"),
+                       sev.set_index("point_id")["severity_class"])
+    out.to_csv(RESULTS / "landtrendr_year1_subset.csv", index=False)
+    print(out.to_string(index=False))
 
 
 def fill_years(years, fitted, all_years):
@@ -325,5 +355,7 @@ if __name__ == "__main__":
         if FIRES_FILE.exists():
             raise SystemExit(f"{FIRES_FILE} exists; the fires were drawn already")
         write_pick(c)
+    elif "--summaries" in sys.argv:
+        write_summaries()
     else:
         main()

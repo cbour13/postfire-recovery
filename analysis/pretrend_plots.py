@@ -121,9 +121,11 @@ def _contrasts(ax, pt, idx, series, approximate=False):
                 color=INK_2, va="top")
 
 
-def _save(fig, title, path):
+def _save(fig, title, path, bottom=0.0):
+    """bottom: the share of the figure's height kept free below the axes for
+    a footnote drawn with fig.text (tight_layout ignores it)."""
     fig.suptitle(title, fontsize=11, color=INK, x=0.01, ha="left")
-    fig.tight_layout(rect=(0, 0, 1, 0.96))
+    fig.tight_layout(rect=(0, bottom, 1, 0.96))
     fig.savefig(path, dpi=200, facecolor=SURFACE)
     plt.close(fig)
 

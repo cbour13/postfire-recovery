@@ -12,20 +12,24 @@ fires, forest recovers more slowly than shrubland.
             represented through the weights.
   Weights:  area weight x the censoring weight at the summer that settled the
             point's status (analysis/survival.settling_summer): for a
-            recovery, the next observed summer after the recovery year; for
-            no recovery by 15, year 15 if it was observed and below its
-            threshold, otherwise the next observed summer after 15.
+            recovery, the next observed summer after the recovery year
+            (recovery_upper, the summer that confirmed it, in both the upper-
+            and lower-bound runs; after the Day 4 review); for no recovery
+            by 15, year 15 if it was observed and below its threshold,
+            otherwise the next observed summer after 15.
   Test:     wild cluster restricted bootstrap (analysis/wild_bootstrap.py),
             Webb weights, null imposed, 9,999 draws, seed 42, clustered by
             the 18 older fires, two-sided. 95% interval: every value whose
             test against the same draws has p > 0.05 (as for H1 and H2;
             decided after the 4C questions, Q6).
-  Secondary: the whole-pipeline cluster bootstrap (all 33 clusters, seed 42):
-            in every draw thresholds are re-pooled, recovery.sql is rerun
-            and both censoring models are refitted on the drawn fires (a
-            fire drawn twice counts twice; weights re-trimmed at the 1st and
-            99th percentiles of the draw). p = 2 x min(share of draws <= 0,
-            share >= 0).
+  Secondary: the whole-pipeline cluster bootstrap (all 33 clusters, 999
+            draws, seed 42): in every draw thresholds are re-pooled,
+            recovery.sql is rerun and both censoring models are refitted on
+            the drawn fires (a fire drawn twice counts twice; weights
+            re-trimmed at the 1st and 99th percentiles of the draw).
+            p = 2 x min(share of draws <= 0, share >= 0). The draws with a
+            bin whose between-fire variance was undefined are counted
+            (undefined_draws).
 
 Exploratory, outside the family: H4 and the Kaplan-Meier shares by year 15
 under vegetation-blind thresholds (each bin's pool is all fires' control-
@@ -56,10 +60,10 @@ WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 RESULTS = ROOT / "data" / "results"
 SEED = 42
 N_DRAWS = 9999
+N_PIPELINE_DRAWS = 999
 LEVEL = 0.95
 HORIZON = 15
 SEVERITIES = (3, 4)
-PIPELINE_BUDGET_S = 2 * 3600
 STATUS_KEPT = ("recovered_by_15", "not_recovered_by_15", "spans_15")
 
 
@@ -111,7 +115,9 @@ class H4Data:
         y, keep = outcome(out["year15_status"], bound)
         keep &= self.sample & (out["copies"] > 0)
         counted_rec = keep & (y == 1)
-        rec_year = out["recovery_upper"] if bound == "upper" else out["recovery_lower"]
+        # The summer that confirmed a recovery follows its recovery year
+        # (recovery_upper) in both runs; the lower bound only moves the year.
+        rec_year = out["recovery_upper"]
         below15 = ~np.isnan(self.ri15) & (self.ri15 < self.tau15(thresholds))
         next_rec = sv.next_observed(p.obs_code, p.obs_year, self.codes, rec_year)
         settle = sv.settling_summer(counted_rec, rec_year, below15, next_rec, self.next15, HORIZON)
@@ -273,12 +279,13 @@ def main(time_only=False):
                 "forest_share": (d["w"][f] * d["y"][f]).sum() / d["w"][f].sum(),
                 "shrubland_share": (d["w"][~f] * d["y"][~f]).sum() / d["w"][~f].sum()}
 
-    timing = engine.run(statistic, n_draws=5)
-    print(f"pipeline: {timing.seconds_per_draw:.1f} s per draw over 5 draws; "
-          f"999 draws would take {999 * timing.seconds_per_draw / 3600:.2f} h")
     if time_only:
+        timing = engine.run(statistic, n_draws=5)
+        print(f"pipeline: {timing.seconds_per_draw:.1f} s per draw over 5 draws; "
+              f"{N_PIPELINE_DRAWS} draws would take "
+              f"{N_PIPELINE_DRAWS * timing.seconds_per_draw / 3600:.2f} h")
         return
-    n_pipe = 999 if 999 * timing.seconds_per_draw <= PIPELINE_BUDGET_S else 199
+    n_pipe = N_PIPELINE_DRAWS
 
     rows = []
     for bound in ("upper", "lower"):
@@ -300,7 +307,8 @@ def main(time_only=False):
                  "p": pipeline_p(pipe.draws["h4"]), "n_draws": n_pipe,
                  "forest_share": pipe.estimate["forest_share"],
                  "shrubland_share": pipe.estimate["shrubland_share"],
-                 "seconds_per_draw": pipe.seconds_per_draw})
+                 "seconds_per_draw": pipe.seconds_per_draw,
+                 "undefined_draws": pipe.undefined_draws})
 
     versions_h4, versions_km = threshold_versions(con, engine, pts, h, km.KMStatistic(pts))
     RESULTS.mkdir(parents=True, exist_ok=True)

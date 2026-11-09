@@ -5,15 +5,23 @@ forest and shrubland fires (decided Nov 8: shrubland recovers early and forest
 late, so one model's proportional-hazards assumption would fail across them).
 
 Rows: every kept burned point, years 1 .. its risk end (analysis/survival.py:
-the recovery year, recovery_upper, for a recovery; otherwise
-min(censor_year, last observed natural summer - 1)). The event is 1 in the
-recovery year. Gap summers inside the record are at risk with no event.
+the recovery year for a recovery; otherwise min(censor_year, last observed
+natural summer - 1)). The event is 1 in the recovery year: recovery_upper in
+the main run, recovery_lower in the lower-bound rerun (as analysis/km.py
+does; after the Day 4 review). Gap summers inside the record are at risk
+with no event.
 Terms (no intercept):
-  years since fire: one dummy per year 1 to 10, then one for 11+
+  years since fire: one dummy per year 1 to 16, then one for 17+ (after the
+  Day 4 review; it was 1 to 10 and 11+)
   severity indicators 2, 3, 4 (class 1 the reference) and recent (vs older)
   severity x period: sev k x (years 6-10) and sev k x (11+), k = 2, 3, 4,
   so the severity indicators are the years 1-5 effects
-Weights: area weight x censoring weight at that year (analysis/ipcw.py).
+Weights: area weight x censoring weight (analysis/ipcw.py) by the
+Kaplan-Meier rule (survival.km_weight_matrix; after the Day 4 review, it was
+the weight at that year): a row for year t is weighted at the next observed
+summer after t, the summer that settles the point's status at t, and a
+recovery's row at the observed summer after recovery_upper, the summer that
+confirmed it, in both runs.
 P(recover at t | at risk) = 1 - exp(-exp(x'beta)): exp(beta) is a hazard
 ratio for the underlying continuous-time hazard.
 
@@ -23,7 +31,8 @@ t(G - 1) for each hazard ratio and F(q, G - 1) for the joint Wald test of the
 six interactions. Approximate: 17 clusters per model.
 
 Writes data/results/hazard_ratios.csv, hazard_coefficients.csv and
-docs/figures/day4_hazard_ratios.png.
+hazard_tests.csv, each with a bound column (upper, the main run; lower);
+docs/figures/day4_hazard_ratios.png is drawn by analysis/day4c_plots.py.
 Usage: .venv/bin/python analysis/hazard.py
 """
 import subprocess
@@ -44,8 +53,10 @@ FIGURES = ROOT / "docs" / "figures"
 R_CHECK = Path(__file__).resolve().parent / "cloglog_check.R"
 LEVEL = 0.95
 PERIODS = (("1-5", 1, 5), ("6-10", 6, 10), ("11+", 11, None))
-YEAR_DUMMIES = [str(t) for t in range(1, 11)] + ["11+"]
+LAST_SINGLE_YEAR = 16
+YEAR_DUMMIES = [str(t) for t in range(1, LAST_SINGLE_YEAR + 1)] + [f"{LAST_SINGLE_YEAR + 1}+"]
 VEG_GROUPS = ("forest", "shrubland")
+BOUNDS = ("upper", "lower")
 
 
 # --------------------------------------------------------------- the model
@@ -139,16 +150,19 @@ def r_check(data, terms, workdir):
 
 # ---------------------------------------------------------------- the data
 
-def point_years(pts, out):
-    """One row per point and year at risk (see the module docstring)."""
+def point_years(pts, out, bound="upper"):
+    """One row per point and year at risk (see the module docstring); the
+    recovery at recovery_upper, or at recovery_lower with bound "lower"."""
     import survival as sv
-    end = sv.risk_end(out["recovered"], out["recovery_upper"], out["censor_year"],
-                      pts.last_observed)
+    event_year = out["recovery_upper"] if bound == "upper" else out["recovery_lower"]
+    end = sv.risk_end(out["recovered"], event_year, out["censor_year"], pts.last_observed)
+    nxt = sv.next_observed_matrix(pts.obs_code, pts.obs_year, pts.n, pts.W.shape[1])
+    W = sv.km_weight_matrix(pts.W, nxt, out["recovered"], event_year, out["recovery_upper"])
     code = np.repeat(np.arange(pts.n), end)
     t = np.arange(len(code)) - np.repeat(np.cumsum(end) - end, end) + 1
     rows = pd.DataFrame({"code": code, "rel_year": t,
                          "event": (out["recovered"][code] & (t == end[code])).astype(float),
-                         "w": pts.W[code, t - 1]})
+                         "w": W[code, t - 1]})
     if (rows["w"] <= 0).any():
         raise ValueError("a point-year at risk has no censoring weight")
     info = pts.df[["event_id", "cluster_id", "veg_group", "fire_group", "severity_class"]]
@@ -162,7 +176,8 @@ def period_of(rel_year):
 def design(rows):
     """The model's columns (no intercept), named as reported."""
     t = rows["rel_year"].to_numpy()
-    cols = {f"year {y}": (t == int(y)) if y != "11+" else (t >= 11) for y in YEAR_DUMMIES}
+    cols = {f"year {y}": (t == int(y)) if not y.endswith("+") else (t > LAST_SINGLE_YEAR)
+            for y in YEAR_DUMMIES}
     sev = rows["severity_class"].to_numpy()
     period = period_of(t)
     for k in (2, 3, 4):
@@ -219,23 +234,27 @@ def main():
     from points4c import Points, warehouse_outcomes
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
     pts = Points(con)
-    rows_all = point_years(pts, pts.outcomes(warehouse_outcomes(con)))
+    out = pts.outcomes(warehouse_outcomes(con))
     con.close()
 
     coef_rows, hr_rows, test_rows = [], [], []
-    for veg in VEG_GROUPS:
-        rows = rows_all[rows_all["veg_group"] == veg].reset_index(drop=True)
-        X, beta, V, G = fit_group(rows)
-        se = np.sqrt(np.diag(V))
-        coef_rows.append(pd.DataFrame({"veg_group": veg, "term": X.columns, "beta": beta,
-                                       "se_cr1": se, "t": beta / se,
-                                       "p": 2 * stats.t.sf(np.abs(beta / se), G - 1)}))
-        hr_rows.append(hazard_ratios(beta, V, list(X.columns), G - 1).assign(veg_group=veg))
-        test = wald_f(beta, V, interactions(X.columns), G - 1)
-        test_rows.append({"veg_group": veg, **test, "clusters": G, "fires": rows["event_id"].nunique(),
-                          "points": rows["code"].nunique(), "point_years": len(rows),
-                          "events": int(rows["event"].sum()),
-                          "statsmodels_gap": statsmodels_gap(rows, X, beta)})
+    for bound in BOUNDS:
+        rows_all = point_years(pts, out, bound)
+        for veg in VEG_GROUPS:
+            rows = rows_all[rows_all["veg_group"] == veg].reset_index(drop=True)
+            X, beta, V, G = fit_group(rows)
+            se = np.sqrt(np.diag(V))
+            coef_rows.append(pd.DataFrame({"bound": bound, "veg_group": veg, "term": X.columns,
+                                           "beta": beta, "se_cr1": se, "t": beta / se,
+                                           "p": 2 * stats.t.sf(np.abs(beta / se), G - 1)}))
+            hr_rows.append(hazard_ratios(beta, V, list(X.columns), G - 1)
+                           .assign(bound=bound, veg_group=veg))
+            test = wald_f(beta, V, interactions(X.columns), G - 1)
+            test_rows.append({"bound": bound, "veg_group": veg, **test, "clusters": G,
+                              "fires": rows["event_id"].nunique(),
+                              "points": rows["code"].nunique(), "point_years": len(rows),
+                              "events": int(rows["event"].sum()),
+                              "statsmodels_gap": statsmodels_gap(rows, X, beta)})
 
     coefs = pd.concat(coef_rows, ignore_index=True)
     hrs = pd.concat(hr_rows, ignore_index=True)
@@ -245,7 +264,7 @@ def main():
     hrs.to_csv(RESULTS / "hazard_ratios.csv", index=False)
     tests.to_csv(RESULTS / "hazard_tests.csv", index=False)
     print(tests.to_string(index=False, float_format=lambda v: f"{v:.4g}"))
-    print(hrs[["veg_group", "contrast", "period", "hr", "lower", "upper", "p"]]
+    print(hrs[["bound", "veg_group", "contrast", "period", "hr", "lower", "upper", "p"]]
           .to_string(index=False, float_format=lambda v: f"{v:.3f}"))
 
 

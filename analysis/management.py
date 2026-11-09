@@ -205,15 +205,23 @@ def censoring_shares(con):
 
 # --------------------------------------------------------------- targeting
 
+def treatment_groups(natural_end, last_natural, mgmt_year):
+    """b's groups: treated (record ended by management with years 1 and 2
+    natural), never treated to 2026 (natural to the end of the data, no
+    management record) and no management record at all."""
+    natural_end = np.asarray(natural_end, dtype=object)
+    no_record = pd.isna(np.asarray(mgmt_year, dtype=object)).astype(bool)
+    treated = (natural_end == "management") & (np.asarray(last_natural) >= 2)
+    return treated, (natural_end == "none") & no_record, no_record
+
+
 def targeting(con, pts):
     st = con.execute("""
         SELECT point_id, censor_reason AS natural_end, mgmt_year FROM stg_points
     """).df().set_index("point_id").reindex(pts.df["point_id"])
-    natural_end = st["natural_end"].to_numpy()
-    no_record = st["mgmt_year"].isna().to_numpy()
-    treated = (natural_end == "management") & (pts.last_natural >= 2)
-    controls = {"never_treated_to_2026": (natural_end == "none") & no_record,
-                "no_management_record": no_record}
+    treated, never, no_record = treatment_groups(st["natural_end"].to_numpy(), pts.last_natural,
+                                                 st["mgmt_year"].to_numpy())
+    controls = {"never_treated_to_2026": never, "no_management_record": no_record}
     fires = sorted(set(pts.df.loc[treated, "event_id"]))
     in_fires = pts.df["event_id"].isin(fires).to_numpy()
     rows = []

@@ -4,8 +4,12 @@ Weighted Kaplan-Meier with weights that change over time, years t = 1, 2, ...:
   h(t) = sum of w_i(t) over points recovering at t
          / sum of w_i(t) over points at risk at t
   S(t) = product over s <= t of (1 - h(s)); the share recovered by t is 1 - S(t).
-w_i(t) is the area weight x the censoring weight at t (analysis/ipcw.py). A
-point is at risk at t while t <= its risk end:
+w_i(t) is the area weight x the censoring weight (analysis/ipcw.py) at the
+next observed summer after t, the summer that settles the point's status at
+t; a recovery is weighted at the observed summer after its recovery year
+(recovery_upper), the summer that confirmed it, in both the upper- and the
+lower-bound runs (km_weight_matrix; after the Day 4 review). A point is at
+risk at t while t <= its risk end:
   a recovery:    the recovery year (recovery_upper; recovery_lower in the check)
   no recovery:   min(censor_year, last observed natural summer - 1)
 No recovery can be confirmed in a point's last observed summer (it needs the
@@ -15,6 +19,7 @@ record (decided after the 4C questions, Q1).
 Settling summer (docs/hypotheses.md, H4): the summer whose observation settled
 a point's status, where its censoring weight is read:
   counted recovered:      the next observed summer after the recovery year
+                          (recovery_upper, in both runs)
   counted not recovered:  year 15 if it was observed and below its
                           threshold, else the next observed summer after 15
 Observed means valid (at least 3 clear scenes) and natural.
@@ -89,6 +94,34 @@ def next_observed(obs_code, obs_year, code, after):
     nxt = keys[np.minimum(pos, len(keys) - 1)]
     ok = found & (nxt // span == np.asarray(code))
     return np.where(ok, nxt % span, -1)
+
+
+def next_observed_matrix(obs_code, obs_year, n, T):
+    """n x T: point i's first observed summer after year t in column t - 1;
+    -1 if none."""
+    code = np.repeat(np.arange(n), T)
+    after = np.tile(np.arange(1, T + 1), n)
+    return next_observed(obs_code, obs_year, code, after).reshape(n, T)
+
+
+def km_weight_matrix(W, next_obs, recovered, event_year, recovery_year):
+    """The Kaplan-Meier weights (module docstring), n x T like W: column
+    t - 1 holds W at the next observed summer after t (0 if none), except a
+    recovery's event-year column, which holds W at the observed summer after
+    recovery_year (its upper bound), the summer that confirmed it.
+    next_obs: next_observed_matrix for the same points and T."""
+    W = np.asarray(W, dtype=float)
+    nxt = np.asarray(next_obs)
+    rows = np.arange(W.shape[0])[:, None]
+    out = np.where(nxt > 0, W[rows, np.maximum(nxt, 1) - 1], 0.0)
+    rec = np.flatnonzero(np.asarray(recovered, dtype=bool))
+    if len(rec):
+        R = np.asarray(recovery_year)[rec]
+        conf = nxt[rec, R - 1]
+        if np.any(conf < 1):
+            raise ValueError("a recovery has no observed summer after its recovery year")
+        out[rec, np.asarray(event_year)[rec] - 1] = W[rec, conf - 1]
+    return out
 
 
 def settling_summer(counted_recovered, recovery_year, below_at_horizon,

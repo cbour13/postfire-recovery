@@ -6,11 +6,14 @@ stage 2 (CR2 t-tests with Bell-McCaffrey df; analysis/stage2.py), H4 from
 analysis/h4.py (main result, upper bound).
   p_adj(k) = max over j <= k of min(1, (5 - j + 1) p(j)), p sorted ascending.
 A bootstrap p-value with no draw as extreme (H1: 0 of 9,999) enters the
-adjustment at its upper bound 1/9,999 and is shown as "< 0.0001" (decided
-after the 4C questions, Q9).
+adjustment at its upper bound 1/9,999 and is shown as "<= 0.0001" (decided
+after the 4C questions, Q9). An adjusted p whose maximum comes from such a
+bound alone is itself only a bound, shown as "<= 0.0005" (holm_with_bounds;
+after the Day 4 review).
 Verdict: rejected at 5% family-wise when p_adj <= 0.05.
 
-Writes data/results/hypotheses_results.csv.
+Writes data/results/hypotheses_results.csv (with p_holm_is_bound and the
+p-values as reported, p_raw_text and p_holm_text).
 Usage: .venv/bin/python analysis/holm.py (after analysis/h4.py)
 """
 from pathlib import Path
@@ -32,6 +35,27 @@ def holm(p):
     adj = np.empty(m)
     adj[order] = np.maximum.accumulate(scaled)
     return adj
+
+
+def holm_with_bounds(p, is_bound):
+    """Holm-adjusted p-values and whether each is only an upper bound: the
+    running maximum is a bound when no exact p reaches it."""
+    p = np.asarray(p, dtype=float)
+    is_bound = np.asarray(is_bound, dtype=bool)
+    order = np.argsort(p, kind="stable")
+    m = len(p)
+    scaled = np.minimum(1.0, (m - np.arange(m)) * p[order])
+    running = np.maximum.accumulate(scaled)
+    exact_max = np.maximum.accumulate(np.where(is_bound[order], -np.inf, scaled))
+    adj, bound = np.empty(m), np.empty(m, dtype=bool)
+    adj[order] = running
+    bound[order] = exact_max < running
+    return adj, bound
+
+
+def p_text(p, is_bound):
+    """A p-value as reported: two significant digits, "<= " for a bound."""
+    return ("<= " if is_bound else "") + f"{p:.2g}"
 
 
 def bootstrap_p(p, n_draws):
@@ -66,7 +90,11 @@ def family_table():
                     "ci_lo": h4["ci_lo"], "ci_hi": h4["ci_hi"], "p_raw": p, "p_is_bound": bound,
                     "test": f"WCR bootstrap, Webb, {int(h4['n_draws']):,} draws, 18 clusters"})
     table = pd.DataFrame(rows)
-    table["p_holm"] = holm(table["p_raw"])
+    table["p_holm"], table["p_holm_is_bound"] = holm_with_bounds(table["p_raw"], table["p_is_bound"])
+    if not np.allclose(table["p_holm"], holm(table["p_raw"]), rtol=0, atol=0):
+        raise RuntimeError("holm_with_bounds and holm disagree")
+    table["p_raw_text"] = [p_text(p, b) for p, b in zip(table["p_raw"], table["p_is_bound"])]
+    table["p_holm_text"] = [p_text(p, b) for p, b in zip(table["p_holm"], table["p_holm_is_bound"])]
     table["verdict"] = np.where(table["p_holm"] <= ALPHA, "reject the null", "do not reject")
     return table
 

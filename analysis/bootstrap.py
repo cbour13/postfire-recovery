@@ -24,6 +24,13 @@ once) and gives the estimate; draws 1 to B give the intervals.
 When a bin holds no more distinct fires than vegetation groups in a draw,
 sigma2_between and w_f are missing there, every fire keeps its group's pool,
 and the draw is counted (decided Nov 8).
+
+Draw isolation (after the Day 4 review): recovery.sql reads fixed view names
+(rec_points, rec_summers, rec_thresholds), so ClusterBootstrap drops every
+view and registered input of a draw before the draw starts and again once
+its outcome is read; a draw can only read its own inputs, and one whose
+inputs are missing fails instead of reading another draw's. Each outcome is
+checked to cover exactly the drawn fires' points.
 """
 import sys
 import time
@@ -43,6 +50,11 @@ N_DRAWS = 999
 SEED = 42
 LEVEL = 0.95
 INDICES = ("nbr", "ndvi")
+# A draw's views (recovery.sql's inputs and outputs, and Day 3's setup views)
+# and registered data frames; rec_bins is the same for every draw and stays.
+DRAW_VIEWS = ("rec_result", "rec_natural", "rec_observed", "rec_judged", "rec_points",
+              "rec_summers", "rec_kept")
+DRAW_REGISTERED = ("rec_thresholds", "bs_drawn", "rec_fires")
 
 
 @dataclass
@@ -206,6 +218,17 @@ class ClusterBootstrap:
             CREATE OR REPLACE TEMP TABLE bs_summers AS
             SELECT * FROM rec_summers WHERE point_id IN (SELECT point_id FROM bs_points);
         """)
+        self.points_per_fire = self.con.execute(
+            "SELECT event_id, count(*) AS n FROM bs_points GROUP BY event_id").df() \
+            .set_index("event_id")["n"]
+        self._clear_draw()
+
+    def _clear_draw(self):
+        """Drop the draw views and registered inputs (module docstring)."""
+        for name in DRAW_VIEWS:
+            self.con.execute(f"DROP VIEW IF EXISTS {name}")
+        for name in DRAW_REGISTERED:
+            self.con.unregister(name)
 
     def all_fires_once(self):
         return self.fire_cluster.map(lambda _: 1)
@@ -217,20 +240,28 @@ class ClusterBootstrap:
         """sql/rules/recovery.sql on the drawn fires' kept burned points, with
         their re-pooled thresholds. One row per point and index (each point
         once; its fire's copies are in the copies column)."""
-        self.con.register("bs_drawn", pd.DataFrame({"event_id": sorted(copies.index)}))
-        self.con.register("rec_thresholds", thresholds.rename(columns={"tau_pooled": "tau"})
-                          [["event_id", "idx", "bin", "tau"]])
-        self.con.execute("""
-            CREATE OR REPLACE TEMP VIEW rec_points AS
-            SELECT * FROM bs_points WHERE event_id IN (SELECT event_id FROM bs_drawn);
-            CREATE OR REPLACE TEMP VIEW rec_summers AS
-            SELECT * FROM bs_summers WHERE event_id IN (SELECT event_id FROM bs_drawn);
-        """)
-        run_rule(self.con, "recovery")
-        out = self.con.execute("""
-            SELECT r.*, p.event_id FROM rec_result AS r JOIN rec_points AS p USING (point_id)
-            ORDER BY r.point_id, r.idx
-        """).df()
+        self._clear_draw()
+        try:
+            self.con.register("bs_drawn", pd.DataFrame({"event_id": sorted(copies.index)}))
+            self.con.register("rec_thresholds", thresholds.rename(columns={"tau_pooled": "tau"})
+                              [["event_id", "idx", "bin", "tau"]])
+            self.con.execute("""
+                CREATE TEMP VIEW rec_points AS
+                SELECT * FROM bs_points WHERE event_id IN (SELECT event_id FROM bs_drawn);
+                CREATE TEMP VIEW rec_summers AS
+                SELECT * FROM bs_summers WHERE event_id IN (SELECT event_id FROM bs_drawn);
+            """)
+            run_rule(self.con, "recovery")
+            out = self.con.execute("""
+                SELECT r.*, p.event_id FROM rec_result AS r JOIN rec_points AS p USING (point_id)
+                ORDER BY r.point_id, r.idx
+            """).df()
+        finally:
+            self._clear_draw()
+        expected = int(self.points_per_fire.reindex(copies.index).sum())
+        per_index = out.groupby("idx").size()
+        if set(out["event_id"]) != set(copies.index) or (per_index != expected).any():
+            raise ValueError("a draw's recovery outcome does not cover exactly its fires' points")
         return out.assign(copies=out["event_id"].map(copies).astype(int))
 
     def _sample(self, draw, copies):
