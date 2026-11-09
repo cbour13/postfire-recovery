@@ -103,12 +103,62 @@ def main():
         "one index is dropped from both. Reasons: `baseline_incomplete` (fewer than 3 valid "
         "baseline summers), `baseline_nonpositive_*` (a baseline summer at or below 0), "
         "`low_nbr` / `low_ndvi` (6-summer pre-fire mean NBR below 0.1 or NDVI below 0.2), "
-        "`developed_or_farm` (NLCD 21 to 24, 81, 82).",
+        "`developed_or_farm` (NLCD 21 to 24, 81, 82), `private_forest` (a forest-fire point "
+        "outside the public land ownership layer: the Day 1 rule, applied after the Day 3 "
+        "review).",
         overall,
         "**By vegetation group and fire group, burned points**", drops_by(["fire_group", "veg_group"], "burned"),
         "**By vegetation group and fire group, control points**", drops_by(["fire_group", "veg_group"], "control"),
         "**By fire, burned points**", drops_by(["fire_group", "veg_group", "fire_name"], "burned"),
         "**By fire, control points**", drops_by(["fire_group", "veg_group", "fire_name"], "control")))
+
+    # ------------------------------------------------ screening summers
+    screening = q("""
+        SELECT k.n_valid_pre6 AS valid_screening_summers,
+               count(*) FILTER (WHERE NOT p.is_control) AS kept_burned,
+               count(*) FILTER (WHERE p.is_control) AS kept_controls
+        FROM stg_points AS p JOIN stg_point_screen AS k USING (point_id)
+        WHERE k.keep
+        GROUP BY ALL ORDER BY ALL
+    """)
+    screening["share"] = (screening["kept_burned"] + screening["kept_controls"]) / (
+        screening["kept_burned"].sum() + screening["kept_controls"].sum())
+    out.append(section(
+        "Valid summers behind the screening means",
+        "The 6-summer screening means (years -6 to -1) use the valid summers among the 6; a "
+        "kept point always has its 3 baseline summers valid, so 3 to 6 count.",
+        pct(screening, "share")))
+
+    # ------------------------------------------------------------ ownership
+    owners = q("""
+        SELECT f.veg_group AS fire_veg_group, p.owner_group,
+               count(*) FILTER (WHERE NOT p.is_control) AS kept_burned,
+               count(*) FILTER (WHERE p.is_control) AS kept_controls
+        FROM stg_points AS p
+        JOIN stg_point_screen AS k USING (point_id)
+        JOIN stg_fires AS f USING (event_id)
+        WHERE k.keep
+        GROUP BY ALL ORDER BY ALL
+    """)
+    for c in ("kept_burned", "kept_controls"):
+        owners[f"{c} share"] = owners[c] / owners.groupby("fire_veg_group")[c].transform("sum")
+    owners = owners[["fire_veg_group", "owner_group", "kept_burned", "kept_burned share",
+                     "kept_controls", "kept_controls share"]]
+    nonprofit = con.execute("""
+        SELECT count(*) FROM stg_points AS p
+        JOIN stg_point_screen AS k USING (point_id)
+        JOIN raw_point_ownership AS o USING (point_id)
+        WHERE k.keep AND p.veg_group = 'forest'
+          AND o.owner_group_raw = 'Non-Profit Conservancies and Trusts'
+    """).fetchone()[0]
+    out.append(section(
+        "Land ownership of kept points",
+        "From the CAL FIRE public land ownership layer (extract/point_ownership.py; Day 3 "
+        "review). `private` is land outside the layer plus non-profit conservancies and "
+        "trusts. Day 1 removed land outside the layer from forest fires only, so the "
+        f"{nonprofit:,} private points kept in forest fires are all on non-profit land. Shares "
+        "are within each fire vegetation group.",
+        pct(owners, "kept_burned share", "kept_controls share")))
 
     # -------------------------------------------------- sampling-area removals
     areas = q("""
@@ -210,8 +260,13 @@ def main():
                    AS ended_by_reburn,
                avg((p.censor_reason = 'management' AND p.last_natural_summer < {data_end})::int)
                    AS ended_by_management,
-               count(*) FILTER (WHERE p.censor_reason <> 'none'
-                                  AND p.last_natural_summer >= {data_end})
+               -- An event after ignition that leaves the record whole: it would
+               -- end it at or after the last summer (Day 3 review).
+               count(*) FILTER (WHERE p.censor_reason = 'none'
+                                  AND (p.reburn_date > p.ignition_date
+                                       OR (p.reburn_date IS NULL AND p.reburn_year IS NOT NULL)
+                                       OR p.mgmt_date > p.ignition_date
+                                       OR (p.mgmt_date IS NULL AND p.mgmt_year IS NOT NULL)))
                    AS event_after_last_summer
         FROM stg_points AS p
         JOIN stg_point_screen AS k USING (point_id)
@@ -219,13 +274,20 @@ def main():
         WHERE k.keep
         GROUP BY ALL ORDER BY ALL
     """)
+    before = con.execute("""
+        SELECT count(*), count(*) FILTER (WHERE k.keep)
+        FROM stg_points AS p JOIN stg_point_screen AS k USING (point_id)
+        WHERE p.reburn_date <= p.ignition_date OR p.mgmt_date <= p.ignition_date
+    """).fetchone()
     out.append(section(
         "Natural records ended by reburn or management",
         f"Kept points whose natural record ends before the last summer ({data_end}). When a "
         "reburn and a management event end it in the same summer, the earlier date wins and "
-        "ties count as management. `event_after_last_summer`: management dated after the "
-        f"{data_end} summer; those records run to the end of the data and count as "
-        "end_of_data (decided Nov 8).",
+        "ties count as management. `event_after_last_summer`: an event that would end the "
+        f"record only after the {data_end} summer; the record is whole, so stg_points gives "
+        "censor_reason `none` and the recovery rule end_of_data (Day 3 review). Events dated "
+        f"on or before the fire's ignition date are ignored (Day 3 review): {before[0]:,} "
+        f"sampled point(s), {before[1]:,} of them kept.",
         pct(ends, "ended_by_reburn", "ended_by_management")))
 
     # ----------------------------------------------------------------- gaps
@@ -283,24 +345,29 @@ def main():
 
     # ------------------------------------------------------------ thresholds
     thr = q("SELECT t.*, f.fire_name FROM int_thresholds_binned AS t JOIN stg_fires AS f USING (event_id)")
-    single = q("SELECT idx, median(tau_hat_f) AS single_median FROM int_thresholds GROUP BY idx")
-    summary = (thr.groupby(["idx", "bin"], sort=False, as_index=False)
+    single = q("""SELECT idx, veg_group, median(tau_hat_f) AS single_median
+                  FROM int_thresholds GROUP BY ALL""")
+    summary = (thr.groupby(["idx", "bin", "veg_group"], sort=False, as_index=False)
                .agg(fires=("event_id", "count"), median_tau_f=("tau_f", "median"),
                     median_tau_pooled=("tau_pooled", "median"), tau_pool=("tau_pool", "first"),
                     sigma2_between=("sigma2_between", "first"), min_w_f=("w_f", "min"),
                     max_w_f=("w_f", "max"), min_controls=("n_controls", "min"))
-               .merge(single, on="idx"))
+               .merge(single, on=["idx", "veg_group"]))
     order = {"1-5": 0, "6-10": 1, "11-15": 2, "16+": 3}
-    summary = summary.sort_values(["idx", "bin"], key=lambda s: s.map(order) if s.name == "bin" else s)
+    summary = summary.sort_values(["idx", "bin", "veg_group"],
+                                  key=lambda s: s.map(order) if s.name == "bin" else s)
     small = (thr[thr["n_controls"] < SMALL_BIN]
              .sort_values(["idx", "n_controls"])[["idx", "bin", "fire_name", "n_controls",
                                                   "n_control_years", "tau_f", "w_f", "tau_pooled"]])
     out.append(section(
         "Thresholds by years-since-fire bin",
         "Per bin: each fire's weighted 10th percentile of control RI (tau_f), partially "
-        "pooled toward the bin's pool (tau_pooled). `single_median` is the median of Part B's "
-        "one pooled threshold per fire (int_thresholds), kept as the comparison. A fire with "
-        "no control-summers in a bin has no row for it (recent fires stop at 6-10).",
+        "pooled toward its vegetation group's pool in that bin (tau_pool, the weighted 10th "
+        "percentile of the group's control RI; decided after the Day 3 methods check). "
+        "`sigma2_between` is one value per bin, from each fire's distance to its group's mean "
+        "tau_f (n - 2). `single_median` is the median of Part B's one pooled threshold per "
+        "fire (int_thresholds, pooled the same way), kept as the comparison. A fire with no "
+        "control-summers in a bin has no row for it (recent fires stop at 6-10).",
         num(summary, "median_tau_f", "median_tau_pooled", "tau_pool", "min_w_f", "max_w_f",
             "single_median").pipe(num, "sigma2_between", digits=5),
         f"**Fire-bins with fewer than {SMALL_BIN} controls**",
@@ -314,13 +381,15 @@ def main():
                coalesce(r.recovered AND r.recovery_lower < r.recovery_upper, false) AS interval,
                coalesce(r.censor_reason = 'end_of_data', false) AS right_end_of_data,
                coalesce(r.censor_reason = 'reburn', false)      AS right_reburn,
-               coalesce(r.censor_reason = 'management', false)  AS right_management
+               coalesce(r.censor_reason = 'management', false)  AS right_management,
+               coalesce(r.censor_reason = 'gap', false)         AS right_gap
         FROM int_recovery AS r
         JOIN stg_points AS p USING (point_id)
         JOIN stg_fires AS f USING (event_id)
         JOIN mart_point_recovery AS m USING (point_id)
     """)
-    shares = ["exact", "interval", "right_end_of_data", "right_reburn", "right_management"]
+    shares = ["exact", "interval", "right_end_of_data", "right_reburn", "right_management",
+              "right_gap"]
 
     def outcome(keys, data=rec):
         t = data.groupby(keys, as_index=False).agg(points=("recovered", "size"),
@@ -333,11 +402,14 @@ def main():
                     **{c: (c, "mean") for c in shares}))
     out.append(section(
         "Recovery outcomes and censoring",
-        "Kept burned points. `exact`: recovered with a known year. `interval`: recovered, "
-        "but a gap before the recovery year leaves its timing as an interval. `right_*`: "
-        "not recovered, right-censored at the last summer where recovery is ruled out, by "
-        "reason (whatever ended the natural record, else end_of_data). Rows of each table "
-        "sum to 100%.",
+        "Kept burned points. Recovery is ruled out in an observed summer below its "
+        "threshold or followed by an observed summer below its own, and in a gap summer only "
+        "when the next observed summer is below its threshold; E is the earliest summer "
+        "where it isn't (Day 3 review). `exact`: recovered with a known year (E is the "
+        "recovery year). `interval`: recovered between E, a gap summer, and the recovery "
+        "year. `right_*`: not recovered, right-censored at E - 1, by reason: `gap` when E is "
+        "a gap summer, else whatever ended the natural record, else end_of_data. Rows of "
+        "each table sum to 100%.",
         "**By index and severity**", outcome(["idx", "severity_class", "severity_label"]),
         "**By index and fire group**", outcome(["idx", "fire_group"]),
         "**By fire (NBR)**, with the share of points with no observed year-3 summer",
@@ -349,9 +421,9 @@ def main():
     out.append(section(
         "Year-15 status, older fires",
         "Points of recent fires are all `too_recent`. `spans_15`: the recovery interval "
-        "includes year 15 but ends after it. `censored_before_15`: not recovered and censored "
-        "before year 15 (by reburn or management, or rarely at the end of the data when the "
-        "last summers are gaps).", y15))
+        "[E, R] has E <= 15 < R. `censored_before_15`: not recovered and censored before "
+        "year 15, by reburn, management or a gap (or rarely at the end of the data, when no "
+        "summer after year 15 is observed).", y15))
 
     # ----------------------------------------------- no observed year 3
     y3 = q("""

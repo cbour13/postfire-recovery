@@ -5,9 +5,9 @@
 -- Returns a row for a control (kept or dropped) that lies inside or on the
 -- edge of:
 --   own_perimeter       its own fire's perimeter;
---   burned_in_window    another study fire that burned from 10 years before
---                       its fire's ignition to the May 31 after it (the land
---                       the Day 1 ring rule removed);
+--   burned_in_window    another study fire that burned in the window from
+--                       10 years before ignition to the May 31 after it (the
+--                       Day 1 ring rule);
 --   still_natural       a later study fire, while its natural record runs past
 --                       the summer that fire ends it under the Part A rule
 --                       (on or before August 31 of Y: after summer Y - 1;

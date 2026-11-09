@@ -32,11 +32,15 @@ WINDOW w AS (PARTITION BY s.point_id, s.rel_year >= 1 ORDER BY s.rel_year);
 -- observed summer, the next observed summer is still at least 0.2 below that
 -- earlier level, and the control trend moves less than 0.05 between the same
 -- two summers. The flag year is the summer of the drop; keep the first.
+-- Boundaries compare with a 1e-9 tolerance (Day 3 review), so float rounding
+-- can't flip them: a drop or stay-down of exactly 0.2 counts (1.0 - 0.8 is
+-- 0.19999999999999996 in floating point), and a trend change of exactly 0.05
+-- is not less than 0.05 (0.85 - 0.80 is 0.04999999999999993).
 CREATE OR REPLACE TEMP VIEW dist_result AS
 SELECT point_id,
        min(rel_year) FILTER (WHERE rel_year > 2
-                               AND prev_ri - ri >= 0.2
-                               AND prev_ri - next_ri >= 0.2
-                               AND abs(trend_change) < 0.05) AS first_disturbance_year
+                               AND prev_ri - ri >= 0.2 - 1e-9
+                               AND prev_ri - next_ri >= 0.2 - 1e-9
+                               AND abs(trend_change) < 0.05 - 1e-9) AS first_disturbance_year
 FROM dist_change
 GROUP BY point_id;

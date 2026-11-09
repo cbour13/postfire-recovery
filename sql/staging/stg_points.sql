@@ -1,12 +1,32 @@
 -- One row per sample point: every raw_points column, plus northness, a
--- severity label, and where the point's natural record ends.
+-- severity label, where the point's natural record ends, and its owner group
+-- from raw_point_ownership (Day 3 review): forest_service, other_federal,
+-- state_local or private (outside the public ownership layer, or a
+-- non-profit conservancy or trust).
 --
 -- Censoring: summer Y ends August 31. A reburn or management event dated on
 -- or before August 31 of Y (month 1 to 8) ends the natural record after
 -- summer Y - 1; one dated later in Y ends it after summer Y; one known only
--- by its year is treated as early (Y - 1). The earlier end wins.
+-- by its year is treated as early (Y - 1). The earlier end wins. An event
+-- dated on or before the fire's ignition date is ignored, and one that would
+-- end the record at or after the last summer of data (2026) leaves it whole,
+-- with censor_reason 'none' (both Day 3 review).
 CREATE OR REPLACE TABLE stg_points AS
-WITH ends AS (
+WITH events AS (
+    -- Drop an event (its date and its year) when it is dated on or before
+    -- ignition. Events known only by year are kept; Day 1 checked that their
+    -- years are in or after the ignition year.
+    SELECT
+        point_id,
+        CASE WHEN reburn_date > ignition_date THEN reburn_date END AS reburn_date,
+        CASE WHEN reburn_date IS NULL OR reburn_date > ignition_date THEN reburn_year END
+            AS reburn_year,
+        CASE WHEN mgmt_date > ignition_date THEN mgmt_date END AS mgmt_date,
+        CASE WHEN mgmt_date IS NULL OR mgmt_date > ignition_date THEN mgmt_year END
+            AS mgmt_year
+    FROM raw_points
+),
+ends AS (
     SELECT
         point_id,
         CASE
@@ -21,7 +41,17 @@ WITH ends AS (
         END AS mgmt_last,
         reburn_date,
         mgmt_date
-    FROM raw_points
+    FROM events
+),
+-- 2026 is the last summer in the data: an end at or after it ends nothing.
+in_data AS (
+    SELECT
+        point_id,
+        CASE WHEN reburn_last < 2026 THEN reburn_last END AS reburn_last,
+        CASE WHEN mgmt_last < 2026 THEN mgmt_last END AS mgmt_last,
+        reburn_date,
+        mgmt_date
+    FROM ends
 ),
 reasons AS (
     SELECT
@@ -40,7 +70,7 @@ reasons AS (
             WHEN reburn_date < mgmt_date     THEN 'reburn'
             ELSE 'management'
         END AS censor_reason
-    FROM ends
+    FROM in_data
 )
 SELECT
     p.*,
@@ -61,7 +91,10 @@ SELECT
         WHEN 'reburn' THEN r.reburn_last
         ELSE r.mgmt_last
     END AS last_natural_summer,
-    r.censor_reason
+    r.censor_reason,
+    o.owner_group,
+    o.owner_group = 'forest_service' AS is_forest_service
 FROM raw_points AS p
 JOIN reasons AS r USING (point_id)
+LEFT JOIN raw_point_ownership AS o USING (point_id)
 ORDER BY p.point_id;

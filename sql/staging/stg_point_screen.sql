@@ -4,6 +4,11 @@
 -- summers, years -3 to -1, only when all 3 are valid and above 0.
 -- Screens use arithmetic means over the valid summers of years -6 to -1.
 -- Drop reasons are checked in this order and only the first is recorded:
+--   private_forest             a point of a forest fire outside the public land
+--                              ownership layer (the Day 1 sampling rule, applied
+--                              after the Day 3 review; non-profit land is in the
+--                              layer, so it is kept, although owner_group calls
+--                              it private)
 --   developed_or_farm          NLCD 21 to 24 (developed), 81 or 82 (farm)
 --   baseline_incomplete        fewer than 3 valid baseline summers
 --   baseline_nonpositive_nbr   a baseline NBR at or below 0
@@ -33,6 +38,11 @@ reasons AS (
         p.point_id,
         pre.*  EXCLUDE (point_id),
         CASE
+            -- Day 1 removed land outside the public ownership layer from forest
+            -- fires' sampling areas; this catches a point that still falls outside
+            -- it (it has an ownership row, with no polygon's Own_Group).
+            WHEN p.veg_group = 'forest' AND o.point_id IS NOT NULL AND o.owner_group_raw IS NULL
+                THEN 'private_forest'
             -- Watered, farmed and built land isn't recovering on its own (decided Nov 8).
             WHEN p.nlcd_class IN (21, 22, 23, 24, 81, 82) THEN 'developed_or_farm'
             WHEN coalesce(pre.n_valid_baseline, 0) < 3 THEN 'baseline_incomplete'
@@ -43,6 +53,7 @@ reasons AS (
         END AS drop_reason
     FROM stg_points AS p
     LEFT JOIN pre USING (point_id)
+    LEFT JOIN raw_point_ownership AS o USING (point_id)
 )
 SELECT
     point_id,

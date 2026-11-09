@@ -5,8 +5,10 @@
 -- ri_y1/3/5 are NULL when that summer isn't observed (a gap, or after the
 -- natural record ended). tau_y3 is the fire's partially pooled threshold for
 -- the bin holding year 3. Fire acres come from raw_fires_table, because
--- stg_fires doesn't carry them. The points have no ownership column, so none
--- is carried (private land was removed from the sampling areas on Day 1).
+-- stg_fires doesn't carry them. owner_group and is_forest_service come from
+-- the public land ownership layer (stg_points; Day 3 review). Private land
+-- was removed in forest fires only (Day 1), so private points remain in
+-- shrubland fires, and in forest fires only on non-profit conservancy land.
 --
 -- rain_y12_pct: mean rain as a percent of the 1991 to 2020 normal over the
 -- two water years (October to September, named by the year they end) that
@@ -81,6 +83,8 @@ SELECT
     k.baseline_nbr,
     k.baseline_ndvi,
     p.park_or_wilderness,
+    p.owner_group,
+    p.is_forest_service,
     a.acres AS fire_acres,
     rain.rain_y12_pct,
     ri.ri_y1_nbr, ri.ri_y3_nbr, ri.ri_y5_nbr, t.tau_y3_nbr,

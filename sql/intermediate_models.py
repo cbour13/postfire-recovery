@@ -8,6 +8,7 @@ writes:
   int_point_year_ri    per kept point and summer: the NBR and NDVI recovery index
   int_block_size       the controls' correlogram and the block size it sets
   int_thresholds       per fire and index: own, bootstrap SE and pooled thresholds
+                       (each fire shrunk toward its vegetation group's pool)
 plus report files data/interim/day3b_*.csv.
 
 These steps need optimisation, regression and resampling, so they are Python
@@ -21,8 +22,12 @@ still fails (weights miss the target they were given, or fewer than 100
 effective controls), the script saves the weights and balance tables, removes
 the tables built from them, prints every fire's result and stops with an error.
 
-Usage: .venv/bin/python sql/intermediate_models.py (run_sql.py runs it after staging).
+Usage: .venv/bin/python sql/intermediate_models.py [warehouse [interim_folder]]
+(run_sql.py runs it after staging, on its build file and a temporary folder
+for the day3b_*.csv files; the defaults are data/warehouse.duckdb and
+data/interim).
 """
+import sys
 from pathlib import Path
 
 import duckdb
@@ -235,24 +240,35 @@ def subtract_group_mean(values, groups):
     return (s - s.groupby(np.asarray(groups)).transform("mean")).to_numpy()
 
 
-def block_bootstrap_quantile(values, weights, blocks, q, n_draws, seed):
-    """Weighted q-quantile in each of n_draws block-bootstrap samples.
+def block_bootstrap_counts(blocks, n_draws, seed):
+    """For each of n_draws block-bootstrap samples, yield how many times each
+    row is in it.
 
     Each draw picks as many blocks as there are, at random with replacement,
-    and keeps every row of each picked block (twice if picked twice). The
-    weights stay fixed; a block picked k times counts k times.
+    and keeps every row of each picked block (twice if picked twice), so a
+    block is never split: every row gets its block's pick count. Blocks are
+    numbered in order of first appearance in `blocks`.
+    """
+    block = pd.factorize(np.asarray(blocks))[0]
+    n_blocks = block.max() + 1
+    rng = np.random.default_rng(seed)
+    for _ in range(n_draws):
+        times_picked = np.bincount(rng.integers(0, n_blocks, n_blocks), minlength=n_blocks)
+        yield times_picked[block]
+
+
+def block_bootstrap_quantile(values, weights, blocks, q, n_draws, seed):
+    """Weighted q-quantile in each of n_draws block-bootstrap samples
+    (block_bootstrap_counts). The weights stay fixed; a block picked k times
+    counts k times.
     """
     values = np.asarray(values, dtype=float)
     order = np.argsort(values, kind="stable")
     values = values[order]
     weights = np.asarray(weights, dtype=float)[order]
-    block = pd.factorize(np.asarray(blocks)[order])[0]
-    n_blocks = block.max() + 1
-    rng = np.random.default_rng(seed)
     draws = np.empty(n_draws)
-    for i in range(n_draws):
-        times_picked = np.bincount(rng.integers(0, n_blocks, n_blocks), minlength=n_blocks)
-        draws[i] = _quantile_sorted(values, weights * times_picked[block], q)
+    for i, counts in enumerate(block_bootstrap_counts(np.asarray(blocks)[order], n_draws, seed)):
+        draws[i] = _quantile_sorted(values, weights * counts, q)
     return draws
 
 
@@ -299,20 +315,34 @@ def block_size_from_correlogram(cg, cutoff=CORR_CUTOFF, min_size=BIN_WIDTH_M,
     return float(min(max(size, min_size), max_size))
 
 
-def partial_pool(tau_f, se_f, tau_pool):
-    """Empirical Bayes shrinkage of each fire's threshold toward the pool.
+def partial_pool(tau_f, se_f, group, tau_pool):
+    """Empirical Bayes shrinkage of each fire's threshold toward its own
+    vegetation group's pool (decided after the Day 3 methods check: forest and
+    shrub thresholds differ systematically, so fires are interchangeable only
+    within a group).
 
-    sigma2_between = variance of tau_f (n - 1) - mean of SE_f^2, floored at 0;
+    tau_f, se_f, group: one entry per fire (a fire counted k times appears k
+    times); tau_pool: {group: that group's pooled threshold}.
+    sigma2_between = sum of (tau_f - its group's mean tau_f)^2 / (n - number
+    of groups) - mean of SE_f^2, floored at 0: one value shared by the groups
+    (with one group, the variance of tau_f with n - 1);
     w_f = sigma2_between / (sigma2_between + SE_f^2);
-    tau_hat_f = w_f tau_f + (1 - w_f) tau_pool.
+    tau_hat_f = w_f tau_f + (1 - w_f) tau_pool[group].
     Returns (sigma2_between, w_f, tau_hat_f).
     """
     tau_f = np.asarray(tau_f, dtype=float)
     se2 = np.asarray(se_f, dtype=float) ** 2
-    sigma2 = max(np.var(tau_f, ddof=1) - se2.mean(), 0.0)
-    # With sigma2_between = 0 every fire takes the pool (avoids 0 / 0 when an SE is 0).
+    labels, code = np.unique(np.asarray(group), return_inverse=True)
+    dof = len(tau_f) - len(labels)
+    if dof < 1:
+        raise ValueError(f"{len(tau_f)} fire(s) in {len(labels)} group(s): sigma2_between "
+                         "needs more fires than groups")
+    group_mean = (np.bincount(code, weights=tau_f) / np.bincount(code))[code]
+    sigma2 = max(((tau_f - group_mean) ** 2).sum() / dof - se2.mean(), 0.0)
+    # With sigma2_between = 0 every fire takes its pool (avoids 0 / 0 when an SE is 0).
     w = sigma2 / (sigma2 + se2) if sigma2 > 0 else np.zeros_like(se2)
-    return sigma2, w, w * tau_f + (1 - w) * tau_pool
+    pool = np.array([tau_pool[g] for g in labels[code]], dtype=float)
+    return sigma2, w, w * tau_f + (1 - w) * pool
 
 
 # ------------------------------------------------------------- the pipeline
@@ -327,6 +357,12 @@ def load_kept_points(con):
         WHERE s.keep
         ORDER BY p.event_id, p.point_id
     """).df()
+
+
+def load_veg_groups(con):
+    """Each fire's vegetation group (forest or shrubland), from stg_fires."""
+    return con.execute("SELECT event_id, veg_group FROM stg_fires").df().set_index(
+        "event_id")["veg_group"]
 
 
 def load_point_summers(con):
@@ -440,26 +476,33 @@ def fit_block_size(ri, xy):
     return table, size
 
 
-def fit_thresholds(ri, weights, xy, block_size):
-    """Each fire's own threshold, its block-bootstrap SE, the pool and the shrunk threshold.
+def fit_thresholds(ri, weights, xy, block_size, veg_groups):
+    """Each fire's own threshold over all post-fire years, its block-bootstrap
+    SE, its vegetation group's pool and the shrunk threshold (partial_pool).
 
-    The detail table also has, for report only, tau_f recomputed without the
+    veg_groups: each fire's vegetation group, indexed by event_id. tau_pool[g]
+    is the weighted 10th percentile of the control RI of group g's fires. The
+    detail table also has, for report only, tau_f recomputed without the
     control-summers whose RI is at or below 0 (the index was at or below 0).
     """
     post = (ri[ri["is_control"] & (ri["rel_year"] >= 1)]
             .merge(weights[["point_id", "weight"]], on="point_id", validate="many_to_one")
             .merge(xy[["point_id", "x", "y"]], on="point_id", validate="many_to_one"))
     post["block"] = block_ids(post["x"], post["y"], block_size)
+    post["veg_group"] = post["event_id"].map(veg_groups)
+    if post["veg_group"].isna().any():
+        raise ValueError("every fire needs a vegetation group")
     out = []
     for idx in INDICES:
         col = f"ri_{idx}"
         rows = post.dropna(subset=[col])
-        tau_pool = weighted_quantile(rows[col], rows["weight"], QUANTILE)
+        tau_pool = {g: weighted_quantile(part[col], part["weight"], QUANTILE)
+                    for g, part in rows.groupby("veg_group")}
         fires = []
         for event_id, f in rows.groupby("event_id", sort=True):
             draws = block_bootstrap_quantile(f[col], f["weight"], f["block"], QUANTILE, N_DRAWS, SEED)
             positive = f[col] > 0
-            fires.append({"event_id": event_id, "idx": idx,
+            fires.append({"event_id": event_id, "veg_group": f["veg_group"].iloc[0], "idx": idx,
                           "tau_f": weighted_quantile(f[col], f["weight"], QUANTILE),
                           "se_f": draws.std(ddof=1), "n_controls": f["point_id"].nunique(),
                           "n_blocks": f["block"].nunique(), "n_control_summers": len(f),
@@ -467,12 +510,13 @@ def fit_thresholds(ri, weights, xy, block_size):
                           "tau_f_without_at_or_below_0": weighted_quantile(
                               f.loc[positive, col], f.loc[positive, "weight"], QUANTILE)})
         fires = pd.DataFrame(fires)
-        sigma2, w, tau_hat = partial_pool(fires["tau_f"], fires["se_f"], tau_pool)
-        out.append(fires.assign(tau_pool=tau_pool, sigma2_between=sigma2, w_f=w,
-                                tau_hat_f=tau_hat, block_size_m=block_size))
+        sigma2, w, tau_hat = partial_pool(fires["tau_f"], fires["se_f"], fires["veg_group"],
+                                          tau_pool)
+        out.append(fires.assign(tau_pool=fires["veg_group"].map(tau_pool), sigma2_between=sigma2,
+                                w_f=w, tau_hat_f=tau_hat, block_size_m=block_size))
     detail = pd.concat(out, ignore_index=True)
-    cols = ["event_id", "idx", "tau_f", "se_f", "tau_pool", "sigma2_between", "w_f", "tau_hat_f",
-            "n_controls", "block_size_m"]
+    cols = ["event_id", "veg_group", "idx", "tau_f", "se_f", "tau_pool", "sigma2_between", "w_f",
+            "tau_hat_f", "n_controls", "block_size_m"]
     return detail[cols], detail
 
 
@@ -492,13 +536,14 @@ def threshold_by_years(ri, weights):
     return pd.DataFrame(out)
 
 
-def ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, detail):
+def ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, detail,
+                    veg_groups):
     """Report only: thresholds of the fires whose target was moved, had their
     weights been exactly balanced instead.
 
     Swaps in the exact weights for those fires and reruns their control trend,
-    RI and thresholds. Every fire is rerun, because tau_pool and
-    sigma2_between use all fires; the block size is kept.
+    RI and thresholds. Every fire is rerun, because its group's tau_pool and
+    sigma2_between use other fires; the block size is kept.
     """
     moved = balance.loc[balance["share_to_target"] < 1, "event_id"].unique()
     assert (weights["point_id"].to_numpy() == exact_weights["point_id"].to_numpy()).all()
@@ -506,7 +551,8 @@ def ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, de
     swap = alt["event_id"].isin(moved)
     alt.loc[swap, "weight"] = exact_weights.loc[swap, "weight"]
     trends, _ = fit_control_trends(summers, alt)
-    _, alt_detail = fit_thresholds(point_year_ri(summers, trends), alt, xy, block_size)
+    _, alt_detail = fit_thresholds(point_year_ri(summers, trends), alt, xy, block_size,
+                                   veg_groups)
     keys = ["event_id", "idx"]
     cols = ["tau_f", "se_f", "w_f", "tau_hat_f", "tau_pool", "sigma2_between"]
     fires = (balance.groupby("event_id", as_index=False)
@@ -536,9 +582,12 @@ def write_tables(con, tables):
         raise
 
 
-def main():
-    con = duckdb.connect(str(WAREHOUSE))
+def main(warehouse=WAREHOUSE, interim=INTERIM):
+    interim = Path(interim)
+    interim.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(warehouse))
     points = load_kept_points(con)
+    veg_groups = load_veg_groups(con)
     weights, exact_weights, balance = fit_control_weights(points)
 
     per_fire = balance.groupby(["event_id", "fire_name"], as_index=False).agg(
@@ -547,7 +596,7 @@ def main():
         effective_n=("effective_n", "first"), effective_n_exact=("effective_n_exact", "first"),
         max_weight_share=("max_weight_share", "first"),
         worst_std_diff=("std_diff_after", lambda s: s.abs().max()))
-    per_fire.to_csv(INTERIM / "day3b_weights_by_fire.csv", index=False)
+    per_fire.to_csv(interim / "day3b_weights_by_fire.csv", index=False)
     failed = per_fire[~per_fire["converged"] | (per_fire["effective_n"] < MIN_EFFECTIVE_N)]
     if len(failed):
         write_tables(con, {"int_control_weights": weights, "int_balance": balance})
@@ -563,9 +612,10 @@ def main():
     ri = point_year_ri(summers, trends)
     xy = to_albers(points)
     block, block_size = fit_block_size(ri, xy)
-    thresholds, detail = fit_thresholds(ri, weights, xy, block_size)
+    thresholds, detail = fit_thresholds(ri, weights, xy, block_size, veg_groups)
     by_years = threshold_by_years(ri, weights)
-    sensitivity = ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, detail)
+    sensitivity = ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, detail,
+                                  veg_groups)
     nonpositive = (detail[["event_id", "idx", "n_control_summers", "n_at_or_below_0", "tau_f",
                            "tau_f_without_at_or_below_0"]]
                    .merge(dropped, on=["event_id", "idx"], suffixes=("_post", "_trend_fit"))
@@ -581,11 +631,11 @@ def main():
         print(f"{name:<24} {rows:>10,} rows")
     con.close()
 
-    dropped.to_csv(INTERIM / "day3b_trend_dropped_at_or_below_0.csv", index=False)
-    nonpositive.to_csv(INTERIM / "day3b_nonpositive_sensitivity.csv", index=False)
-    detail.to_csv(INTERIM / "day3b_threshold_detail.csv", index=False)
-    by_years.to_csv(INTERIM / "day3b_threshold_by_years.csv", index=False)
-    sensitivity.to_csv(INTERIM / "day3b_ess_sensitivity.csv", index=False)
+    dropped.to_csv(interim / "day3b_trend_dropped_at_or_below_0.csv", index=False)
+    nonpositive.to_csv(interim / "day3b_nonpositive_sensitivity.csv", index=False)
+    detail.to_csv(interim / "day3b_threshold_detail.csv", index=False)
+    by_years.to_csv(interim / "day3b_threshold_by_years.csv", index=False)
+    sensitivity.to_csv(interim / "day3b_ess_sensitivity.csv", index=False)
     print(f"block size {block_size:,.0f} m (not demeaned: "
           f"{block['block_size_not_demeaned_m'].iloc[0]:,.0f} m); smallest effective n "
           f"{per_fire['effective_n'].min():,.1f}; targets moved for "
@@ -593,4 +643,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

@@ -12,8 +12,9 @@ import duckdb
 
 STAGING_DIR = Path(__file__).resolve().parents[1] / "sql" / "staging"
 
-# Column names and types copied from DESCRIBE on data/warehouse.duckdb (Nov 8).
-# Only the raw tables that the staging SQL reads are listed.
+# Column names and types copied from DESCRIBE on data/warehouse.duckdb (Nov 8;
+# raw_point_ownership added after the Day 3 review). Only the raw tables that
+# the staging SQL reads are listed.
 RAW_SCHEMAS = {
     "raw_fires_table": [
         ("event_id", "VARCHAR"), ("fire_name", "VARCHAR"), ("ignition_date", "DATE"),
@@ -35,6 +36,11 @@ RAW_SCHEMAS = {
         ("point_id", "VARCHAR"), ("summer_year", "BIGINT"), ("ndvi", "DOUBLE"),
         ("nbr", "DOUBLE"), ("clear_scenes", "BIGINT"), ("n_l5", "BIGINT"),
         ("n_l7", "BIGINT"), ("n_l8", "BIGINT"), ("n_l9", "BIGINT"), ("sensor_era", "VARCHAR"),
+    ],
+    # Loaded by run_sql.py from data/raw/point_ownership.csv (Day 3 review).
+    "raw_point_ownership": [
+        ("point_id", "VARCHAR"), ("owner_agency", "VARCHAR"), ("owner_level", "VARCHAR"),
+        ("owner_group_raw", "VARCHAR"), ("owner_group", "VARCHAR"),
     ],
     "raw_weather": [
         ("event_id", "VARCHAR"), ("id", "VARCHAR"), ("longitude", "DOUBLE"),

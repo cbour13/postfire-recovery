@@ -8,6 +8,9 @@ moves less than 0.05 between the same two summers (decided Nov 7 and 8).
 Observed means valid and natural; gaps are skipped. Changes are measured
 before and after the fire separately, never across it (decided Nov 8). The
 flag year is the summer of the drop; a point keeps its first flag year.
+Boundaries compare with a 1e-9 tolerance (Day 3 review), so float rounding
+can't flip them: 1.0 - 0.8 is 0.19999999999999996 and 0.85 - 0.80 is
+0.04999999999999993 in floating point.
 """
 import sys
 from pathlib import Path
@@ -39,6 +42,16 @@ CASES = {
                              3: 0.5, 4: 0.5, 5: 0.5}, {}, None),
     "first_flag_kept": ({1: 0.9, 2: 0.9, 3: 0.9, 4: 0.65, 5: 0.6, 6: 0.6, 7: 0.35, 8: 0.3},
                         {}, 4),
+    # Boundaries (Day 3 review). A drop of exactly 0.2 is flagged.
+    "drop_exactly_02": ({1: 1.0, 2: 1.0, 3: 1.0, 4: 0.8, 5: 0.8}, {}, 4),
+    "drop_just_under_02": ({1: 1.0, 2: 1.0, 3: 1.0, 4: 0.81, 5: 0.8}, {}, None),
+    # A stay-down of exactly 0.2 (next summer 0.8, against 1.0 before the drop) counts.
+    "stays_down_exactly_02": ({1: 1.0, 2: 1.0, 3: 1.0, 4: 0.7, 5: 0.8}, {}, 4),
+    # A control-trend change of exactly 0.05 (0.85 to 0.80) is not less than 0.05.
+    "trend_change_exactly_005": ({1: 0.9, 2: 0.9, 3: 0.9, 4: 0.6, 5: 0.6},
+                                 {1: 0.85, 2: 0.85, 3: 0.85, 4: 0.80, 5: 0.80}, None),
+    "trend_change_004": ({1: 0.9, 2: 0.9, 3: 0.9, 4: 0.6, 5: 0.6},
+                         {1: 0.85, 2: 0.85, 3: 0.85, 4: 0.81, 5: 0.81}, 4),
 }
 
 

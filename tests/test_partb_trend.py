@@ -12,7 +12,8 @@ import pytest
 import statsmodels.api as sm
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sql"))
-from intermediate_models import control_trend, point_year_ri, recovery_index  # noqa: E402
+from intermediate_models import (control_trend, fit_control_trends, point_year_ri,  # noqa: E402
+                                 recovery_index)
 
 REL = {2004: -6, 2005: -5, 2006: -4, 2007: -3, 2008: -2, 2009: -1,
        2011: 1, 2012: 2, 2013: 3, 2014: 4, 2015: 5, 2016: 6}
@@ -106,3 +107,32 @@ def test_point_year_ri_uses_own_fire_trend_for_each_index():
     assert np.isnan(out.loc["P3", "ri_nbr"]) and np.isnan(out.loc["P3", "ri_ndvi"])
     assert list(out.reset_index().columns) == ["point_id", "event_id", "is_control", "summer_year",
                                                "rel_year", "period", "ri_nbr", "ri_ndvi"]
+
+
+def test_fit_drops_and_counts_control_summers_at_or_below_0():
+    # Controls K1 and K2 follow the year effects exactly: value = a x g(year),
+    # with g = 1 in the baseline (2007 to 2009), 0.8 in 2011 and 1.2 in 2012,
+    # so the trend is 0.8 and 1.2. K3 does too, except NBR -0.05 in 2011 and 0
+    # in 2012: those two can't be logged, so they are dropped and counted, and
+    # K3's other summers still fit exactly. NDVI is positive everywhere.
+    g = {2007: 1.0, 2008: 1.0, 2009: 1.0, 2011: 0.8, 2012: 1.2}
+    rel = {2007: -3, 2008: -2, 2009: -1, 2011: 1, 2012: 2}
+    rows = []
+    for pid, a in [("K1", 0.5), ("K2", 0.3), ("K3", 0.4)]:
+        for year, gy in g.items():
+            nbr = {("K3", 2011): -0.05, ("K3", 2012): 0.0}.get((pid, year), a * gy)
+            rows.append({"point_id": pid, "event_id": "F1", "is_control": True,
+                         "summer_year": year, "rel_year": rel[year], "nbr": nbr, "ndvi": a * gy})
+    # A burned point's summers are not part of the trend, even at or below 0.
+    rows.append({"point_id": "B1", "event_id": "F1", "is_control": False, "summer_year": 2011,
+                 "rel_year": 1, "nbr": -0.3, "ndvi": 0.5})
+    weights = pd.DataFrame({"point_id": ["K1", "K2", "K3"], "weight": [1.0, 2.0, 1.0]})
+    trends, dropped = fit_control_trends(pd.DataFrame(rows), weights)
+    counts = dropped.set_index("idx")
+    assert counts.loc["nbr", "n_control_summers"] == 15
+    assert counts.loc["nbr", "n_dropped_at_or_below_0"] == 2
+    assert counts.loc["ndvi", "n_dropped_at_or_below_0"] == 0
+    nbr = trends[trends["idx"] == "nbr"].set_index("summer_year")
+    assert nbr.loc[2011, "trend"] == pytest.approx(0.8, abs=1e-9)
+    assert nbr.loc[2012, "trend"] == pytest.approx(1.2, abs=1e-9)
+    assert nbr.loc[2011, "n_controls_in_year"] == 2 and nbr.loc[2009, "n_controls_in_year"] == 3

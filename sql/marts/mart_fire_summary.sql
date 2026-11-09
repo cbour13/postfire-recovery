@@ -13,9 +13,9 @@
 --     right-censored before year 5 and points whose recovery interval spans
 --     year 5 (decided Nov 8).
 --   share_recovered_end_nbr: recovered among points not censored early by
---     reburn or management (still_not_recovered is 0 or 1).
---   share_censored_*_nbr: not recovered and right-censored by that reason,
---     as a share of all kept burned points.
+--     reburn, management or a gap (still_not_recovered is 0 or 1).
+--   share_censored_*_nbr: not recovered and right-censored by that reason
+--     (reburn, management, gap), as a share of all kept burned points.
 CREATE OR REPLACE TABLE mart_fire_summary AS
 WITH counts AS (
     SELECT p.event_id,
@@ -64,7 +64,9 @@ summary AS (
            coalesce(sum(area_weight) FILTER (WHERE censor_reason_nbr = 'reburn'), 0)
                / sum(area_weight) AS share_censored_reburn_nbr,
            coalesce(sum(area_weight) FILTER (WHERE censor_reason_nbr = 'management'), 0)
-               / sum(area_weight) AS share_censored_management_nbr
+               / sum(area_weight) AS share_censored_management_nbr,
+           coalesce(sum(area_weight) FILTER (WHERE censor_reason_nbr = 'gap'), 0)
+               / sum(area_weight) AS share_censored_gap_nbr
     FROM pts
     GROUP BY event_id
 )
@@ -91,6 +93,7 @@ SELECT
     s.share_recovered_end_nbr,
     s.share_censored_reburn_nbr,
     s.share_censored_management_nbr,
+    s.share_censored_gap_nbr,
     s.rain_y12_pct
 FROM stg_fires AS f
 LEFT JOIN raw_fires_table AS a USING (event_id)

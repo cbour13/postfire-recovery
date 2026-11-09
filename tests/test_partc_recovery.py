@@ -1,17 +1,27 @@
-"""The 2-summer recovery rule (decided Nov 8), run as the real SQL in
-sql/rules/recovery.sql on small made-up tables.
+"""The 2-summer recovery rule (decided Nov 8; gap rule made stricter after the
+Day 3 review), run as the real SQL in sql/rules/recovery.sql on small made-up
+tables.
 
-Observed summers are valid and natural; gaps (and summers after the natural
-record ends) are skipped, never filled. Each summer is judged against the
-threshold of its own years-since-fire bin. The recovery year is the first
-observed summer at or above its threshold whose next observed summer is also
-at or above its own. If the observed summer before it is not the year before
-(a gap lies between), recovery is interval-censored: lower = that summer + 1
-(year 1 when no observed summer comes before it; decided Nov 8). A point that
-hasn't recovered is right-censored at the last summer where recovery is ruled
-out; the reason is whatever ended is_natural, else end_of_data (so an event
-dated after the last summer gives end_of_data; decided Nov 8). Year-15 status:
-every recent-fire point is too_recent (decided Nov 8).
+Observed summers are valid and natural; gaps (natural summers with fewer than
+3 clear scenes) are never filled, and summers after the natural record ends
+are not judged. Each summer is judged against the threshold of its own
+years-since-fire bin. The recovery year R is the first observed summer at or
+above its threshold whose next observed summer is also at or above its own.
+
+Recovery is ruled out in an observed summer that is below its threshold or
+whose next observed summer is below its own, and in a gap summer only when
+the next observed summer is below its threshold (a gap with no observed
+summer after it in the natural record is not ruled out). E is the earliest
+summer, observed or gap, where recovery is not ruled out.
+  Recovered: the interval [E, R]; exact (lower = upper) only when E = R.
+  Not recovered: censored at E - 1, reason gap when E is a gap summer, else
+  whatever ended is_natural, else end_of_data (so an event dated after the
+  last summer gives end_of_data; decided Nov 8). With no such E, censored at
+  the last natural summer (0 if none).
+still_not_recovered: 0 recovered, 1 censored by end_of_data, NULL for
+reburn, management or gap. Year-15 status: every recent-fire point is
+too_recent (decided Nov 8); spans_15 means E <= 15 < R; censored_before_15
+covers reburn, management and gap.
 """
 import sys
 from pathlib import Path
@@ -21,7 +31,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sql"))
-from recovery_models import run_rule, year_bin, year_bins_table  # noqa: E402
+from recovery_models import run_rule, year_bins_table  # noqa: E402
 
 # Codes for one summer: B below (RI 0.70), A above (0.90), G gap (fewer than 3
 # clear scenes), N not natural (after a reburn or management). G and N carry an
@@ -94,8 +104,11 @@ CASES = {
     "e_last_summer": (("E", "recent", "none", "BBBBBA"),
                       {**NOT_RECOVERED, "censor_year": 5, "censor_reason": "end_of_data",
                        "still_not_recovered": 1}),
+    # Changed by the stricter gap rule: year 5 is a gap whose next observed
+    # summer (6) is above, so it isn't ruled out; E = 5 is a gap.
     "f_gap_then_last": (("E", "recent", "none", "BBBBGA"),
-                        {**NOT_RECOVERED, "censor_year": 4, "censor_reason": "end_of_data"}),
+                        {**NOT_RECOVERED, "censor_year": 4, "censor_reason": "gap",
+                         "still_not_recovered": None}),
     "g_reburn": (("E", "recent", "reburn", "BBBANN"),
                  {**NOT_RECOVERED, "censor_year": 3, "censor_reason": "reburn",
                   "still_not_recovered": None}),
@@ -109,9 +122,11 @@ CASES = {
                    {"recovered": True, "recovery_lower": 6, "recovery_upper": 6}),
     "i_first_passage": (("E", "recent", "none", "BBAABB"),
                         {"recovered": True, "recovery_lower": 3, "recovery_upper": 3}),
+    # Changed by the stricter gap rule: no gap has an observed summer after
+    # it, so none is ruled out; E = 1 is a gap.
     "k_all_gaps": (("E", "recent", "none", "GGGGGG"),
-                   {**NOT_RECOVERED, "censor_year": 0, "censor_reason": "end_of_data",
-                    "still_not_recovered": 1}),
+                   {**NOT_RECOVERED, "censor_year": 0, "censor_reason": "gap",
+                    "still_not_recovered": None}),
     "k_reburn_at_once": (("E", "recent", "reburn", "NNNNNN"),
                          {**NOT_RECOVERED, "censor_year": 0, "censor_reason": "reburn"}),
     "k_no_rows": (("E", "recent", "none", ""),
@@ -120,6 +135,9 @@ CASES = {
                                    {"recovered": True, "recovery_lower": 1, "recovery_upper": 3}),
     "year_1": (("E", "recent", "none", "AAB"),
                {"recovered": True, "recovery_lower": 1, "recovery_upper": 1}),
+    # RI exactly equal to its threshold (0.80) counts as above.
+    "ri_equal_to_threshold": (("E", "recent", "none", ["0.5", "0.80", "0.80"]),
+                              {"recovered": True, "recovery_lower": 2, "recovery_upper": 2}),
     # j) year-15 status
     "j_recovered_by_15": (("O", "older", "none", "B" * 9 + "AA" + "B" * 9),
                           {"recovery_upper": 10, "year15_status": "recovered_by_15"}),
@@ -133,14 +151,53 @@ CASES = {
     "j_censored_before_15": (("O", "older", "reburn", "B" * 10 + "N" * 10),
                              {**NOT_RECOVERED, "censor_year": 10, "censor_reason": "reburn",
                               "year15_status": "censored_before_15"}),
-    "j_end_of_data_before_15": (("O", "older", "none", "B" * 13 + "GGG"),
-                                {**NOT_RECOVERED, "censor_year": 13,
-                                 "censor_reason": "end_of_data", "still_not_recovered": 1,
-                                 "year15_status": "censored_before_15"}),
+    # Changed by the stricter gap rule (was j_end_of_data_before_15): the
+    # trailing gaps 14 to 16 have no observed summer after them; E = 14 is a gap.
+    "j_trailing_gaps_before_15": (("O", "older", "none", "B" * 13 + "GGG"),
+                                  {**NOT_RECOVERED, "censor_year": 13, "censor_reason": "gap",
+                                   "still_not_recovered": None,
+                                   "year15_status": "censored_before_15"}),
+    # Still end_of_data: E = 14 is the last observed summer (above, its second
+    # summer unseen), and the gaps after it come later than E.
+    "j_last_observed_above_before_15": (("O", "older", "none", "B" * 13 + "AGG"),
+                                        {**NOT_RECOVERED, "censor_year": 13,
+                                         "censor_reason": "end_of_data", "still_not_recovered": 1,
+                                         "year15_status": "censored_before_15"}),
     "j_spans_15": (("O", "older", "none", "B" * 13 + "GG" + "AA" + "B"),
                    {"recovery_lower": 14, "recovery_upper": 16, "year15_status": "spans_15"}),
     "j_too_recent": (("E", "recent", "none", "BBAA"),
                      {"recovered": True, "year15_status": "too_recent"}),
+    # The stricter gap rule (after the Day 3 review), cases a to e.
+    # a) Year 2 (gap) isn't ruled out: its next observed summer, 3, is above.
+    #    Year 3 is ruled out by year 4; R = 5. Interval [2, 5].
+    "gap_a": (("E", "recent", "none", "BGABAA"),
+              {"recovered": True, "recovery_lower": 2, "recovery_upper": 5,
+               "censor_year": None, "censor_reason": None, "still_not_recovered": 0}),
+    # b) Year 2 (gap) is ruled out by year 3, which is below. E = R = 4.
+    "gap_b": (("E", "recent", "none", "BGBAA"),
+              {"recovered": True, "recovery_lower": 4, "recovery_upper": 4}),
+    # c) Years 2 and 3 (gaps) both have year 4 (above) as next observed summer.
+    "gap_c": (("E", "recent", "none", "BGGAA"),
+              {"recovered": True, "recovery_lower": 2, "recovery_upper": 4}),
+    # d) E = 2 (gap); year 3 is ruled out by year 4; never recovers by year 6,
+    #    the last summer. Censored at E - 1 = 1, reason gap.
+    "gap_d": (("E", "recent", "none", "BGABBB"),
+              {**NOT_RECOVERED, "censor_year": 1, "censor_reason": "gap",
+               "still_not_recovered": None}),
+    # e) E = 14 (gap, next observed 15 is above); 15 is ruled out by 16; R = 17.
+    #    E <= 15 < R, so the interval [14, 17] spans year 15.
+    "gap_e": (("O", "older", "none", "B" * 13 + "GABAA"),
+              {"recovered": True, "recovery_lower": 14, "recovery_upper": 17,
+               "year15_status": "spans_15"}),
+    # A gap just before a reburn has no observed summer after it in the natural
+    # record, so it isn't ruled out: E = 5, reason gap rather than reburn.
+    "gap_before_reburn": (("E", "recent", "reburn", "BBABGNN"),
+                          {**NOT_RECOVERED, "censor_year": 4, "censor_reason": "gap",
+                           "still_not_recovered": None}),
+    # An older point censored by a gap before 15 is censored_before_15.
+    "gap_censored_before_15": (("O", "older", "none", "B" * 9 + "GAB" + "B" * 8),
+                               {**NOT_RECOVERED, "censor_year": 9, "censor_reason": "gap",
+                                "year15_status": "censored_before_15"}),
 }
 
 
@@ -173,10 +230,17 @@ def test_each_summer_is_judged_against_its_own_bin(ran):
     assert (h.loc[6, "bin"], h.loc[6, "tau"], bool(h.loc[6, "above"])) == ("6-10", 0.78, True)
 
 
-def test_sql_bins_match_year_bin(ran):
+def test_sql_bins_by_hand(ran):
     judged, _ = ran
-    j = judged[judged["point_id"] == "j_not_recovered_by_15"]
-    assert j["bin"].tolist() == list(year_bin(j["rel_year"]))
+    j = judged[judged["point_id"] == "j_not_recovered_by_15"].sort_values("rel_year")
+    assert j["rel_year"].tolist() == list(range(1, 21))
+    assert j["bin"].tolist() == ["1-5"] * 5 + ["6-10"] * 5 + ["11-15"] * 5 + ["16+"] * 5
+
+
+def test_ri_equal_to_threshold_is_above(ran):
+    judged, _ = ran
+    r = judged[judged["point_id"] == "ri_equal_to_threshold"].set_index("rel_year")
+    assert (r.loc[2, "tau"], bool(r.loc[2, "above"])) == (0.80, True)
 
 
 def test_gaps_and_unnatural_summers_are_not_judged(ran):

@@ -6,12 +6,19 @@ Y; one known only by year ends it after summer Y - 1. The earliest end wins.
 When a reburn and a management event end it at the same summer (decided Nov
 8), the earlier-dated event gives the reason; same-day and year-only ties go
 to management. No event: the record runs to the last summer, 2026.
+
+After the Day 3 review: a reburn or management event dated on or before the
+fire's ignition date is ignored. An event that would end the record at or
+after the last summer of data (2026) leaves it whole: censor_reason 'none'.
 """
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 from helpers import insert, new_db, run_staging, summer_rows
+
+SQL_TESTS = Path(__file__).resolve().parents[1] / "sql" / "tests"
 
 IGNITION = date(2010, 7, 15)
 
@@ -32,6 +39,18 @@ CASES = {
     "TIE_MGMT_FIRST": (False, date(2015, 7, 1), 2015, date(2015, 3, 1), 2015),
     "TIE_SAME_DAY": (False, date(2015, 4, 1), 2015, date(2015, 4, 1), 2015),
     "TIE_REBURN_YEAR_ONLY": (False, None, 2015, date(2015, 4, 1), 2015),
+    "TIE_MGMT_YEAR_ONLY": (False, date(2015, 3, 1), 2015, None, 2015),
+    # Events dated on or before ignition (2010-07-15) are ignored (Day 3 review).
+    "PRE_REBURN_ON_IGNITION": (False, date(2010, 7, 15), 2010, None, None),
+    "PRE_MGMT_DAY_BEFORE": (False, None, None, date(2010, 7, 14), 2010),
+    "PRE_MGMT_THEN_REBURN": (False, date(2014, 7, 15), 2014, date(2009, 5, 1), 2009),
+    # The day after ignition counts: dated on or before August 31 of 2010, so
+    # the record ends after summer 2009 (no natural post-fire summer).
+    "MGMT_DAY_AFTER": (False, None, None, date(2010, 7, 16), 2010),
+    # Events after the last summer of data (Day 3 review).
+    "MGMT_SEP_15_2026": (False, None, None, date(2026, 9, 15), 2026),
+    "MGMT_AUG_31_2026": (False, None, None, date(2026, 8, 31), 2026),
+    "REBURN_YEAR_ONLY_2027": (False, None, 2027, None, None),
 }
 
 
@@ -92,6 +111,7 @@ def test_controls_censored_like_burned_points(db):
     ("TIE_MGMT_FIRST", "management"),
     ("TIE_SAME_DAY", "management"),
     ("TIE_REBURN_YEAR_ONLY", "management"),
+    ("TIE_MGMT_YEAR_ONLY", "management"),   # a dated reburn against year-only management
 ])
 def test_tie_goes_to_earlier_dated_event_else_management(db, point_id, reason):
     assert censor(db, point_id) == (2014, reason)
@@ -102,3 +122,45 @@ def test_natural_flag_ends_after_last_natural_summer(db):
                                  "WHERE point_id = 'C1'").fetchall())
     assert is_natural == {2011: True, 2012: True, 2013: True,
                        2014: False, 2015: False, 2016: False}
+
+
+@pytest.mark.parametrize("point_id, expected", [
+    ("PRE_REBURN_ON_IGNITION", (2026, "none")),
+    ("PRE_MGMT_DAY_BEFORE", (2026, "none")),
+    ("PRE_MGMT_THEN_REBURN", (2013, "reburn")),
+    ("MGMT_DAY_AFTER", (2009, "management")),
+])
+def test_events_dated_on_or_before_ignition_are_ignored(db, point_id, expected):
+    assert censor(db, point_id) == expected
+
+
+@pytest.mark.parametrize("point_id, expected", [
+    ("MGMT_SEP_15_2026", (2026, "none")),       # ends after summer 2026: the record is whole
+    ("MGMT_AUG_31_2026", (2025, "management")), # ends after summer 2025, inside the data
+    ("REBURN_YEAR_ONLY_2027", (2026, "none")),  # would end after 2026: capped, whole
+])
+def test_event_after_last_summer_leaves_record_whole(db, point_id, expected):
+    assert censor(db, point_id) == expected
+
+
+def test_sql_check_finds_year_only_events_in_the_ignition_year():
+    # sql/tests/no_year_only_event_in_ignition_year.sql must return exactly the
+    # events known only by year that fall in the fire's ignition year (2010).
+    con = new_db()
+    insert(con, "raw_fires_table", [{"event_id": "F1", "ignition_date": IGNITION}])
+    for point_id, r_date, r_year, m_date, m_year in [
+        ("YEAR_ONLY_REBURN_2010", None, 2010, None, None),
+        ("YEAR_ONLY_MGMT_2010", None, None, None, 2010),
+        ("DATED_REBURN_2010", date(2010, 9, 1), 2010, None, None),
+        ("YEAR_ONLY_REBURN_2012", None, 2012, None, None),
+    ]:
+        insert(con, "raw_points", [{"point_id": point_id, "event_id": "F1",
+                                    "ignition_date": IGNITION, "is_control": False,
+                                    "reburn_date": r_date, "reburn_year": r_year,
+                                    "mgmt_date": m_date, "mgmt_year": m_year}])
+    run_staging(con, "stg_fires", "stg_points")
+    found = con.execute((SQL_TESTS / "no_year_only_event_in_ignition_year.sql").read_text()
+                        ).fetchall()
+    assert sorted((r[0], r[3]) for r in found) == [("YEAR_ONLY_MGMT_2010", "management"),
+                                                   ("YEAR_ONLY_REBURN_2010", "reburn")]
+    con.close()

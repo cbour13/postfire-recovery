@@ -3,7 +3,8 @@
 Reads the staging tables and the Part B int_ tables, and writes:
   int_year_bins           the years-since-fire bins: 1-5, 6-10, 11-15, 16+
   int_thresholds_binned   per fire, index and bin: own threshold, bootstrap SE,
-                          the bin's pool and the partially pooled threshold
+                          its vegetation group's pool in the bin and the
+                          partially pooled threshold
   int_point_year_judged   per kept point, index and post-fire summer: bin,
                           pooled threshold, observed, at or above it
   int_recovery            per kept burned point and index: the recovery outcome
@@ -20,9 +21,11 @@ sql/rules/; this script only creates their inputs and saves their outputs.
 binned_thresholds(), recovery_for_fires() and disturbance_for_fires() take
 the fires to use, so Day 4 can rerun them on bootstrap samples of clusters.
 
-Usage: .venv/bin/python sql/recovery_models.py (run_sql.py runs it after
-intermediate_models.py).
+Usage: .venv/bin/python sql/recovery_models.py [warehouse] (run_sql.py runs it
+after intermediate_models.py, on its build file; the default is
+data/warehouse.duckdb).
 """
+import sys
 from pathlib import Path
 
 import duckdb
@@ -34,8 +37,8 @@ from intermediate_models import (INDICES, N_DRAWS, QUANTILE, SEED, WAREHOUSE, YE
                                  weighted_quantile)
 
 RULES_DIR = Path(__file__).resolve().parent / "rules"
-THRESHOLD_COLUMNS = ["event_id", "idx", "bin", "n_controls", "n_control_years", "tau_f", "se_f",
-                     "w_f", "tau_pool", "sigma2_between", "tau_pooled"]
+THRESHOLD_COLUMNS = ["event_id", "veg_group", "idx", "bin", "n_controls", "n_control_years",
+                     "tau_f", "se_f", "w_f", "tau_pool", "sigma2_between", "tau_pooled"]
 ANALYSIS_PERIODS = ("pretrend", "baseline", "post")   # the periods in int_point_year_ri
 
 
@@ -62,16 +65,18 @@ def year_bins_table():
 def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED):
     """Each listed fire's threshold per index and years-since-fire bin.
 
-    control_ri: one row per kept control-summer, with event_id, point_id,
-    rel_year, ri_nbr, ri_ndvi, weight (int_control_weights) and block (its
-    2,500 m square). Summers before the fire fall in no bin and are ignored.
+    control_ri: one row per kept control-summer, with event_id, veg_group
+    (the fire's, from stg_fires), point_id, rel_year, ri_nbr, ri_ndvi, weight
+    (int_control_weights) and block (its 2,500 m square). Summers before the
+    fire fall in no bin and are ignored.
 
     Per fire and bin: tau_f = weighted 10th percentile of that bin's
     control-summers; se_f = SD of it over block-bootstrap draws (whole blocks
-    of controls with all their summers in the bin, seed 42). Per bin: tau_pool
-    = weighted 10th percentile of all listed fires' control-summers, then
-    partial_pool() gives sigma2_between, w_f and tau_pooled. A fire with no
-    control-summers in a bin gets no row for it.
+    of controls with all their summers in the bin, seed 42). Per bin and
+    vegetation group: tau_pool = weighted 10th percentile of the listed fires'
+    control-summers of that group (decided after the Day 3 methods check);
+    then partial_pool() gives sigma2_between (one value per bin), w_f and
+    tau_pooled. A fire with no control-summers in a bin gets no row for it.
 
     fires: the event_ids to use. A fire listed k times (its cluster drawn k
     times in a bootstrap sample) counts k times in tau_pool and
@@ -79,6 +84,8 @@ def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED):
     """
     copies = pd.Series(list(fires)).value_counts()
     rows = control_ri[control_ri["event_id"].isin(copies.index)]
+    if (rows.groupby("event_id")["veg_group"].nunique() != 1).any():
+        raise ValueError("every fire needs exactly one vegetation group")
     rows = rows.assign(bin=year_bin(rows["rel_year"]))
     out = []
     for idx in INDICES:
@@ -88,12 +95,14 @@ def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED):
             if in_bin.empty:
                 continue
             pool_weight = in_bin["weight"] * in_bin["event_id"].map(copies)
-            tau_pool = weighted_quantile(in_bin[col], pool_weight, QUANTILE)
+            tau_pool = {g: weighted_quantile(part[col], pool_weight.loc[part.index], QUANTILE)
+                        for g, part in in_bin.groupby("veg_group")}
             per_fire = []
             for event_id, f in in_bin.groupby("event_id", sort=True):
                 draws = block_bootstrap_quantile(f[col], f["weight"], f["block"], QUANTILE,
                                                  n_draws, seed)
-                per_fire.append({"event_id": event_id, "idx": idx, "bin": label,
+                per_fire.append({"event_id": event_id, "veg_group": f["veg_group"].iloc[0],
+                                 "idx": idx, "bin": label,
                                  "n_controls": f["point_id"].nunique(),
                                  "n_control_years": len(f),
                                  "tau_f": weighted_quantile(f[col], f["weight"], QUANTILE),
@@ -103,10 +112,12 @@ def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED):
             # the first copy of each (the copies get identical values).
             k = per_fire["event_id"].map(copies).to_numpy()
             sigma2, w, tau_hat = partial_pool(np.repeat(per_fire["tau_f"].to_numpy(), k),
-                                              np.repeat(per_fire["se_f"].to_numpy(), k), tau_pool)
+                                              np.repeat(per_fire["se_f"].to_numpy(), k),
+                                              np.repeat(per_fire["veg_group"].to_numpy(), k),
+                                              tau_pool)
             first = np.cumsum(k) - k
-            out.append(per_fire.assign(w_f=w[first], tau_pool=tau_pool, sigma2_between=sigma2,
-                                       tau_pooled=tau_hat[first]))
+            out.append(per_fire.assign(w_f=w[first], tau_pool=per_fire["veg_group"].map(tau_pool),
+                                       sigma2_between=sigma2, tau_pooled=tau_hat[first]))
     return pd.concat(out, ignore_index=True)[THRESHOLD_COLUMNS]
 
 
@@ -118,13 +129,15 @@ def run_rule(con, name):
 # ------------------------------------------------------------- the pipeline
 
 def load_control_ri(con, block_size):
-    """Kept controls' post-fire RI with their weight and block (as in Part B)."""
+    """Kept controls' post-fire RI with their fire's vegetation group, their
+    weight and block (as in Part B)."""
     ri = con.execute("""
-        SELECT r.event_id, r.point_id, r.rel_year, r.ri_nbr, r.ri_ndvi, w.weight,
+        SELECT r.event_id, f.veg_group, r.point_id, r.rel_year, r.ri_nbr, r.ri_ndvi, w.weight,
                p.longitude, p.latitude
         FROM int_point_year_ri AS r
         JOIN int_control_weights AS w USING (point_id)
         JOIN stg_points AS p USING (point_id)
+        JOIN stg_fires AS f ON f.event_id = r.event_id
         WHERE r.is_control AND r.rel_year >= 1
         ORDER BY r.event_id, r.point_id, r.rel_year
     """).df()
@@ -201,8 +214,8 @@ def disturbance_for_fires(con, fires):
     run_rule(con, "disturbance")
 
 
-def main():
-    con = duckdb.connect(str(WAREHOUSE))
+def main(warehouse=WAREHOUSE):
+    con = duckdb.connect(str(warehouse))
     block_size = con.execute("SELECT DISTINCT block_size_m FROM int_block_size").fetchall()
     assert len(block_size) == 1, "int_block_size should hold one block size"
     block_size = block_size[0][0]
@@ -257,4 +270,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

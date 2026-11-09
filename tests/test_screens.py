@@ -6,11 +6,16 @@ Every point here uses the same fire timing: ignition 2010-07-15, so summer
 Summers outside that window get extreme values (NDVI and NBR of -1) so any
 leak into a mean or a baseline would trip a screen.
 """
+import sys
 from datetime import date
+from pathlib import Path
 
 import pytest
 
 from helpers import insert, new_db, run_staging, summer_rows
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sql"))
+from intermediate_models import load_kept_points  # noqa: E402
 
 IGNITION = date(2010, 7, 15)
 WINDOW = range(2004, 2010)      # years -6 to -1
@@ -27,6 +32,9 @@ CASES = {
     "B3_NDVI": (False, {2008: {"ndvi": -0.01}}),
     # Extra case from the brief: "a point with any baseline summer at or below 0 is dropped".
     "B3_NBR_ZERO": (False, {2008: {"nbr": 0.0}}),
+    # Confirmed after the Day 3 review: failing only on NDVI (a baseline NDVI of
+    # exactly 0, every NBR value fine) drops the point from both analyses.
+    "B3_NDVI_ZERO_ONLY": (False, {2008: {"ndvi": 0.0}}),
     "S1_LOW": (False, {y: {"ndvi": 0.19} for y in WINDOW}),
     # Exactly 0.20: 2004 is a gap (and would pull the mean down if counted);
     # the other 5 NDVI values add to exactly 1.0, so the mean is exactly 0.2
@@ -118,6 +126,16 @@ def test_b3_negative_baseline_ndvi_drops_point(db):
 def test_b3_zero_baseline_nbr_drops_point(db):
     s = screen(db, "B3_NBR_ZERO")
     assert s["drop_reason"] == "baseline_nonpositive_nbr"
+
+
+def test_b3_failing_only_on_ndvi_drops_point_from_both_analyses(db):
+    s = screen(db, "B3_NDVI_ZERO_ONLY")
+    assert (s["keep"], s["drop_reason"]) == (False, "baseline_nonpositive_ndvi")
+    assert s["baseline_nbr"] == pytest.approx(0.4)   # NBR alone would pass
+    assert s["baseline_ndvi"] is None
+    # The NBR pipeline reads kept points only, so it never sees this point.
+    assert "B3_NDVI_ZERO_ONLY" not in set(load_kept_points(db)["point_id"])
+    assert "CLEAN" in set(load_kept_points(db)["point_id"])
 
 
 def test_s1_mean_ndvi_below_020_drops(db):
