@@ -1,3 +1,4 @@
 data/
 .venv/
 docs/plan.md
+__pycache__/
