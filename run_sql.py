@@ -31,7 +31,16 @@ Steps, in order:
   7. sql/build_data_quality.py writes docs/data_quality.md from the new
      warehouse.
 
-Usage: .venv/bin/python run_sql.py
+Optional NBR screen cutoff (Part 4D, check h): --nbr-screen X replaces the
+0.10 in stg_point_screen.sql's low_nbr screen with X for this build only. A
+build at any cutoff other than 0.10 never replaces data/warehouse.duckdb:
+it is written to data/warehouse_nbrXXX.duckdb (or --out PATH), its Part B
+report files go to data/interim/<that file's name>_reports/, and
+docs/data_quality.md is not rewritten. --out with the default cutoff builds
+the main specification into that file the same way (used to check that the
+default build is unchanged).
+
+Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--out PATH]
 """
 import os
 import shutil
@@ -55,6 +64,9 @@ PART_C_SCRIPT = ROOT / "sql" / "recovery_models.py"   # reads Part B
 DATA_QUALITY_SCRIPT = ROOT / "sql" / "build_data_quality.py"
 OWNERSHIP_CSV = ROOT / "data" / "raw" / "point_ownership.csv"   # extract/point_ownership.py
 FAILED_ROWS_SHOWN = 10
+DEFAULT_NBR_SCREEN = 0.10
+SCREEN_FILE = "stg_point_screen.sql"
+SCREEN_RULE = "pre.mean6_nbr  < 0.10"   # the one place the cutoff appears
 
 # The raw tables extract/load_raw.py loaded on Day 2, copied unchanged.
 DAY2_RAW_TABLES = [
@@ -91,16 +103,40 @@ def check_file_list(folder, listed):
                          f"missing: {sorted(set(listed) - on_disk)}")
 
 
-def start_build():
+def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN):
+    """A staging file's SQL. At the default cutoff (and for every file but the
+    screen) it is the file unchanged; otherwise the low_nbr cutoff is replaced."""
+    text = (STAGING_DIR / name).read_text()
+    if name != SCREEN_FILE or nbr_screen == DEFAULT_NBR_SCREEN:
+        return text
+    if text.count(SCREEN_RULE) != 1:
+        raise SystemExit(f"{SCREEN_FILE} should hold '{SCREEN_RULE}' exactly once")
+    return text.replace(SCREEN_RULE, SCREEN_RULE.replace("0.10", f"{nbr_screen:.2f}"))
+
+
+def output_path(nbr_screen, out):
+    """Where the build goes: the main warehouse only at the default cutoff
+    without --out; another cutoff never replaces it."""
+    if out is None:
+        if nbr_screen == DEFAULT_NBR_SCREEN:
+            return WAREHOUSE
+        return ROOT / "data" / f"warehouse_nbr{round(nbr_screen * 100):03d}.duckdb"
+    out = Path(out).resolve()
+    if out == WAREHOUSE and nbr_screen != DEFAULT_NBR_SCREEN:
+        raise SystemExit("a build with a non-default NBR screen can't replace the main warehouse")
+    return out
+
+
+def start_build(build=BUILD, interim_build=INTERIM_BUILD):
     """A fresh build file holding the raw tables; returns a connection to it."""
     if not WAREHOUSE.exists():
         raise SystemExit(f"{WAREHOUSE.relative_to(ROOT)} not found: run extract/load_raw.py "
                          "first, which loads the Day 2 raw tables")
-    for path in (BUILD, wal(BUILD)):
+    for path in (build, wal(build)):
         path.unlink(missing_ok=True)
-    shutil.rmtree(INTERIM_BUILD, ignore_errors=True)
-    INTERIM_BUILD.mkdir()
-    con = duckdb.connect(str(BUILD))
+    shutil.rmtree(interim_build, ignore_errors=True)
+    interim_build.mkdir()
+    con = duckdb.connect(str(build))
     con.execute(f"ATTACH '{WAREHOUSE}' AS current (READ_ONLY)")
     for table in DAY2_RAW_TABLES:
         con.execute(f"CREATE TABLE {table} AS SELECT * FROM current.{table}")
@@ -122,12 +158,14 @@ def load_raw_ownership(con):
     """)
 
 
-def run_sql_files(con, folder, names):
-    """Run each file in one transaction, then print each table's row count."""
+def run_sql_files(con, folder, names, read=None):
+    """Run each file in one transaction, then print each table's row count.
+    read(name) gives a file's SQL (default: the file as it is)."""
+    read = read or (lambda name: (folder / name).read_text())
     try:
         con.begin()
         for name in names:
-            con.execute((folder / name).read_text())
+            con.execute(read(name))
         con.commit()
     except Exception:
         con.rollback()
@@ -159,18 +197,18 @@ def run_tests(con):
     return failed
 
 
-def build():
-    """Steps 0 to 5, all in BUILD; raises SystemExit on any failure."""
-    con = start_build()
-    run_sql_files(con, STAGING_DIR, STAGING_FILES)
+def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN):
+    """Steps 0 to 5, all in build_file; raises SystemExit on any failure."""
+    con = start_build(build_file, interim_build)
+    run_sql_files(con, STAGING_DIR, STAGING_FILES, lambda name: staging_sql(name, nbr_screen))
     con.close()
 
     # Intermediate models are Python (weights, regressions, bootstrap), so they
     # run as their own scripts once the staging tables are committed.
-    run_script(PART_B_SCRIPT, BUILD, INTERIM_BUILD)
-    run_script(PART_C_SCRIPT, BUILD)
+    run_script(PART_B_SCRIPT, build_file, interim_build)
+    run_script(PART_C_SCRIPT, build_file)
 
-    con = duckdb.connect(str(BUILD))
+    con = duckdb.connect(str(build_file))
     run_sql_files(con, MARTS_DIR, MART_FILES)
     failed = run_tests(con)
     con.close()
@@ -178,7 +216,32 @@ def build():
         raise SystemExit(f"{len(failed)} SQL test(s) failed: {', '.join(failed)}")
 
 
-def main():
+def build_elsewhere(out, nbr_screen):
+    """Steps 0 to 5 into out (another cutoff, or --out); the main warehouse,
+    its report files and docs/data_quality.md are not touched."""
+    build_file = out.with_name(out.stem + ".tmp.duckdb")
+    interim_build = INTERIM / f"{out.stem}_reports.tmp"
+    try:
+        build(build_file, interim_build, nbr_screen)
+    except BaseException:
+        print(f"Build failed: {out} was not changed; the failed build is in {build_file}.")
+        raise
+    assert not wal(build_file).exists()
+    wal(out).unlink(missing_ok=True)
+    os.replace(build_file, out)
+    reports = INTERIM / f"{out.stem}_reports"
+    shutil.rmtree(reports, ignore_errors=True)
+    os.replace(interim_build, reports)
+    print(f"wrote {out} (NBR screen {nbr_screen:.2f}) and its report files in {reports}")
+
+
+def main(argv=None):
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--nbr-screen", type=float, default=DEFAULT_NBR_SCREEN)
+    parser.add_argument("--out", default=None)
+    args = parser.parse_args(argv)
+    out = output_path(args.nbr_screen, args.out)
     start = time.perf_counter()
     # Print each line as it comes, so this script's output stays in order with
     # the scripts it runs.
@@ -187,6 +250,10 @@ def main():
     os.chdir(ROOT)
     check_file_list(STAGING_DIR, STAGING_FILES)
     check_file_list(MARTS_DIR, MART_FILES)
+    if out != WAREHOUSE:
+        build_elsewhere(out, args.nbr_screen)
+        print(f"built and tested in {time.perf_counter() - start:.1f} s")
+        return
 
     try:
         build()
