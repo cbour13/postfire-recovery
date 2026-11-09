@@ -3,3 +3,6 @@ data/
 docs/plan.md
 __pycache__/
 __pycache__/
+docs/plan_brief.md
+extract/*_v1.*
+extract/*backup*
