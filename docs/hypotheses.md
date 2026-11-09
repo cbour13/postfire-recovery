@@ -2,7 +2,7 @@
 
 Written: 2026-11-08, at the start of Day 4. The details under each hypothesis marked "Decided Nov 8" were set by Christian the same day, also before any Day 4 result.
 
-No Day 4 result had been computed when this file was written: no Day 4 code existed, and `data/results/` did not exist. Day 3 descriptive summaries already existed (in `docs/data_quality.md` and the plan). H4's direction was visible in them: among high-severity points in older fires, area-weighted and not weighted for censoring, 30.2% of forest points and 88.3% of shrubland points had recovered by year 15 (NBR).
+No Day 4 result had been computed when this file was written: no Day 4 code existed, and `data/results/` did not exist. Day 3 descriptive summaries already existed (in `docs/data_quality.md` and the plan). H4's direction was visible in them: among moderate- and high-severity points (MTBS classes 3 and 4) in older fires, area-weighted and not weighted for censoring, 30.2% of forest points and 88.3% of shrubland points had recovered by year 15 (NBR).
 
 Source: `docs/plan.md` (version 11), "Inference rules" (decided Nov 7 and Nov 8).
 
@@ -58,13 +58,16 @@ Source: `docs/plan.md` (version 11), "Inference rules" (decided Nov 7 and Nov 8)
   - The t-statistic is compared with a t distribution using Bell-McCaffrey degrees of freedom.
   - The unweighted stage 2 is confirmatory; the precision-weighted version is secondary.
 
-**H4. Among high-severity points in older fires, forest recovers more slowly than shrubland.**
+**H4. Among moderate- and high-severity points (MTBS classes 3 and 4) in older fires, forest recovers more slowly than shrubland.**
+- Wording: this replaces the plan's earlier wording, "high-severity", for the same sample.
 - Estimate: the share recovered by year 15 (NBR), weighted for censoring, forest minus shrubland.
 - Null: the difference is 0.
 - Decided Nov 8 (with only 9 forest and 9 shrubland older fires, a plain cluster bootstrap is unreliable):
   - Sample: points of severity classes 3 and 4 in older fires.
   - Model: a linear probability model of "recovered by year 15" on a forest indicator. With one indicator and an intercept, its coefficient equals the difference in weighted shares.
-  - Weights: area weight × the censoring weight at the year each point's status became known.
+  - Weights: area weight × the censoring weight at the summer whose observation settled each point's status:
+    - for a recovery, the observed summer after the recovery year that confirmed it;
+    - for "not recovered by year 15", year 15 if year 15 was below its threshold, otherwise the next observed summer.
   - Confirmatory test: wild cluster bootstrap, Webb weights, null imposed, 9,999 draws, seed 42, clustered by the 18 older fires. Two-sided.
   - Points whose recovery interval spans year 15: counted as not recovered by year 15 (the interval's upper bound) in the main result. Rerun with them counted at the lower bound.
   - Secondary interval: the whole-pipeline cluster bootstrap, refitting the censoring weights and re-pooling thresholds in every draw, if Step 3's timing allows it. Its two-sided p-value is 2 × the smaller of (the share of draws at or below 0) and (the share at or above 0).
