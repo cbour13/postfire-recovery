@@ -10,7 +10,9 @@ and represented through the weights. Gap-censored points are left out.
 Weight = area x the censoring weight at the summer that settled the point's
 status (h4.py; analysis/survival.settling_summer).
 
-For each cutoff c on GRID (0.00 to 1.20 by 0.01), a point is predicted slow
+For each cutoff c on GRID (-1.00 to 1.20 by 0.01; the first model run used
+GRID_V1, 0.00 to 1.20, which cut the lower-cutoff rule off at 0 in some
+shrubland folds and draws), a point is predicted slow
 when ri_y3 < c, and
   J(c) = weighted sensitivity + weighted specificity - 1
        = TP(c) / P - FP(c) / N
@@ -36,7 +38,8 @@ import bootstrap as bs  # noqa: E402
 import h4  # noqa: E402
 import survival as sv  # noqa: E402
 
-GRID = np.round(np.arange(121) / 100, 2)
+GRID_V1 = np.round(np.arange(121) / 100, 2)
+GRID = np.round(np.arange(-100, 121) / 100, 2)
 N_DRAWS = 199
 SEED = 42
 HORIZON = 15
@@ -135,7 +138,7 @@ def tune_cutoff(ri, positive, weight, cluster, cutoffs=GRID, n_draws=N_DRAWS, se
     best = int(np.nanargmax(curve))
     se = float(np.nanstd(jb[:, best], ddof=1))
     best, chosen = one_se_choice(curve, se)
-    return {"curve": curve, "se_curve": np.nanstd(jb, axis=0, ddof=1),
+    return {"grid": cutoffs, "curve": curve, "se_curve": np.nanstd(jb, axis=0, ddof=1),
             "best_index": best, "best_cutoff": float(cutoffs[best]), "best_j": float(curve[best]),
             "se": se, "chosen_index": chosen, "chosen_cutoff": float(cutoffs[chosen]),
             "chosen_j": float(curve[chosen]), "n_undefined_draws": int(np.isnan(jb[:, best]).sum()),

@@ -21,6 +21,10 @@ scoring weights come from ipcw_weights.parquet, the same in every fold.
 Bootstrap draw (ClusterBootstrap.run, 33 clusters with replacement): the same
 steps on the drawn fires, a fire drawn k times counting k times.
 
+Random point folds (the check that ignores fires): every fire is a training
+fire, so the full-data thresholds, outcome and censoring weights apply; the
+cutoffs are tuned on the fold's training points only (full(point_mask)).
+
 Labeled points: an observed year-3 RI and not gap-censored in the warehouse
 outcome. Tuning also leaves out points gap-censored under the fold's or
 draw's own outcome.
@@ -78,12 +82,16 @@ class FoldLabels:
     def chosen(self, idx):
         return {v: self.cutoffs[idx][v]["chosen_cutoff"] for v in VEG}
 
+    def best(self, idx):
+        return {v: self.cutoffs[idx][v]["best_cutoff"] for v in VEG}
+
 
 class LabelEngine:
-    def __init__(self, con, indices=INDICES, n_draws=lb.N_DRAWS, seed=lb.SEED):
+    def __init__(self, con, indices=INDICES, n_draws=lb.N_DRAWS, seed=lb.SEED, grid=lb.GRID):
         self.con = con
         self.indices = indices
         self.n_draws, self.seed = n_draws, seed
+        self.grid = np.asarray(grid, dtype=float)
         self.engine = bs.ClusterBootstrap(con)
         weights = pd.read_parquet(RESULTS / "ipcw_weights.parquet")
         self.pts = {idx: index_points(con, idx, weights) for idx in indices}
@@ -127,10 +135,11 @@ class LabelEngine:
 
     # ------------------------------------------------------------ cutoffs
 
-    def cutoffs(self, idx, copies, thresholds, recovery, C):
+    def cutoffs(self, idx, copies, thresholds, recovery, C, point_mask=None):
         """Each vegetation group's tuned cutoff for one recovery outcome,
         threshold set and censoring-weight matrix; and how many tuning points
-        were left out as gap-censored in this outcome only."""
+        were left out as gap-censored in this outcome only. point_mask limits
+        the tuning to those points."""
         pts = self.pts[idx]
         out = pts.outcomes(recovery[recovery["idx"] == idx].drop(columns="idx"))
         t15 = thresholds[(thresholds["idx"] == idx) & (thresholds["bin"] == "11-15")]
@@ -139,6 +148,8 @@ class LabelEngine:
                                                  self.ri15[idx], tau15, pts.obs_code,
                                                  pts.obs_year, pts.area, C)
         keep &= self.older & (out["copies"] > 0) & self.labeled[idx]
+        if point_mask is not None:
+            keep &= np.asarray(point_mask, dtype=bool)
         gap_now = out["censor_reason"] == "gap"
         n_gap_now = int((keep & gap_now).sum())
         keep &= ~gap_now
@@ -149,19 +160,20 @@ class LabelEngine:
         for veg in VEG:
             m = keep & (self.veg == veg)
             res[veg] = lb.tune_cutoff(self.ri3[idx][m], positive[m], w[m], self.cluster[m],
-                                      lb.GRID, self.n_draws, self.seed, copies=cluster_copies)
+                                      self.grid, self.n_draws, self.seed, copies=cluster_copies)
         return res, n_gap_now
 
     # ---------------------------------------------------------- the scopes
 
-    def full(self):
-        """Full-data labels (module docstring)."""
+    def full(self, point_mask=None):
+        """Full-data labels (module docstring); point_mask: tune the cutoffs on
+        these points only (random point folds)."""
         copies = self.engine.all_fires_once()
         cutoffs, weight, n_gap = {}, {}, {}
         for idx in self.indices:
             pts = self.pts[idx]
             cutoffs[idx], n_gap[idx] = self.cutoffs(idx, copies, self.warehouse_thresholds,
-                                                    self.warehouse_outcome, pts.ipcw)
+                                                    self.warehouse_outcome, pts.ipcw, point_mask)
             weight[idx] = pts.area * pts.ipcw[:, 2]
         own = pd.Series(self.tau_y3_nbr).groupby(self.fire).first()
         own.index.name = "event_id"

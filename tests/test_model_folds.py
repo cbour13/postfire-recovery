@@ -62,3 +62,20 @@ def test_point_splits_keep_clusters_whole():
         assert set(point_cluster[train]).isdisjoint(point_cluster[val])
         seen[val] += 1
     assert (seen == 1).all()
+
+
+def test_random_point_folds():
+    # plain KFold on points: every point once, sizes 4, 4, 3, 3, 3 for 17 points
+    from sklearn.model_selection import KFold
+    fold = fd.random_point_folds(17, 5, 42)
+    assert sorted(np.bincount(fold).tolist()) == [3, 3, 3, 4, 4]
+    expect = np.empty(17, dtype=int)
+    for k, (_, test) in enumerate(KFold(5, shuffle=True, random_state=42).split(np.zeros(17))):
+        expect[test] = k
+    np.testing.assert_array_equal(fold, expect)
+    splits = fd.random_point_splits(17, 5, 42)
+    seen = np.zeros(17, dtype=int)
+    for train, val in splits:
+        assert len(train) + len(val) == 17
+        seen[val] += 1
+    assert (seen == 1).all()

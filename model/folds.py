@@ -5,17 +5,22 @@ whole clusters and is balanced in clusters per stratum. Stratum = fire group
 x vegetation group; a cluster whose fires fall in more than one stratum
 (APPLE_ELDORADO) gets its own stratum, "mixed". Outer: 6 folds x 5 repeats,
 seeds 42 to 46. Inner: 5 folds on a training set's clusters, seed 42.
+
+Plain random K-fold on points (the check that ignores fires): KFold with
+shuffling, 5 folds, seed 42, for the outer and the inner folds.
 """
 import warnings
 
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedGroupKFold
+from sklearn.model_selection import KFold, StratifiedGroupKFold
 
 OUTER_SPLITS = 6
 SEEDS = (42, 43, 44, 45, 46)
 INNER_SPLITS = 5
 INNER_SEED = 42
+RANDOM_SPLITS = 5
+RANDOM_SEED = 42
 
 
 def cluster_strata(fires):
@@ -59,3 +64,18 @@ def point_splits(point_cluster, strata, n_splits=INNER_SPLITS, seed=INNER_SEED):
     fold = assign_folds(present, n_splits, seed)
     pf = fold.reindex(point_cluster).to_numpy()
     return [(np.flatnonzero(pf != k), np.flatnonzero(pf == k)) for k in range(n_splits)]
+
+
+def random_point_folds(n, n_splits=RANDOM_SPLITS, seed=RANDOM_SEED):
+    """Fold (0 .. n_splits - 1) of each of n points, plain shuffled KFold."""
+    fold = np.empty(n, dtype=int)
+    for k, (_, test) in enumerate(KFold(n_splits, shuffle=True, random_state=seed)
+                                  .split(np.zeros(n))):
+        fold[test] = k
+    return fold
+
+
+def random_point_splits(n, n_splits=RANDOM_SPLITS, seed=RANDOM_SEED):
+    """(train, validation) positions for random_point_folds."""
+    fold = random_point_folds(n, n_splits, seed)
+    return [(np.flatnonzero(fold != k), np.flatnonzero(fold == k)) for k in range(n_splits)]

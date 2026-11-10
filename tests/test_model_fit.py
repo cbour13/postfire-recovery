@@ -36,12 +36,12 @@ def test_grids_and_simplest_first_order():
     assert len(fit.C_GRID) == 11
     l2 = fit.SPECS["logistic_l2"]
     assert [c["C"] for c in l2.candidates] == list(fit.C_GRID)      # smaller C first
-    hgb = fit.SPECS["hgb"]
-    assert len(hgb.candidates) == 32
-    assert hgb.candidates[0] == dict(max_iter=200, max_leaf_nodes=15, min_samples_leaf=200,
-                                     l2_regularization=1.0, learning_rate=0.03)
-    assert hgb.candidates[-1] == dict(max_iter=500, max_leaf_nodes=31, min_samples_leaf=50,
-                                      l2_regularization=0.0, learning_rate=0.1)
+    v1 = fit.HGB_GRID_V1
+    assert len(v1) == 32
+    assert v1[0] == dict(max_iter=200, max_leaf_nodes=15, min_samples_leaf=200,
+                         l2_regularization=1.0, learning_rate=0.03)
+    assert v1[-1] == dict(max_iter=500, max_leaf_nodes=31, min_samples_leaf=50,
+                          l2_regularization=0.0, learning_rate=0.1)
     assert len(fit.SPECS["severity"].candidates) == 1
     assert fit.SPECS["severity"].features == fit.SEVERITY
 
@@ -96,3 +96,60 @@ def test_unpenalized_logistic_matches_unscaled_weights():
     a = spec.predict(spec.fit(spec.candidates[0], X, y, w), X)[None]
     b = spec.predict(spec.fit(spec.candidates[0], X, y, 50 * w), X)[None]
     np.testing.assert_allclose(a, b, atol=1e-6)
+
+
+def test_hgb_grid_with_the_added_settings():
+    # 2 iterations x 2 leaves x 3 min_samples_leaf x 2 l2 x 3 learning rates = 72,
+    # simplest first: larger min_samples_leaf, larger l2, smaller learning rate
+    hgb = fit.SPECS["hgb"]
+    assert len(hgb.candidates) == 72
+    assert hgb.candidates[0] == dict(max_iter=200, max_leaf_nodes=15, min_samples_leaf=500,
+                                     l2_regularization=1.0, learning_rate=0.01)
+    assert hgb.candidates[1]["learning_rate"] == 0.03
+    assert hgb.candidates[3] == dict(max_iter=200, max_leaf_nodes=15, min_samples_leaf=500,
+                                     l2_regularization=0.0, learning_rate=0.01)
+    assert hgb.candidates[-1] == dict(max_iter=500, max_leaf_nodes=31, min_samples_leaf=50,
+                                      l2_regularization=0.0, learning_rate=0.1)
+    assert len(hgb.groups(hgb.candidates)) == 36       # max_iter 200 and 500 share a fit
+
+
+def test_equal_fire_weights():
+    # fire a: 1, 3 (sum 4); fire b: 2, 2, 4 (sum 8); the last point is off the mask.
+    # Each fire scaled to sum 1: a 0.25, 0.75; b 0.25, 0.25, 0.5; mean over the
+    # 5 masked points 2/5 = 0.4 -> divide by 0.4.
+    w = np.array([1.0, 3.0, 2.0, 2.0, 4.0, 9.0])
+    fire = np.array(["a", "a", "b", "b", "b", "c"])
+    mask = np.array([True, True, True, True, True, False])
+    np.testing.assert_allclose(fit.equal_fire_weights(w, fire, mask),
+                               [0.625, 1.875, 0.625, 0.625, 1.25, 0.0])
+
+
+def test_version_b_columns_and_estimator_returned():
+    rng = np.random.default_rng(3)
+    n = 300
+    X = rng.normal(size=(n, len(fit.FEATURES_B)))
+    y = (X[:, -1] + rng.normal(size=n) > 0).astype(float)
+    fire = np.repeat([f"f{i}" for i in range(10)], 30)
+    strata = pd.Series(["A"] * 10, index=[f"f{i}" for i in range(10)])
+    train = np.isin(fire, [f"f{i}" for i in range(8)])
+    a = fit.run_outer_fold("logistic", X, y, np.ones(n), fire, fire, strata, train, ~train)
+    b = fit.run_outer_fold("logistic", X, y, np.ones(n), fire, fire, strata, train, ~train,
+                           features=fit.FEATURES_B)
+    assert a["estimator"][-1].coef_.shape == (1, len(fit.FEATURES_A))
+    assert b["estimator"][-1].coef_.shape == (1, len(fit.FEATURES_B))
+    # rain (the last column) drives y here, so version B ranks the test points differently
+    assert not np.allclose(a["p_test"], b["p_test"])
+
+
+def test_random_inner_folds_ignore_fires():
+    rng = np.random.default_rng(4)
+    n = 200
+    X = rng.normal(size=(n, len(fit.FEATURES_A)))
+    y = (X[:, 0] + rng.normal(size=n) > 0).astype(float)
+    fire = np.repeat([f"f{i}" for i in range(4)], 50)
+    strata = pd.Series(["A"] * 4, index=[f"f{i}" for i in range(4)])
+    train = np.ones(n, dtype=bool)
+    train[::5] = False
+    out = fit.run_outer_fold("logistic_l2", X, y, np.ones(n), fire, fire, strata, train, ~train,
+                             inner="random")
+    assert len(out["tuning"]) == len(fit.C_GRID) and out["tuning"]["inner_score"].notna().all()

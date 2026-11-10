@@ -39,12 +39,15 @@ def toy_fold(seed=0):
 
 
 def run(X, y, w, fire, cluster, strata, train, test, name, candidates=None):
-    return fit.run_outer_fold(name, X, y, w, fire, cluster, strata, train, test,
-                              candidates=candidates)
+    from threadpoolctl import threadpool_limits
+    with threadpool_limits(1):          # tiny data: threads only add overhead
+        return fit.run_outer_fold(name, X, y, w, fire, cluster, strata, train, test,
+                                  candidates=candidates)
 
 
 @pytest.mark.parametrize("name,candidates", [
     ("logistic_l2", None),
+    ("hgb", None),                      # the full grid in use (72 settings)
     ("hgb", [dict(max_iter=20, max_leaf_nodes=7, min_samples_leaf=20, l2_regularization=0.0,
                   learning_rate=0.1),
              dict(max_iter=40, max_leaf_nodes=7, min_samples_leaf=20, l2_regularization=0.0,
@@ -137,3 +140,30 @@ def test_fold_labels_ignore_test_fires():
                               base.cutoffs["nbr"]["forest"]["curve"])
     for c in (con, con2, con3):
         c.close()
+
+
+@needs_warehouse
+def test_random_fold_cutoffs_ignore_test_points():
+    """The random 5-fold check tunes cutoffs on its training points only."""
+    import duckdb
+    import label_engine as le
+    con = duckdb.connect(str(WAREHOUSE), read_only=True)
+    eng = le.LabelEngine(con, indices=("nbr",), n_draws=49)
+    rng = np.random.default_rng(0)
+    test = rng.uniform(size=len(eng.fire)) < 0.2
+    base = eng.full(point_mask=~test)
+    p = eng.pts["nbr"]
+    eng.ri3["nbr"] = np.where(test, eng.ri3["nbr"] + 0.5, eng.ri3["nbr"])
+    p.area = np.where(test, p.area * 7, p.area)
+    pert = eng.full(point_mask=~test)
+    for veg in ("forest", "shrubland"):
+        x, y = base.cutoffs["nbr"][veg], pert.cutoffs["nbr"][veg]
+        for key in ("best_cutoff", "se", "chosen_cutoff", "n_points"):
+            assert x[key] == y[key], (veg, key)
+        np.testing.assert_array_equal(x["curve"], y["curve"])
+    # positive control: the same change on training points moves the curve
+    eng.ri3["nbr"] = np.where(~test, eng.ri3["nbr"] + 0.5, eng.ri3["nbr"])
+    ctrl = eng.full(point_mask=~test)
+    assert not np.array_equal(ctrl.cutoffs["nbr"]["forest"]["curve"],
+                              base.cutoffs["nbr"]["forest"]["curve"])
+    con.close()

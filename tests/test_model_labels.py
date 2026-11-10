@@ -32,10 +32,17 @@ W = np.array([2.0, 1.0, 1.0, 1.0, 3.0])
 CUTS = np.array([0.10, 0.30, 0.45, 0.50, 0.60, 0.75, 0.90])
 
 
+def test_grid_v1():
+    assert len(lb.GRID_V1) == 121
+    assert lb.GRID_V1[0] == 0.0 and lb.GRID_V1[-1] == 1.2
+    assert lb.GRID_V1[37] == 0.37
+
+
 def test_grid():
-    assert len(lb.GRID) == 121
-    assert lb.GRID[0] == 0.0 and lb.GRID[-1] == 1.2
-    assert lb.GRID[37] == 0.37
+    # -1.00 to 1.20 by 0.01 (decided after the first model run)
+    assert len(lb.GRID) == 221
+    assert lb.GRID[0] == -1.0 and lb.GRID[-1] == 1.2
+    assert lb.GRID[100] == 0.0 and lb.GRID[137] == 0.37
 
 
 def test_weighted_youden_toy():
@@ -130,7 +137,9 @@ def test_tune_cutoff_se_is_sd_of_j_at_best_over_draws():
 
 
 def test_edge_flag():
-    assert lb.at_edge(0.0) and lb.at_edge(1.2) and not lb.at_edge(0.37)
+    assert lb.at_edge(0.0, lb.GRID_V1) and lb.at_edge(1.2, lb.GRID_V1)
+    assert not lb.at_edge(0.37, lb.GRID_V1)
+    assert lb.at_edge(-1.0) and lb.at_edge(1.2) and not lb.at_edge(0.0)
 
 
 def test_slow_labels():

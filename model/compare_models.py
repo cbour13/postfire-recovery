@@ -57,8 +57,8 @@ def cutoff_rows(fl, scope, repeat=-1, fold=-1):
         for veg, r in by_veg.items():
             rows.append({"scope": scope, "repeat": repeat, "fold": fold, "idx": idx,
                          "veg_group": veg, **{k: r[k] for k in RESULT_KEYS},
-                         "chosen_at_edge": lb.at_edge(r["chosen_cutoff"]),
-                         "best_at_edge": lb.at_edge(r["best_cutoff"]),
+                         "chosen_at_edge": lb.at_edge(r["chosen_cutoff"], r["grid"]),
+                         "best_at_edge": lb.at_edge(r["best_cutoff"], r["grid"]),
                          "n_gap_now": fl.n_gap_now[idx]})
     return rows
 
@@ -67,10 +67,11 @@ def curve_rows(fl):
     rows = []
     for idx, by_veg in fl.cutoffs.items():
         for veg, r in by_veg.items():
-            rows.append(pd.DataFrame({"idx": idx, "veg_group": veg, "cutoff": lb.GRID,
+            grid = r["grid"]
+            rows.append(pd.DataFrame({"idx": idx, "veg_group": veg, "cutoff": grid,
                                       "j": r["curve"], "se_bootstrap": r["se_curve"],
-                                      "is_best": np.arange(len(lb.GRID)) == r["best_index"],
-                                      "is_chosen": np.arange(len(lb.GRID)) == r["chosen_index"]}))
+                                      "is_best": np.arange(len(grid)) == r["best_index"],
+                                      "is_chosen": np.arange(len(grid)) == r["chosen_index"]}))
     return pd.concat(rows, ignore_index=True)
 
 
@@ -116,13 +117,14 @@ def print_curve_window(fl, idx="nbr"):
     for veg in VEG:
         r = fl.cutoffs[idx][veg]
         b, c = r["best_index"], r["chosen_index"]
-        show_idx = sorted(set(range(max(0, b - WINDOW), min(len(lb.GRID), b + WINDOW + 1))) | {c})
+        grid = r["grid"]
+        show_idx = sorted(set(range(max(0, b - WINDOW), min(len(grid), b + WINDOW + 1))) | {c})
         print(f"\n  {idx.upper()} {veg}: best {r['best_cutoff']:.2f} (J {r['best_j']:.4f}, "
               f"SE {r['se']:.4f}); chosen {r['chosen_cutoff']:.2f} (J {r['chosen_j']:.4f}); "
               f"bar J >= {r['best_j'] - r['se']:.4f}"
-              + ("; CHOSEN AT GRID EDGE" if lb.at_edge(r["chosen_cutoff"]) else "")
-              + ("; BEST AT GRID EDGE" if lb.at_edge(r["best_cutoff"]) else ""))
-        t = pd.DataFrame({"cutoff": lb.GRID[show_idx], "J": r["curve"][show_idx],
+              + ("; CHOSEN AT GRID EDGE" if lb.at_edge(r["chosen_cutoff"], grid) else "")
+              + ("; BEST AT GRID EDGE" if lb.at_edge(r["best_cutoff"], grid) else ""))
+        t = pd.DataFrame({"cutoff": grid[show_idx], "J": r["curve"][show_idx],
                           "SD_boot": r["se_curve"][show_idx],
                           "mark": ["best" if i == b else "chosen" if i == c else ""
                                    for i in show_idx]})

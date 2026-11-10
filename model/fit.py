@@ -19,7 +19,15 @@ per-point scale (sklearn's objective is C * sum(w * loss) + penalty).
 
 Candidates are listed simplest first, and a tie in the inner score goes to
 the earlier one: smaller C; for HGB fewer iterations, fewer leaves, larger
-min_samples_leaf, larger l2_regularization, smaller learning rate.
+min_samples_leaf, larger l2_regularization, smaller learning rate. The HGB
+grid adds min_samples_leaf 500 and learning rate 0.01 to the first run's
+grid (HGB_GRID_V1, 32 settings), giving 72.
+
+Version B adds rain in years 1 and 2 (features=FEATURES_B); X always holds
+the FEATURES_B columns in that order (a version A X, without the last
+column, also works). The equal-weight check rescales each training fire's
+weights to the same total (equal_fire_weights). inner="random" swaps the
+grouped inner folds for plain 5-fold on points (the random K-fold check).
 
 Nested fold: the inner folds (model/folds.point_splits, 5 folds of the
 training clusters) give every training point an out-of-fold prediction per
@@ -49,6 +57,10 @@ FEATURES_A = SEVERITY + ["elevation_m", "slope_deg", "northness", "dist_to_edge_
 FEATURES_B = FEATURES_A + ["rain_y12_pct"]
 C_GRID = 10 ** np.arange(-3, 2.01, 0.5)
 HGB_ITERS = (200, 500)
+HGB_LEAVES = (15, 31)
+HGB_MIN_LEAF = (500, 200, 50)
+HGB_L2 = (1.0, 0.0)
+HGB_LR = (0.01, 0.03, 0.1)
 SEED = 42
 MAX_ITER_LOGISTIC = 1000
 
@@ -66,6 +78,16 @@ def design(df, features):
 def unit_mean(w):
     w = np.asarray(w, dtype=float)
     return w / w.mean()
+
+
+def equal_fire_weights(w, fire, mask):
+    """Each masked fire's weights scaled to sum to the same total, then to
+    mean 1 over the masked points; 0 off the mask."""
+    w, fire, mask = np.asarray(w, dtype=float), np.asarray(fire), np.asarray(mask, dtype=bool)
+    out = np.zeros(len(w))
+    totals = pd.Series(w[mask]).groupby(fire[mask]).transform("sum").to_numpy()
+    out[mask] = unit_mean(w[mask] / totals)
+    return out
 
 
 def pick_best(candidates, scores):
@@ -118,13 +140,14 @@ class Spec:
         return out
 
 
-def _hgb_grid():
+def _hgb_grid(min_leaf=HGB_MIN_LEAF, lr=HGB_LR):
     grid = [dict(max_iter=it, max_leaf_nodes=lv, min_samples_leaf=ms, l2_regularization=l2,
-                 learning_rate=lr)
-            for it, lv, ms, l2, lr in product(HGB_ITERS, (15, 31), (200, 50), (1.0, 0.0),
-                                              (0.03, 0.1))]
+                 learning_rate=r)
+            for it, lv, ms, l2, r in product(HGB_ITERS, HGB_LEAVES, min_leaf, HGB_L2, lr)]
     return grid
 
+
+HGB_GRID_V1 = _hgb_grid((200, 50), (0.03, 0.1))
 
 SPECS = {
     "severity": Spec("severity", SEVERITY, [{}]),
@@ -135,15 +158,17 @@ SPECS = {
 MODELS = tuple(SPECS)
 
 
-def _cols(spec, X):
-    idx = [FEATURES_A.index(f) for f in spec.features]
+def _cols(features, X):
+    idx = [FEATURES_B.index(f) for f in features]
     return X[:, idx]
 
 
-def inner_tuning(spec, candidates, X, y, w, fire, cluster, strata):
+def inner_tuning(spec, candidates, X, y, w, fire, cluster, strata, inner="grouped"):
     """The inner score of every candidate (module docstring)."""
     oof = np.full((len(candidates), len(y)), np.nan)
-    for tr, va in fd.point_splits(cluster, strata):
+    splits = (fd.point_splits(cluster, strata) if inner == "grouped"
+              else fd.random_point_splits(len(y)))
+    for tr, va in splits:
         for params, members in spec.groups(candidates):
             est = spec.fit(params, X[tr], y[tr], unit_mean(w[tr]))
             iters = None if members[0][1] is None else [it for _, it in members]
@@ -155,35 +180,39 @@ def inner_tuning(spec, candidates, X, y, w, fire, cluster, strata):
     return pd.DataFrame({"params": [label(c) for c in candidates], "inner_score": score})
 
 
-def run_outer_fold(name, X, y, w, fire, cluster, strata, train, test, candidates=None):
+def run_outer_fold(name, X, y, w, fire, cluster, strata, train, test, candidates=None,
+                   features=None, inner="grouped"):
     """Tune (when there is more than one candidate) and fit on the training
-    points, predict both sides. X: version A design for every point; y, w:
-    the fold's labels and training-side weights; train, test: point masks
-    (labeled points only). The test points' X, y and w are only read for
-    p_test."""
+    points, predict both sides. X: the design for every point (module
+    docstring); y, w: the fold's labels and training-side weights; train,
+    test: point masks (labeled points only). The test points' X, y and w are
+    only read for p_test. features: the model's columns (default: its spec's)."""
     spec = SPECS[name]
     candidates = spec.candidates if candidates is None else candidates
-    Xs = _cols(spec, X)
+    Xs = _cols(spec.features if features is None else features, X)
     tr = np.flatnonzero(train)
     if len(candidates) > 1:
         tuning = inner_tuning(spec, candidates, Xs[tr], y[tr], w[tr], fire[tr], cluster[tr],
-                              strata)
+                              strata, inner)
         best = pick_best(candidates, tuning["inner_score"])
     else:
         tuning = pd.DataFrame({"params": [label(candidates[0])], "inner_score": [np.nan]})
         best = 0
     est = spec.fit(candidates[best], Xs[tr], y[tr], unit_mean(w[tr]))
-    return {"best": label(candidates[best]), "tuning": tuning,
+    return {"best": label(candidates[best]), "tuning": tuning, "estimator": est,
             "p_train": spec.predict(est, Xs[tr])[None],
             "p_test": spec.predict(est, Xs[np.flatnonzero(test)])[None]}
 
 
-def run_task(key, *args):
-    """run_outer_fold in a worker process, one thread (the folds run in parallel)."""
+def run_task(key, *args, drop=()):
+    """run_outer_fold in a worker process, one thread (the folds run in
+    parallel); drop: output keys not sent back."""
     import time
     from threadpoolctl import threadpool_limits
     start = time.perf_counter()
     with threadpool_limits(1):
         out = run_outer_fold(*args)
     out["seconds"] = time.perf_counter() - start
+    for k in drop:
+        out.pop(k, None)
     return key, out
