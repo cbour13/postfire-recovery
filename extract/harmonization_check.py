@@ -62,6 +62,8 @@ FIRES_PER_GROUP = 3
 MIN_CLEAR = 3
 BOOT_DRAWS = 999
 PARALLEL_REQUESTS = 8
+TEMPORARY_ERRORS = ("internal error", "timed out", "too many concurrent", "too many requests",
+                    "concurrency limit")
 INDICES = ("nbr", "ndvi")
 VERSIONS = ("raw", "ols", "rma")
 SUMMERS = {"L5": range(1999, 2012), "L7": range(1999, 2022), "L8": range(2013, 2022)}
@@ -237,7 +239,9 @@ def sample(task):
             result = image.reduceRegions(features, ee.Reducer.first(), scale=30).getInfo()["features"]
             return [{"sensor": sensor, "summer": summer, **f["properties"]} for f in result]
         except ee.EEException as error:
-            temporary = any(w in str(error).lower() for w in ("internal error", "timed out", "too many concurrent"))
+            # Restricted mode also answers "Too Many Requests: Exceeded Earth
+            # Engine concurrency limit" (HTTP 429); that is temporary too.
+            temporary = any(w in str(error).lower() for w in TEMPORARY_ERRORS)
             if not temporary or attempt == 3:
                 raise
             retries.append(f"{sensor} {summer}: {str(error)[:60]}")
