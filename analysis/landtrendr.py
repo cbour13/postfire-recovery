@@ -44,9 +44,14 @@ landtrendr_points.csv and the warehouse's severity) writes
 landtrendr_year1_subset.csv: per fire, the points LandTrendr calls recovered
 in year 1 that we call recovered later, and their share at severity 1 or 2
 (year1_subset; quoted in docs/findings.md).
+--from-saved (no Earth Engine; Part 2 rerun, Nov 11) redoes the comparison
+from the saved LandTrendr values in landtrendr_points.csv against the current
+warehouse (refresh_ours) and rewrites both files; the source check is left
+empty, since it needs LandTrendr's input series.
 Usage: .venv/bin/python -I analysis/landtrendr.py --pick   (once, first)
        .venv/bin/python -I analysis/landtrendr.py
        .venv/bin/python -I analysis/landtrendr.py --summaries
+       .venv/bin/python -I analysis/landtrendr.py --from-saved
 """
 import sys
 import time
@@ -160,6 +165,59 @@ def write_summaries():
                        sev.set_index("point_id")["severity_class"])
     out.to_csv(RESULTS / "landtrendr_year1_subset.csv", index=False)
     print(out.to_string(index=False))
+
+
+def refresh_ours(saved, ours):
+    """The comparison redone without Earth Engine (Part 2 rerun, Nov 11).
+    saved: landtrendr_points.csv rows; ours: point_id, event_id, recovered_nbr,
+    recovery_upper_nbr, year15_status_nbr of the current comparison points (kept
+    burned points whose natural record runs to the end of the data). LandTrendr's
+    columns come from saved, ours from the current warehouse; a current point
+    LandTrendr never saw has no LandTrendr values, as in a fresh run where it
+    returned nothing. Returns (points, dropped): dropped counts, per (event_id,
+    run), saved points no longer in the comparison set."""
+    lt_cols = ["point_id", "pre_fitted", "defined", "lt_year"]
+    parts, dropped = [], {}
+    for (event_id, run), g in saved.groupby(["event_id", "run"], sort=False):
+        cur = ours[ours["event_id"] == event_id].sort_values("point_id")
+        res = cur.merge(g[lt_cols], on="point_id", how="left")
+        res = res.assign(fire_name=g["fire_name"].iloc[0], veg_group=g["veg_group"].iloc[0], run=run,
+                         ours_year=res["recovery_upper_nbr"].where(res["recovered_nbr"].astype(bool)),
+                         ours_status15=res["year15_status_nbr"])
+        parts.append(res[saved.columns])
+        dropped[(event_id, run)] = int((~g["point_id"].isin(cur["point_id"])).sum())
+    return pd.concat(parts, ignore_index=True), dropped
+
+
+def write_from_saved():
+    """landtrendr_points.csv and landtrendr_agreement.csv from the saved
+    LandTrendr values and the current warehouse (no Earth Engine). The source
+    check (LandTrendr's input against stored NBR) needs Earth Engine, so
+    source_vs_stored_max_gap and seconds are left empty."""
+    import duckdb
+    saved = pd.read_csv(RESULTS / "landtrendr_points.csv")
+    con = duckdb.connect(str(WAREHOUSE), read_only=True)
+    ours = con.execute("""
+        SELECT m.point_id, m.event_id, m.recovered_nbr, m.recovery_upper_nbr, m.year15_status_nbr
+        FROM mart_point_recovery AS m JOIN stg_points AS s USING (point_id)
+        WHERE s.censor_reason = 'none'
+    """).df()
+    con.close()
+    points, dropped = refresh_ours(saved, ours[ours["event_id"].isin(saved["event_id"])])
+    summary = []
+    for (event_id, run), res in points.groupby(["event_id", "run"], sort=False):
+        a = agreement(res[res["defined"].fillna(False).astype(bool)])
+        summary.append({"fire_name": res["fire_name"].iloc[0], "event_id": event_id,
+                        "veg_group": res["veg_group"].iloc[0], "run": run, **a,
+                        "n_sampled": int(res["pre_fitted"].notna().sum()),
+                        "n_undefined": int((~res["defined"].fillna(True).astype(bool)).sum()),
+                        "share_ours_recovered": float(res["ours_year"].notna().mean()),
+                        "share_lt_recovered": float(res["lt_year"].notna().mean()),
+                        "source_vs_stored_max_gap": np.nan, "seconds": np.nan,
+                        "n_no_longer_compared": dropped[(event_id, run)]})
+        print(summary[-1])
+    points.to_csv(RESULTS / "landtrendr_points.csv", index=False)
+    pd.DataFrame(summary).to_csv(RESULTS / "landtrendr_agreement.csv", index=False)
 
 
 def fill_years(years, fitted, all_years):
@@ -357,5 +415,7 @@ if __name__ == "__main__":
         write_pick(c)
     elif "--summaries" in sys.argv:
         write_summaries()
+    elif "--from-saved" in sys.argv:
+        write_from_saved()
     else:
         main()

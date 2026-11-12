@@ -12,7 +12,9 @@ Steps, in order:
   0. Raw: a fresh build file gets copies of the Day 2 raw_ tables from the
      current warehouse (extract/load_raw.py loaded them; nothing here changes
      them), plus raw_point_ownership loaded from data/raw/point_ownership.csv
-     (extract/point_ownership.py; Day 3 review).
+     (extract/point_ownership.py; Day 3 review), and raw_nbr_calibration, the
+     Landsat 7 to 8 NBR map from the tracked file calibration/nbr_l7_to_l8.csv
+     (written by extract/nbr_calibration.py) with the harmonization switch.
   1. Staging: each SQL file in sql/staging/, in the order listed below. Every
      file is a single CREATE OR REPLACE TABLE statement that reads raw_ tables
      (or staging tables built earlier in the list). All files run inside one
@@ -40,7 +42,12 @@ docs/data_quality.md is not rewritten. --out with the default cutoff builds
 the main specification into that file the same way (used to check that the
 default build is unchanged).
 
-Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--out PATH]
+NBR harmonization switch (decided Nov 10): on by default, stg_point_summer maps
+Landsat 5 and 7 summer NBR to Landsat 8 equivalents. --raw-nbr turns it off;
+like another screen cutoff, such a build never replaces data/warehouse.duckdb
+and goes to data/warehouse[_nbrXXX]_rawnbr.duckdb (or --out PATH).
+
+Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--raw-nbr] [--out PATH]
 """
 import os
 import shutil
@@ -63,6 +70,7 @@ PART_B_SCRIPT = ROOT / "sql" / "intermediate_models.py"
 PART_C_SCRIPT = ROOT / "sql" / "recovery_models.py"   # reads Part B
 DATA_QUALITY_SCRIPT = ROOT / "sql" / "build_data_quality.py"
 OWNERSHIP_CSV = ROOT / "data" / "raw" / "point_ownership.csv"   # extract/point_ownership.py
+NBR_CALIBRATION_CSV = ROOT / "calibration" / "nbr_l7_to_l8.csv"   # tracked; extract/nbr_calibration.py
 FAILED_ROWS_SHOWN = 10
 DEFAULT_NBR_SCREEN = 0.10
 SCREEN_FILE = "stg_point_screen.sql"
@@ -114,20 +122,27 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN):
     return text.replace(SCREEN_RULE, SCREEN_RULE.replace("0.10", f"{nbr_screen:.2f}"))
 
 
-def output_path(nbr_screen, out):
-    """Where the build goes: the main warehouse only at the default cutoff
-    without --out; another cutoff never replaces it."""
+def output_path(nbr_screen, out, harmonize_nbr=True):
+    """Where the build goes: the main warehouse only at the default cutoff with
+    the NBR harmonization on, without --out; anything else never replaces it."""
+    default = nbr_screen == DEFAULT_NBR_SCREEN and harmonize_nbr
     if out is None:
-        if nbr_screen == DEFAULT_NBR_SCREEN:
+        if default:
             return WAREHOUSE
-        return ROOT / "data" / f"warehouse_nbr{round(nbr_screen * 100):03d}.duckdb"
+        name = "warehouse"
+        if nbr_screen != DEFAULT_NBR_SCREEN:
+            name += f"_nbr{round(nbr_screen * 100):03d}"
+        if not harmonize_nbr:
+            name += "_rawnbr"
+        return ROOT / "data" / f"{name}.duckdb"
     out = Path(out).resolve()
-    if out == WAREHOUSE and nbr_screen != DEFAULT_NBR_SCREEN:
-        raise SystemExit("a build with a non-default NBR screen can't replace the main warehouse")
+    if out == WAREHOUSE and not default:
+        raise SystemExit("a build with a non-default NBR screen or raw NBR can't replace the "
+                         "main warehouse")
     return out
 
 
-def start_build(build=BUILD, interim_build=INTERIM_BUILD):
+def start_build(build=BUILD, interim_build=INTERIM_BUILD, harmonize_nbr=True):
     """A fresh build file holding the raw tables; returns a connection to it."""
     if not WAREHOUSE.exists():
         raise SystemExit(f"{WAREHOUSE.relative_to(ROOT)} not found: run extract/load_raw.py "
@@ -142,7 +157,8 @@ def start_build(build=BUILD, interim_build=INTERIM_BUILD):
         con.execute(f"CREATE TABLE {table} AS SELECT * FROM current.{table}")
     con.execute("DETACH current")
     load_raw_ownership(con)
-    for table in DAY2_RAW_TABLES + ["raw_point_ownership"]:
+    load_nbr_calibration(con, harmonize_nbr)
+    for table in DAY2_RAW_TABLES + ["raw_point_ownership", "raw_nbr_calibration"]:
         rows = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
         print(f"{table:<24} {rows:>10,} rows")
     return con
@@ -155,6 +171,17 @@ def load_raw_ownership(con):
         SELECT * FROM read_csv('{OWNERSHIP_CSV}', header = true, columns = {{
             'point_id': 'VARCHAR', 'owner_agency': 'VARCHAR', 'owner_level': 'VARCHAR',
             'owner_group_raw': 'VARCHAR', 'owner_group': 'VARCHAR'}})
+    """)
+
+
+def load_nbr_calibration(con, harmonize_nbr, path=NBR_CALIBRATION_CSV):
+    """Load the NBR map (intercept, slope, last_summer) as raw_nbr_calibration,
+    with switch_on saying whether stg_point_summer applies it."""
+    con.execute(f"""
+        CREATE OR REPLACE TABLE raw_nbr_calibration AS
+        SELECT CAST(intercept AS DOUBLE) AS intercept, CAST(slope AS DOUBLE) AS slope,
+               CAST(last_summer AS BIGINT) AS last_summer, {bool(harmonize_nbr)} AS switch_on
+        FROM read_csv_auto('{path}', header = true)
     """)
 
 
@@ -197,9 +224,10 @@ def run_tests(con):
     return failed
 
 
-def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN):
+def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN,
+          harmonize_nbr=True):
     """Steps 0 to 5, all in build_file; raises SystemExit on any failure."""
-    con = start_build(build_file, interim_build)
+    con = start_build(build_file, interim_build, harmonize_nbr)
     run_sql_files(con, STAGING_DIR, STAGING_FILES, lambda name: staging_sql(name, nbr_screen))
     con.close()
 
@@ -216,13 +244,13 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
         raise SystemExit(f"{len(failed)} SQL test(s) failed: {', '.join(failed)}")
 
 
-def build_elsewhere(out, nbr_screen):
-    """Steps 0 to 5 into out (another cutoff, or --out); the main warehouse,
-    its report files and docs/data_quality.md are not touched."""
+def build_elsewhere(out, nbr_screen, harmonize_nbr=True):
+    """Steps 0 to 5 into out (another cutoff, raw NBR, or --out); the main
+    warehouse, its report files and docs/data_quality.md are not touched."""
     build_file = out.with_name(out.stem + ".tmp.duckdb")
     interim_build = INTERIM / f"{out.stem}_reports.tmp"
     try:
-        build(build_file, interim_build, nbr_screen)
+        build(build_file, interim_build, nbr_screen, harmonize_nbr)
     except BaseException:
         print(f"Build failed: {out} was not changed; the failed build is in {build_file}.")
         raise
@@ -232,16 +260,20 @@ def build_elsewhere(out, nbr_screen):
     reports = INTERIM / f"{out.stem}_reports"
     shutil.rmtree(reports, ignore_errors=True)
     os.replace(interim_build, reports)
-    print(f"wrote {out} (NBR screen {nbr_screen:.2f}) and its report files in {reports}")
+    print(f"wrote {out} (NBR screen {nbr_screen:.2f}, NBR harmonization "
+          f"{'on' if harmonize_nbr else 'off'}) and its report files in {reports}")
 
 
 def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser()
     parser.add_argument("--nbr-screen", type=float, default=DEFAULT_NBR_SCREEN)
+    parser.add_argument("--raw-nbr", action="store_true",
+                        help="turn the Landsat 5/7 to 8 NBR harmonization off")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
-    out = output_path(args.nbr_screen, args.out)
+    harmonize_nbr = not args.raw_nbr
+    out = output_path(args.nbr_screen, args.out, harmonize_nbr)
     start = time.perf_counter()
     # Print each line as it comes, so this script's output stays in order with
     # the scripts it runs.
@@ -251,7 +283,7 @@ def main(argv=None):
     check_file_list(STAGING_DIR, STAGING_FILES)
     check_file_list(MARTS_DIR, MART_FILES)
     if out != WAREHOUSE:
-        build_elsewhere(out, args.nbr_screen)
+        build_elsewhere(out, args.nbr_screen, harmonize_nbr)
         print(f"built and tested in {time.perf_counter() - start:.1f} s")
         return
 
