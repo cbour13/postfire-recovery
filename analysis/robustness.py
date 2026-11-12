@@ -116,8 +116,11 @@ def trend_means(trends):
 
 def six_summer_baselines(pre, idx):
     """B6 per point: the geometric mean of the index over valid summers -6..-1
-    with the index above 0. pre: point_id, rel_year, valid, <idx>."""
-    p = pre[pre["rel_year"].isin(SIX_YEARS) & pre["valid"] & (pre[idx] > 0)]
+    whose original value is above 0 (inclusion on <idx>_raw when the frame has
+    it, plan brief v13, D8; else on the index). pre: point_id, rel_year, valid,
+    <idx> and, for NBR, nbr_raw."""
+    included = pre[f"{idx}_raw"] if f"{idx}_raw" in pre else pre[idx]
+    p = pre[pre["rel_year"].isin(SIX_YEARS) & pre["valid"] & (included > 0)]
     return (np.exp(np.log(p[idx]).groupby(p["point_id"]).mean()).rename("b6")
             .reset_index())
 
@@ -365,7 +368,7 @@ def disturbance(inp, con):
 def six_summer(inp, con):
     """j: RI6 for burned and control summers (module docstring)."""
     pre = con.execute("""
-        SELECT s.point_id, s.rel_year, s.valid AND s.is_natural AS valid, s.nbr, s.ndvi,
+        SELECT s.point_id, s.rel_year, s.valid AND s.is_natural AS valid, s.nbr, s.nbr_raw, s.ndvi,
                k.baseline_nbr, k.baseline_ndvi
         FROM stg_point_summer AS s JOIN stg_point_screen AS k USING (point_id)
         WHERE k.keep AND s.rel_year BETWEEN -6 AND -1

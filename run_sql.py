@@ -52,7 +52,16 @@ the correlogram rule's answer for the bootstrap block size and uses M metres;
 int_block_size keeps the rule's answer as block_size_rule_m. Such a build
 goes to data/warehouse[...]_blockM.duckdb and never replaces the main one.
 
-Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--raw-nbr] [--block-size M] [--out PATH]
+Screen scale (plan brief v13, D8 and 5.4): the NBR inclusion screens read the
+original value (nbr_raw) and the main build's kept sample must equal the
+archived warehouse's point for point (data/interim/archive_kept_points.csv;
+the build stops otherwise). --screen-scale corrected-registered evaluates the
+registered cutoffs on the corrected nbr (robustness build 2) and
+corrected-translated moves the cutoffs to the corrected scale, c becomes
+intercept + slope x c (build 1); both go to data/warehouse[...]_screens-*.duckdb.
+
+Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--raw-nbr] [--block-size M]
+                                   [--screen-scale S] [--out PATH]
 """
 import os
 import shutil
@@ -79,7 +88,11 @@ NBR_CALIBRATION_CSV = ROOT / "calibration" / "nbr_l7_to_l8.csv"   # tracked; ext
 FAILED_ROWS_SHOWN = 10
 DEFAULT_NBR_SCREEN = 0.10
 SCREEN_FILE = "stg_point_screen.sql"
-SCREEN_RULE = "pre.mean6_nbr  < 0.10"   # the one place the cutoff appears
+SCREEN_RULE = "pre.mean6_nbr  < 0.10"             # the one place the low_nbr cutoff appears
+NONPOSITIVE_RULE = "pre.min_baseline_nbr  <= 0"   # the one place the nonpositive cutoff appears
+INCLUSION_READS = ("min(nbr_raw)", "avg(nbr_raw)")   # the screens' two reads of the original value
+SCREEN_SCALES = ("original", "corrected-registered", "corrected-translated")
+ARCHIVE_KEPT_CSV = ROOT / "data" / "interim" / "archive_kept_points.csv"   # point_id, keep (Nov 8 build)
 
 # The raw tables extract/load_raw.py loaded on Day 2, copied unchanged.
 DAY2_RAW_TABLES = [
@@ -116,22 +129,60 @@ def check_file_list(folder, listed):
                          f"missing: {sorted(set(listed) - on_disk)}")
 
 
-def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN):
-    """A staging file's SQL. At the default cutoff (and for every file but the
-    screen) it is the file unchanged; otherwise the low_nbr cutoff is replaced."""
+def read_calibration(path=NBR_CALIBRATION_CSV):
+    """(intercept, slope) of the NBR map from the tracked file."""
+    import csv
+    with open(path) as f:
+        rows = list(csv.DictReader(f))
+    if len(rows) != 1:
+        raise SystemExit(f"{path} should hold exactly one row, not {len(rows)}")
+    return float(rows[0]["intercept"]), float(rows[0]["slope"])
+
+
+def replace_once(text, old, new):
+    if text.count(old) != 1:
+        raise SystemExit(f"{SCREEN_FILE} should hold '{old}' exactly once")
+    return text.replace(old, new)
+
+
+def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", calibration=None):
+    """A staging file's SQL. For every file but the screen, and for the screen
+    at the default cutoff on the original scale, it is the file unchanged.
+    Otherwise the low_nbr cutoff is replaced, and for a corrected screen scale
+    (plan brief v13, 5.4 robustness builds 1 and 2) the two NBR screens read
+    the corrected nbr instead of nbr_raw, with the registered cutoffs as they
+    are (corrected-registered) or translated to the corrected scale, c becomes
+    intercept + slope x c (corrected-translated). calibration: (intercept,
+    slope); read from the tracked map file when not given."""
+    if screen_scale not in SCREEN_SCALES:
+        raise SystemExit(f"--screen-scale must be one of {SCREEN_SCALES}, not {screen_scale!r}")
     text = (STAGING_DIR / name).read_text()
-    if name != SCREEN_FILE or nbr_screen == DEFAULT_NBR_SCREEN:
+    if name != SCREEN_FILE:
         return text
-    if text.count(SCREEN_RULE) != 1:
-        raise SystemExit(f"{SCREEN_FILE} should hold '{SCREEN_RULE}' exactly once")
-    return text.replace(SCREEN_RULE, SCREEN_RULE.replace("0.10", f"{nbr_screen:.2f}"))
+    low_rule = SCREEN_RULE.replace("0.10", f"{nbr_screen:.2f}")
+    if nbr_screen != DEFAULT_NBR_SCREEN:
+        text = replace_once(text, SCREEN_RULE, low_rule)
+    if screen_scale == "original":
+        return text
+    for read in INCLUSION_READS:
+        text = replace_once(text, read, read.replace("nbr_raw", "nbr"))
+    if screen_scale == "corrected-translated":
+        intercept, slope = calibration or read_calibration()
+        text = replace_once(text, low_rule, f"pre.mean6_nbr  < {intercept + slope * nbr_screen:.5f}")
+        text = replace_once(text, NONPOSITIVE_RULE, f"pre.min_baseline_nbr  <= {intercept:.5f}")
+    return text
 
 
-def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None):
-    """Where the build goes: the main warehouse only at the default cutoff with
-    the NBR harmonization on and the block size from the rule, without --out;
-    anything else never replaces it."""
-    default = nbr_screen == DEFAULT_NBR_SCREEN and harmonize_nbr and block_size is None
+def main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale):
+    return (nbr_screen == DEFAULT_NBR_SCREEN and harmonize_nbr and block_size is None
+            and screen_scale == "original")
+
+
+def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None, screen_scale="original"):
+    """Where the build goes: the main warehouse only for the main specification
+    (default cutoff, NBR harmonization on, block size from the rule, screens on
+    the original scale) without --out; anything else never replaces it."""
+    default = main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale)
     if out is None:
         if default:
             return WAREHOUSE
@@ -140,14 +191,34 @@ def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None):
             name += f"_nbr{round(nbr_screen * 100):03d}"
         if not harmonize_nbr:
             name += "_rawnbr"
+        if screen_scale != "original":
+            name += "_screens-" + screen_scale.removeprefix("corrected-")
         if block_size is not None:
             name += f"_block{round(block_size)}"
         return ROOT / "data" / f"{name}.duckdb"
     out = Path(out).resolve()
     if out == WAREHOUSE and not default:
-        raise SystemExit("a build with a non-default NBR screen, raw NBR or a fixed block size "
-                         "can't replace the main warehouse")
+        raise SystemExit("a build with a non-default NBR screen, raw NBR, a corrected screen scale "
+                         "or a fixed block size can't replace the main warehouse")
     return out
+
+
+def kept_sample_mismatches(con, archive_csv=ARCHIVE_KEPT_CSV):
+    """Points whose keep differs between this build's stg_point_screen and the
+    archived warehouse's (plan brief v13, 5.4: the main build's kept sample must
+    equal the archive's, point for point)."""
+    if not Path(archive_csv).exists():
+        raise SystemExit(f"{archive_csv} missing: export point_id, keep from "
+                         "data/archive_v1/warehouse.duckdb's stg_point_screen first")
+    return con.execute(f"""
+        SELECT coalesce(s.point_id, a.point_id) AS point_id, s.keep, a.keep AS keep_archive
+        FROM stg_point_screen AS s
+        FULL OUTER JOIN read_csv('{archive_csv}', header = true,
+                                 columns = {{'point_id': 'VARCHAR', 'keep': 'BOOLEAN'}}) AS a
+          ON s.point_id = a.point_id
+        WHERE s.keep IS DISTINCT FROM a.keep
+        ORDER BY point_id
+    """).df()
 
 
 def start_build(build=BUILD, interim_build=INTERIM_BUILD, harmonize_nbr=True):
@@ -233,35 +304,50 @@ def run_tests(con):
 
 
 def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN,
-          harmonize_nbr=True, block_size=None):
+          harmonize_nbr=True, block_size=None, screen_scale="original"):
     """Steps 0 to 5, all in build_file; raises SystemExit on any failure.
-    block_size: None for the registered rule, or a fixed number of metres."""
+    block_size: None for the registered rule, or a fixed number of metres.
+    screen_scale: which value the NBR inclusion screens read (staging_sql)."""
     con = start_build(build_file, interim_build, harmonize_nbr)
-    run_sql_files(con, STAGING_DIR, STAGING_FILES, lambda name: staging_sql(name, nbr_screen))
+    run_sql_files(con, STAGING_DIR, STAGING_FILES,
+                  lambda name: staging_sql(name, nbr_screen, screen_scale))
     con.close()
 
     # Intermediate models are Python (weights, regressions, bootstrap), so they
     # run as their own scripts once the staging tables are committed.
-    run_script(PART_B_SCRIPT, build_file, interim_build,
-               *([] if block_size is None else [block_size]))
+    run_script(PART_B_SCRIPT, build_file, interim_build, "--screen-scale", screen_scale,
+               *([] if block_size is None else ["--block-size", block_size]))
     run_script(PART_C_SCRIPT, build_file)
 
     con = duckdb.connect(str(build_file))
     run_sql_files(con, MARTS_DIR, MART_FILES)
     failed = run_tests(con)
-    con.close()
     if failed:
+        con.close()
         raise SystemExit(f"{len(failed)} SQL test(s) failed: {', '.join(failed)}")
+    # The main specification must keep the archived sample, point for point
+    # (plan brief v13, 5.4); the robustness builds differ by design.
+    if main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale):
+        bad = kept_sample_mismatches(con)
+        con.close()
+        if len(bad):
+            print(bad.head(FAILED_ROWS_SHOWN).to_string(index=False))
+            raise SystemExit(f"STOP: the kept sample differs from the archive's at {len(bad):,} "
+                             f"point(s) ({int(bad['keep'].fillna(False).sum()):,} kept here but not "
+                             "there); see plan brief v13, 5.4")
+        print(f"pass kept sample equals the archive's ({ARCHIVE_KEPT_CSV.name})")
+    else:
+        con.close()
 
 
-def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None):
-    """Steps 0 to 5 into out (another cutoff, raw NBR, a fixed block size, or
-    --out); the main warehouse, its report files and docs/data_quality.md are
-    not touched."""
+def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None, screen_scale="original"):
+    """Steps 0 to 5 into out (another cutoff, raw NBR, a corrected screen
+    scale, a fixed block size, or --out); the main warehouse, its report files
+    and docs/data_quality.md are not touched."""
     build_file = out.with_name(out.stem + ".tmp.duckdb")
     interim_build = INTERIM / f"{out.stem}_reports.tmp"
     try:
-        build(build_file, interim_build, nbr_screen, harmonize_nbr, block_size)
+        build(build_file, interim_build, nbr_screen, harmonize_nbr, block_size, screen_scale)
     except BaseException:
         print(f"Build failed: {out} was not changed; the failed build is in {build_file}.")
         raise
@@ -271,7 +357,7 @@ def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None):
     reports = INTERIM / f"{out.stem}_reports"
     shutil.rmtree(reports, ignore_errors=True)
     os.replace(interim_build, reports)
-    print(f"wrote {out} (NBR screen {nbr_screen:.2f}, NBR harmonization "
+    print(f"wrote {out} (NBR screen {nbr_screen:.2f} on the {screen_scale} scale, NBR harmonization "
           f"{'on' if harmonize_nbr else 'off'}, block size "
           f"{'from the rule' if block_size is None else f'fixed at {block_size:,.0f} m'}) "
           f"and its report files in {reports}")
@@ -285,10 +371,12 @@ def main(argv=None):
                         help="turn the Landsat 5/7 to 8 NBR harmonization off")
     parser.add_argument("--block-size", type=float, default=None,
                         help="fix the bootstrap block size in metres instead of the correlogram rule")
+    parser.add_argument("--screen-scale", choices=SCREEN_SCALES, default="original",
+                        help="which NBR value the inclusion screens read (plan brief v13, 5.4)")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
     harmonize_nbr = not args.raw_nbr
-    out = output_path(args.nbr_screen, args.out, harmonize_nbr, args.block_size)
+    out = output_path(args.nbr_screen, args.out, harmonize_nbr, args.block_size, args.screen_scale)
     start = time.perf_counter()
     # Print each line as it comes, so this script's output stays in order with
     # the scripts it runs.
@@ -298,7 +386,7 @@ def main(argv=None):
     check_file_list(STAGING_DIR, STAGING_FILES)
     check_file_list(MARTS_DIR, MART_FILES)
     if out != WAREHOUSE:
-        build_elsewhere(out, args.nbr_screen, harmonize_nbr, args.block_size)
+        build_elsewhere(out, args.nbr_screen, harmonize_nbr, args.block_size, args.screen_scale)
         print(f"built and tested in {time.perf_counter() - start:.1f} s")
         return
 

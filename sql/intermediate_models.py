@@ -369,7 +369,7 @@ def load_point_summers(con):
     """Kept points' valid, natural summers in the pre-trend, baseline and post periods."""
     return con.execute(f"""
         SELECT s.point_id, p.event_id, p.is_control, s.summer_year, s.rel_year, s.period,
-               s.nbr, s.ndvi, c.baseline_nbr, c.baseline_ndvi
+               s.nbr, s.nbr_raw, s.ndvi, c.baseline_nbr, c.baseline_ndvi
         FROM stg_point_summer AS s
         JOIN stg_points AS p USING (point_id)
         JOIN stg_point_screen AS c USING (point_id)
@@ -427,19 +427,27 @@ def fit_control_weights(points):
             pd.concat(balance, ignore_index=True))
 
 
-def fit_control_trends(summers, weights):
+def fit_control_trends(summers, weights, inclusion=None, cutoff=0.0):
     """Each fire's control trend for NBR and NDVI, with the same weights for both.
 
-    Control-summers with the index at or below 0 can't be logged; they are
-    left out of that index's fit and counted.
+    Control-summers with the index at or below the cutoff can't be logged;
+    they are left out of that index's fit and counted. Whether a summer is
+    left out is a level rule that decides inclusion, so it reads the original
+    value (plan brief v13, D8): inclusion maps each index to that column,
+    nbr_raw for NBR when the frame has it (the default), else the index
+    itself. cutoff: 0, or per index (a dict); a build whose screens are
+    translated to the corrected scale passes the map's intercept for NBR.
     """
+    if inclusion is None:
+        inclusion = {"nbr": "nbr_raw" if "nbr_raw" in summers else "nbr", "ndvi": "ndvi"}
+    cutoffs = cutoff if isinstance(cutoff, dict) else {idx: cutoff for idx in INDICES}
     ctrl = summers[summers["is_control"]]
     with_w = ctrl.merge(weights[["point_id", "weight"]], on="point_id", validate="many_to_one")
     assert len(with_w) == len(ctrl), "every kept control needs a weight"
     trends, dropped = [], []
     for event_id, fire in with_w.groupby("event_id", sort=True):
         for idx in INDICES:
-            positive = fire[idx] > 0
+            positive = fire[inclusion.get(idx, idx)] > cutoffs.get(idx, 0.0)
             dropped.append({"event_id": event_id, "idx": idx, "n_control_summers": len(fire),
                             "n_dropped_at_or_below_0": int((~positive).sum())})
             t = control_trend(fire.loc[positive].rename(columns={idx: "value"}))
@@ -592,12 +600,32 @@ def write_tables(con, tables):
         raise
 
 
-def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None):
+def trend_inclusion(con, screen_scale):
+    """Which column and cutoff leave control-summers out of the log trend fit
+    (run_sql.py --screen-scale): the original value at 0 for the main build;
+    the corrected value at 0 (corrected-registered) or at the map's intercept,
+    0 translated to the corrected scale (corrected-translated)."""
+    if screen_scale == "original":
+        return {"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0}
+    if screen_scale == "corrected-registered":
+        return {"nbr": "nbr", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0}
+    if screen_scale == "corrected-translated":
+        rows = con.execute("SELECT intercept FROM raw_nbr_calibration").fetchall()
+        if len(rows) != 1:
+            raise ValueError("raw_nbr_calibration should hold one row")
+        return {"nbr": "nbr", "ndvi": "ndvi"}, {"nbr": float(rows[0][0]), "ndvi": 0.0}
+    raise ValueError(f"unknown screen scale {screen_scale!r}")
+
+
+def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None, screen_scale="original"):
     """block_size: None for the registered correlogram rule; a number of metres
-    fixes it for a robustness build (run_sql.py --block-size)."""
+    fixes it for a robustness build (run_sql.py --block-size). screen_scale:
+    which value and cutoff leave control-summers out of the trend fit
+    (trend_inclusion)."""
     interim = Path(interim)
     interim.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(warehouse))
+    inclusion, cutoff = trend_inclusion(con, screen_scale)
     points = load_kept_points(con)
     veg_groups = load_veg_groups(con)
     weights, exact_weights, balance = fit_control_weights(points)
@@ -620,7 +648,9 @@ def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None):
                          f"{MIN_EFFECTIVE_N} effective controls: {', '.join(failed['fire_name'])}")
 
     summers = load_point_summers(con)
-    trends, dropped = fit_control_trends(summers, weights)
+    trends, dropped = fit_control_trends(summers, weights, inclusion, cutoff)
+    print(f"trend fit leaves out control-summers with {inclusion['nbr']} at or below "
+          f"{cutoff['nbr']:.5f} (NBR) and {inclusion['ndvi']} at or below {cutoff['ndvi']:.5f} (NDVI)")
     ri = point_year_ri(summers, trends)
     xy = to_albers(points)
     block, block_size_rule = fit_block_size(ri, xy)
@@ -657,8 +687,11 @@ def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None):
 
 
 if __name__ == "__main__":
-    # run_sql.py passes: build file, report folder, and optionally a fixed block size.
-    args = sys.argv[1:]
-    if len(args) == 3:
-        args[2] = float(args[2])
-    main(*args)
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("warehouse", nargs="?", default=WAREHOUSE)
+    parser.add_argument("interim", nargs="?", default=INTERIM)
+    parser.add_argument("--block-size", type=float, default=None)
+    parser.add_argument("--screen-scale", default="original")
+    a = parser.parse_args()
+    main(a.warehouse, a.interim, a.block_size, a.screen_scale)
