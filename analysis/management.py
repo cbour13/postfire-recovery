@@ -50,12 +50,16 @@ sys.path.insert(0, str(ROOT / "analysis"))
 sys.path.insert(0, str(ROOT / "sql"))
 import wild_bootstrap as wb  # noqa: E402
 
+import config  # noqa: E402
+
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 RESULTS = ROOT / "data" / "results"
 FIGURES = ROOT / "docs" / "figures"
-SEED = 42
-HORIZON = 15
-ALPHA = 0.05
+SEED = config.SEED
+HORIZON = config.HORIZON
+ALPHA = config.ALPHA
+N_DRAWS_FAMILY = config.N_DRAWS_WILD        # H4 and the tipping point
+N_DRAWS_OTHER = config.N_DRAWS_WILD_OTHER   # the targeting test and exploratory terms
 DELTA_GRID = np.round(np.arange(-1.0, 1.0001, 0.05), 2)
 
 
@@ -120,9 +124,9 @@ class Tipping:
         m = self.h4
         y = impute(self.y, self.known, self.q, self.managed, delta)[m]
         X = np.column_stack([np.ones(m.sum()), self.forest[m]])
-        out = wb.wcr_test(y, X, self.fire[m], 1, weights=self.pts.area[m], n_draws=9999,
+        out = wb.wcr_test(y, X, self.fire[m], 1, weights=self.pts.area[m], n_draws=N_DRAWS_FAMILY,
                           seed=SEED)
-        p, _ = holm.bootstrap_p(out["p"], 9999)
+        p, _ = holm.bootstrap_p(out["p"], N_DRAWS_FAMILY)
         p_holm = holm.holm(np.r_[self.other_p[:3], p, self.other_p[3:]])[3]
         return {"h4_estimate": out["beta"], "h4_p": out["p"], "h4_p_holm": p_holm}
 
@@ -235,10 +239,10 @@ def targeting(con, pts):
                                  *[(pts.severity[m] == k).astype(float) for k in (2, 3, 4)],
                                  fire_d.to_numpy()])
             out = wb.wcr_test(ri[m], X, d["cluster_id"].to_numpy(), 0, weights=pts.area[m],
-                              n_draws=999, seed=SEED)
+                              n_draws=N_DRAWS_OTHER, seed=SEED)
             a, t = pts.area[m], treated[m]
             rows.append({"control": control, "rel_year": year, "treated_minus_never": out["beta"],
-                         "se_cr1": out["se"], "p_wcr": out["p"], "n_draws": 999,
+                         "se_cr1": out["se"], "p_wcr": out["p"], "n_draws": N_DRAWS_OTHER,
                          "n_treated": int(t.sum()), "n_never": int((~t).sum()),
                          "fires": d["event_id"].nunique(), "clusters": d["cluster_id"].nunique(),
                          "raw_mean_treated": (a[t] * ri[m][t]).sum() / a[t].sum(),
@@ -255,7 +259,7 @@ def park_stage1(con):
     df = df.merge(park, on="point_id", validate="one_to_one")
     df = df[df["park_or_wilderness"].fillna(False)].reset_index(drop=True)
     X, means, beta = stage1.fit_main(df)
-    draws = {t: (9999 if t in stage1.FAMILY else 999) for t in stage1.TERMS}
+    draws = {t: (N_DRAWS_FAMILY if t in stage1.FAMILY else N_DRAWS_OTHER) for t in stage1.TERMS}
     table = stage1.coefficient_table(df["ri_y3"].to_numpy(), X, df["cluster_id"].to_numpy(),
                                      df["weight"].to_numpy(), draws)
     full = pd.read_csv(RESULTS / "stage1_coefficients.csv").set_index("term")

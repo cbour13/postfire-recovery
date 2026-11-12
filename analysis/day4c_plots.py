@@ -185,10 +185,11 @@ def main():
             FIGURES / "day4_km_by_severity.png")
     plot_hazard(pd.read_csv(RESULTS / "hazard_ratios.csv"), pd.read_csv(RESULTS / "hazard_tests.csv"),
                 FIGURES / "day4_hazard_ratios.png")
-    tip = RESULTS / "tipping_grid.csv"
-    if tip.exists():
-        flips = pd.read_csv(RESULTS / "tipping_flips.csv").set_index("conclusion")["delta"]
-        plot_tipping(pd.read_csv(tip), flips.to_dict(), FIGURES / "day4_tipping_point.png")
+    # Every input must exist: a missing file fails the run instead of leaving
+    # an old figure in place (plan brief v13 audit, A20, A28).
+    flips = pd.read_csv(RESULTS / "tipping_flips.csv").set_index("conclusion")["delta"]
+    plot_tipping(pd.read_csv(RESULTS / "tipping_grid.csv"), flips.to_dict(),
+                 FIGURES / "day4_tipping_point.png")
 
 
 if __name__ == "__main__":

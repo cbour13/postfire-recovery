@@ -476,6 +476,16 @@ def fit_block_size(ri, xy):
     return table, size
 
 
+def block_table(table, fixed=None):
+    """The int_block_size table with the rule's answer kept as block_size_rule_m
+    and block_size_m set to the value the build uses: the rule's, or a fixed
+    value from run_sql.py --block-size (a robustness build, plan brief v13,
+    5.4 build 5). Returns (table, size used)."""
+    rule = table["block_size_m"]
+    size = float(rule.iloc[0]) if fixed is None else float(fixed)
+    return table.assign(block_size_rule_m=rule, block_size_m=size), size
+
+
 def fit_thresholds(ri, weights, xy, block_size, veg_groups):
     """Each fire's own threshold over all post-fire years, its block-bootstrap
     SE, its vegetation group's pool and the shrunk threshold (partial_pool).
@@ -582,7 +592,9 @@ def write_tables(con, tables):
         raise
 
 
-def main(warehouse=WAREHOUSE, interim=INTERIM):
+def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None):
+    """block_size: None for the registered correlogram rule; a number of metres
+    fixes it for a robustness build (run_sql.py --block-size)."""
     interim = Path(interim)
     interim.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(warehouse))
@@ -611,7 +623,8 @@ def main(warehouse=WAREHOUSE, interim=INTERIM):
     trends, dropped = fit_control_trends(summers, weights)
     ri = point_year_ri(summers, trends)
     xy = to_albers(points)
-    block, block_size = fit_block_size(ri, xy)
+    block, block_size_rule = fit_block_size(ri, xy)
+    block, block_size = block_table(block, block_size)
     thresholds, detail = fit_thresholds(ri, weights, xy, block_size, veg_groups)
     by_years = threshold_by_years(ri, weights)
     sensitivity = ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, detail,
@@ -636,11 +649,16 @@ def main(warehouse=WAREHOUSE, interim=INTERIM):
     detail.to_csv(interim / "day3b_threshold_detail.csv", index=False)
     by_years.to_csv(interim / "day3b_threshold_by_years.csv", index=False)
     sensitivity.to_csv(interim / "day3b_ess_sensitivity.csv", index=False)
-    print(f"block size {block_size:,.0f} m (not demeaned: "
+    print(f"block size {block_size:,.0f} m ({'fixed by the build' if block_size != block_size_rule else 'the rule'}; "
+          f"rule {block_size_rule:,.0f} m, not demeaned: "
           f"{block['block_size_not_demeaned_m'].iloc[0]:,.0f} m); smallest effective n "
           f"{per_fire['effective_n'].min():,.1f}; targets moved for "
           f"{', '.join(per_fire.loc[per_fire['share_to_target'] < 1, 'fire_name'])}")
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    # run_sql.py passes: build file, report folder, and optionally a fixed block size.
+    args = sys.argv[1:]
+    if len(args) == 3:
+        args[2] = float(args[2])
+    main(*args)

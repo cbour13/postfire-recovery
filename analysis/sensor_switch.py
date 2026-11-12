@@ -45,13 +45,23 @@ import wild_bootstrap as wb  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 RESULTS = ROOT / "data" / "results"
-SWITCH_SUMMER = 2013          # first Landsat 8 summer (extract/ndvi_annual.py)
+SWITCH_SUMMER = 2013          # first Landsat 8 summer (extract/ndvi_annual.py); main() reads
+                              # the build's own value, last_summer + 1 of raw_nbr_calibration
 SEED = 42
 N_DRAWS = 999
 ERA = "L8/L9 era"
 
 
-def consecutive_changes(obs):
+def read_switch_summer(con):
+    """The first Landsat 8 summer as the build knows it: the summer after the
+    last one the NBR map covers (raw_nbr_calibration.last_summer)."""
+    rows = con.execute("SELECT DISTINCT last_summer + 1 FROM raw_nbr_calibration").fetchall()
+    if len(rows) != 1:
+        raise ValueError(f"raw_nbr_calibration should hold one last_summer, found {rows}")
+    return int(rows[0][0])
+
+
+def consecutive_changes(obs, switch_summer=SWITCH_SUMMER):
     """obs: point_id, event_id, summer_year, rel_year, ri (observed summers).
     One row per summer whose previous calendar summer was observed too."""
     o = obs.sort_values(["point_id", "summer_year"]).reset_index(drop=True)
@@ -59,7 +69,7 @@ def consecutive_changes(obs):
     prev_year, prev_ri = g["summer_year"].shift(), g["ri"].shift()
     keep = (o["summer_year"] - prev_year) == 1
     out = o[keep].assign(change=(o["ri"] - prev_ri)[keep],
-                         switch=(o.loc[keep, "summer_year"] == SWITCH_SUMMER).astype(int))
+                         switch=(o.loc[keep, "summer_year"] == switch_summer).astype(int))
     return out.drop(columns="ri").reset_index(drop=True)
 
 
@@ -144,10 +154,13 @@ def main():
                          "WHERE rel_year = 1").df().set_index("event_id")["summer_year"])
     pts = Points(con)
     rows_all = hazard.point_years(pts, pts.outcomes(warehouse_outcomes(con)))
+    switch_summer = read_switch_summer(con)
     con.close()
+    print(f"first Landsat 8 summer from the build: {switch_summer}")
 
     extra = obs[["point_id", "cluster_id", "veg_group", "w"]].drop_duplicates("point_id")
-    ch = consecutive_changes(obs[["point_id", "event_id", "summer_year", "rel_year", "ri"]])
+    ch = consecutive_changes(obs[["point_id", "event_id", "summer_year", "rel_year", "ri"]],
+                             switch_summer)
     ch = ch.merge(extra, on="point_id", validate="many_to_one")
     rows = [{"part": "jump", "veg_group": "all", **jump_test(ch)}]
     for veg, g in ch.groupby("veg_group"):

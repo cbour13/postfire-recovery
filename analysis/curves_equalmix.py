@@ -104,9 +104,7 @@ def main():
     print(shares.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
     print(table[["veg_group", "group", "rel_year", "median", "lower", "upper", "n_fires"]]
           .to_string(index=False, float_format=lambda v: f"{v:.3f}"))
-    import day4c_plots
-    day4c_plots.plot_older_recent_equal_mix(pd.concat([old, table], ignore_index=True),
-                                            cv.FIGURES / "day4_curves_older_recent.png")
+    # The figure is drawn once, by analysis/day4c_plots.py (plan brief v13 audit, A28).
 
 
 if __name__ == "__main__":

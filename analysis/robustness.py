@@ -95,7 +95,6 @@ RESULTS = ROOT / "data" / "results"
 SAMPLING_AREAS = ROOT / "data" / "interim" / "sampling_areas.gpkg"
 SEED = 42
 N_DRAWS = 999
-BLOCK_SIZE_M = 2500.0
 ALL_PARTS = ("M1", "M2", "M3", "M4")
 INNER_KM = 2.0
 PRIOR_FIRE_YEARS = (10, 15)
@@ -181,8 +180,9 @@ def prior_fire_10_15(ignition_year, prev_fire_year, years=PRIOR_FIRE_YEARS):
 
 
 def kept_rows(previous, variant, warehouse_name):
-    """h: when a variant's warehouse is missing, its rows from the previous
-    robustness.csv, with a note; empty when there are none."""
+    """h: a variant's rows from a previous robustness.csv, with a note; empty
+    when there are none. No longer used by main() (plan brief v13, Phase 1):
+    a missing warehouse now stops the run instead of carrying old rows over."""
     if previous is None or "variant" not in previous:
         return pd.DataFrame()
     rows = previous[previous["variant"] == variant].copy()
@@ -227,7 +227,7 @@ class Inputs:
     summers: pd.DataFrame      # their post-fire summers, ri_nbr and ri_ndvi where observed
     control_ri: pd.DataFrame   # control-summers behind the thresholds (load_control_ri)
     fires: pd.DataFrame        # event_id, fire_name, cluster_id, veg_group, fire_group, rain
-    block_size: float = BLOCK_SIZE_M   # the warehouse's int_block_size
+    block_size: float          # the warehouse's own int_block_size (load_inputs); no default
     info: dict = field(default_factory=dict)
 
 
@@ -658,15 +658,15 @@ def reburn_targeting(con, inp, pts):
 
 def main():
     path = RESULTS / "robustness.csv"
-    previous = pd.read_csv(path) if path.exists() else None
-    rows, kept, extra, thresholds = [], [], {}, []
+    # Every variant's warehouse must exist: rows are never carried over from an
+    # older robustness.csv (plan brief v13 audit, A20), so a build that is
+    # missing stops the run before anything is computed.
+    missing = [v for v in VARIANTS if not v.warehouse.exists()]
+    if missing:
+        raise SystemExit("missing warehouse(s), build them with run_sql.py first: "
+                         + ", ".join(f"{v.name} ({v.warehouse.name})" for v in missing))
+    rows, extra, thresholds = [], {}, []
     for v in VARIANTS:
-        if not v.warehouse.exists():
-            old = kept_rows(previous, v.name, v.warehouse.name)
-            print(f"WARNING {v.name}: {v.warehouse.name} missing (build it with run_sql.py "
-                  f"--nbr-screen); keeping {len(old)} row(s) from the previous robustness.csv")
-            kept.append(old)
-            continue
         res, inp = run_variant(v, family_draws=v.draws, return_inputs=True)
         rows.append(res)
         thresholds.append(inp.info.pop("thresholds"))
@@ -675,7 +675,7 @@ def main():
                  if k.startswith(("M", "n_"))}
         print(f"{v.check} {v.name}: {res['seconds']:.0f} s {shown}", flush=True)
     rows.extend(copied_rows())
-    table = pd.concat([pd.DataFrame(rows), *[k for k in kept if not k.empty]], ignore_index=True)
+    table = pd.DataFrame(rows)
     order_names = [v.name for v in VARIANTS] + [r["variant"] for r in copied_rows()]
     table = table.iloc[np.argsort([order_names.index(n) for n in table["variant"]], kind="stable")]
     first = ["check", "variant", "label", "idx", "parts"]

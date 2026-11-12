@@ -47,7 +47,12 @@ Landsat 5 and 7 summer NBR to Landsat 8 equivalents. --raw-nbr turns it off;
 like another screen cutoff, such a build never replaces data/warehouse.duckdb
 and goes to data/warehouse[_nbrXXX]_rawnbr.duckdb (or --out PATH).
 
-Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--raw-nbr] [--out PATH]
+Fixed block size (plan brief v13, robustness build 5): --block-size M skips
+the correlogram rule's answer for the bootstrap block size and uses M metres;
+int_block_size keeps the rule's answer as block_size_rule_m. Such a build
+goes to data/warehouse[...]_blockM.duckdb and never replaces the main one.
+
+Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--raw-nbr] [--block-size M] [--out PATH]
 """
 import os
 import shutil
@@ -122,10 +127,11 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN):
     return text.replace(SCREEN_RULE, SCREEN_RULE.replace("0.10", f"{nbr_screen:.2f}"))
 
 
-def output_path(nbr_screen, out, harmonize_nbr=True):
+def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None):
     """Where the build goes: the main warehouse only at the default cutoff with
-    the NBR harmonization on, without --out; anything else never replaces it."""
-    default = nbr_screen == DEFAULT_NBR_SCREEN and harmonize_nbr
+    the NBR harmonization on and the block size from the rule, without --out;
+    anything else never replaces it."""
+    default = nbr_screen == DEFAULT_NBR_SCREEN and harmonize_nbr and block_size is None
     if out is None:
         if default:
             return WAREHOUSE
@@ -134,11 +140,13 @@ def output_path(nbr_screen, out, harmonize_nbr=True):
             name += f"_nbr{round(nbr_screen * 100):03d}"
         if not harmonize_nbr:
             name += "_rawnbr"
+        if block_size is not None:
+            name += f"_block{round(block_size)}"
         return ROOT / "data" / f"{name}.duckdb"
     out = Path(out).resolve()
     if out == WAREHOUSE and not default:
-        raise SystemExit("a build with a non-default NBR screen or raw NBR can't replace the "
-                         "main warehouse")
+        raise SystemExit("a build with a non-default NBR screen, raw NBR or a fixed block size "
+                         "can't replace the main warehouse")
     return out
 
 
@@ -225,15 +233,17 @@ def run_tests(con):
 
 
 def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN,
-          harmonize_nbr=True):
-    """Steps 0 to 5, all in build_file; raises SystemExit on any failure."""
+          harmonize_nbr=True, block_size=None):
+    """Steps 0 to 5, all in build_file; raises SystemExit on any failure.
+    block_size: None for the registered rule, or a fixed number of metres."""
     con = start_build(build_file, interim_build, harmonize_nbr)
     run_sql_files(con, STAGING_DIR, STAGING_FILES, lambda name: staging_sql(name, nbr_screen))
     con.close()
 
     # Intermediate models are Python (weights, regressions, bootstrap), so they
     # run as their own scripts once the staging tables are committed.
-    run_script(PART_B_SCRIPT, build_file, interim_build)
+    run_script(PART_B_SCRIPT, build_file, interim_build,
+               *([] if block_size is None else [block_size]))
     run_script(PART_C_SCRIPT, build_file)
 
     con = duckdb.connect(str(build_file))
@@ -244,13 +254,14 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
         raise SystemExit(f"{len(failed)} SQL test(s) failed: {', '.join(failed)}")
 
 
-def build_elsewhere(out, nbr_screen, harmonize_nbr=True):
-    """Steps 0 to 5 into out (another cutoff, raw NBR, or --out); the main
-    warehouse, its report files and docs/data_quality.md are not touched."""
+def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None):
+    """Steps 0 to 5 into out (another cutoff, raw NBR, a fixed block size, or
+    --out); the main warehouse, its report files and docs/data_quality.md are
+    not touched."""
     build_file = out.with_name(out.stem + ".tmp.duckdb")
     interim_build = INTERIM / f"{out.stem}_reports.tmp"
     try:
-        build(build_file, interim_build, nbr_screen, harmonize_nbr)
+        build(build_file, interim_build, nbr_screen, harmonize_nbr, block_size)
     except BaseException:
         print(f"Build failed: {out} was not changed; the failed build is in {build_file}.")
         raise
@@ -261,7 +272,9 @@ def build_elsewhere(out, nbr_screen, harmonize_nbr=True):
     shutil.rmtree(reports, ignore_errors=True)
     os.replace(interim_build, reports)
     print(f"wrote {out} (NBR screen {nbr_screen:.2f}, NBR harmonization "
-          f"{'on' if harmonize_nbr else 'off'}) and its report files in {reports}")
+          f"{'on' if harmonize_nbr else 'off'}, block size "
+          f"{'from the rule' if block_size is None else f'fixed at {block_size:,.0f} m'}) "
+          f"and its report files in {reports}")
 
 
 def main(argv=None):
@@ -270,10 +283,12 @@ def main(argv=None):
     parser.add_argument("--nbr-screen", type=float, default=DEFAULT_NBR_SCREEN)
     parser.add_argument("--raw-nbr", action="store_true",
                         help="turn the Landsat 5/7 to 8 NBR harmonization off")
+    parser.add_argument("--block-size", type=float, default=None,
+                        help="fix the bootstrap block size in metres instead of the correlogram rule")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
     harmonize_nbr = not args.raw_nbr
-    out = output_path(args.nbr_screen, args.out, harmonize_nbr)
+    out = output_path(args.nbr_screen, args.out, harmonize_nbr, args.block_size)
     start = time.perf_counter()
     # Print each line as it comes, so this script's output stays in order with
     # the scripts it runs.
@@ -283,7 +298,7 @@ def main(argv=None):
     check_file_list(STAGING_DIR, STAGING_FILES)
     check_file_list(MARTS_DIR, MART_FILES)
     if out != WAREHOUSE:
-        build_elsewhere(out, args.nbr_screen, harmonize_nbr)
+        build_elsewhere(out, args.nbr_screen, harmonize_nbr, args.block_size)
         print(f"built and tested in {time.perf_counter() - start:.1f} s")
         return
 

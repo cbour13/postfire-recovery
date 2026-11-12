@@ -56,13 +56,15 @@ import ipcw  # noqa: E402
 import survival as sv  # noqa: E402
 import wild_bootstrap as wb  # noqa: E402
 
+import config  # noqa: E402
+
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 RESULTS = ROOT / "data" / "results"
-SEED = 42
-N_DRAWS = 9999
-N_PIPELINE_DRAWS = 999
-LEVEL = 0.95
-HORIZON = 15
+SEED = config.SEED
+N_DRAWS = config.N_DRAWS_WILD
+N_PIPELINE_DRAWS = config.N_DRAWS_PIPELINE
+LEVEL = config.LEVEL
+HORIZON = config.HORIZON
 SEVERITIES = (3, 4)
 STATUS_KEPT = ("recovered_by_15", "not_recovered_by_15", "spans_15")
 

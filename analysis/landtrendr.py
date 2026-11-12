@@ -362,8 +362,10 @@ def main():
             SELECT DISTINCT y.summer_year, y.rel_year FROM mart_point_year AS y
             WHERE y.event_id = ? AND NOT y.is_control
         """, [fire.event_id]).df().set_index("summer_year")["rel_year"]
+        # LandTrendr's series is unadjusted NBR, so the source check compares it
+        # with the raw column, not the harmonized nbr (Landsat 8 scale through 2012).
         stored = con.execute("""
-            SELECT y.point_id, s.summer_year, s.nbr FROM mart_point_year AS y
+            SELECT y.point_id, s.summer_year, s.nbr_raw AS nbr FROM mart_point_year AS y
             JOIN stg_point_summer AS s USING (point_id, summer_year)
             WHERE y.event_id = ? AND NOT y.is_control AND y.valid
         """, [fire.event_id]).df()

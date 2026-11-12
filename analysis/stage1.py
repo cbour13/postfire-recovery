@@ -43,14 +43,15 @@ sys.path.insert(0, str(ROOT / "analysis"))
 from intermediate_models import block_ids, to_albers  # noqa: E402
 import wild_bootstrap as wb  # noqa: E402
 
+import config  # noqa: E402
+
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 RESULTS = ROOT / "data" / "results"
-SEED = 42
-LEVEL = 0.95
-N_DRAWS_FAMILY = 9999
-N_DRAWS_OTHER = 999
-N_DRAWS_BLOCK = 199
-BLOCK_SIZE_M = 2500.0
+SEED = config.SEED
+LEVEL = config.LEVEL
+N_DRAWS_FAMILY = config.N_DRAWS_WILD
+N_DRAWS_OTHER = config.N_DRAWS_WILD_OTHER
+N_DRAWS_BLOCK = config.N_DRAWS_BLOCK
 TERMS = {
     "sev2": "severity 2 (vs 1)",
     "sev3": "severity 3 (vs 1)",
@@ -219,18 +220,28 @@ def statsmodels_check(df, X, beta):
     return float(np.abs(ref.params.to_numpy() - beta.to_numpy()).max())
 
 
+def read_block_size(con):
+    """The build's bootstrap block size from int_block_size: the registered
+    correlogram rule on the build's own data, or the fixed value of a
+    robustness build (plan brief v13, D10). The table repeats it on every
+    correlogram row, so there must be exactly one distinct value."""
+    sizes = [r[0] for r in con.execute(
+        "SELECT DISTINCT block_size_m FROM int_block_size ORDER BY 1").fetchall()]
+    if len(sizes) != 1:
+        raise ValueError(f"int_block_size should hold exactly one block size, found {sizes}")
+    return float(sizes[0])
+
+
 def main():
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
     df = load(con)
-    block_size = con.execute("SELECT DISTINCT block_size_m FROM int_block_size").fetchall()
+    block_size = read_block_size(con)
     fires = con.execute("SELECT event_id, fire_name, cluster_id, veg_group, fire_group, "
                         "rain_y12_pct FROM mart_fire_summary").df()
     con.close()
-    if block_size != [(BLOCK_SIZE_M,)]:
-        raise ValueError(f"int_block_size says {block_size}, expected {BLOCK_SIZE_M} m")
     y, w, cluster = df["ri_y3"].to_numpy(), df["weight"].to_numpy(), df["cluster_id"].to_numpy()
     print(f"stage 1 sample: {len(df):,} points, {df['event_id'].nunique()} fires, "
-          f"{df['cluster_id'].nunique()} clusters")
+          f"{df['cluster_id'].nunique()} clusters; block size {block_size:,.0f} m from the build")
 
     X, means, beta = fit_main(df)
     print(f"largest gap to statsmodels WLS with fire dummies: {statsmodels_check(df, X, beta):.2e}")
@@ -251,7 +262,7 @@ def main():
     table["weighted_mean"] = table["term"].map(means)
 
     fire_cols = [i for i, c in enumerate(cols) if c.startswith("fire|")]
-    block = block_ids(df["x"], df["y"], BLOCK_SIZE_M)
+    block = block_ids(df["x"], df["y"], block_size)
     start = time.perf_counter()
     boot = fire_effect_draws(y, X.to_numpy(), w, df["event_id"].to_numpy(), block,
                              N_DRAWS_BLOCK, SEED, fire_cols)

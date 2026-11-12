@@ -45,10 +45,12 @@ sys.path.insert(0, str(ROOT / "sql"))
 from intermediate_models import QUANTILE, partial_pool, weighted_quantile  # noqa: E402
 from recovery_models import load_control_ri, recovery_for_fires, run_rule, year_bin  # noqa: E402
 
+import config  # noqa: E402
+
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-N_DRAWS = 999
-SEED = 42
-LEVEL = 0.95
+N_DRAWS = config.N_DRAWS_CLUSTER
+SEED = config.SEED
+LEVEL = config.LEVEL
 INDICES = ("nbr", "ndvi")
 # A draw's views (recovery.sql's inputs and outputs, and Day 3's setup views)
 # and registered data frames; rec_bins is the same for every draw and stays.

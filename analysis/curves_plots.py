@@ -80,8 +80,11 @@ def plot_older_recent(table, path):
 
 
 def plot_all(table, steps, figures):
+    """The severity figure only. day4_curves_older_recent.png has one writer,
+    analysis/day4c_plots.py (the equal-mix version, decided Nov 8); the
+    pooled-mix plot_older_recent above is kept for ad hoc use (plan brief v13
+    audit, A28)."""
     plot_severity(table, steps, Path(figures) / "day4_curves_by_severity.png")
-    plot_older_recent(table, Path(figures) / "day4_curves_older_recent.png")
 
 
 if __name__ == "__main__":

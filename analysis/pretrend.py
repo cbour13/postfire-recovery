@@ -176,13 +176,16 @@ def event_study_table(result, n):
     return table.merge(n, on=["group", "idx", "rel_year"], how="left")
 
 
-def pretrend_table(result):
+def pretrend_table(result, n_clusters=CLUSTERS):
+    """n_clusters: the inference clusters in the data (main() passes the count
+    from mart_fire_summary); the F test's denominator df is n_clusters - 1."""
     rows = []
     for group in GROUPS:
         for idx in INDICES:
             d_hat = pretrend_contrasts(result.estimate, group, "ipcw", idx)
             d_draws = pretrend_contrasts(result.draws, group, "ipcw", idx).dropna()
-            f, p = wald_f(d_hat.to_numpy(), np.cov(d_draws.to_numpy(), rowvar=False))
+            f, p = wald_f(d_hat.to_numpy(), np.cov(d_draws.to_numpy(), rowvar=False),
+                          n_clusters - 1)
             lo, hi = d_draws.quantile(0.025), d_draws.quantile(0.975)
             for y in PRETREND:
                 rows.append({"group": group, "idx": idx, "rel_year": y, "estimate": d_hat[y],
@@ -234,7 +237,9 @@ def main():
     RESULTS.mkdir(parents=True, exist_ok=True)
     es = event_study_table(result, counts(panel))
     es.to_csv(RESULTS / "event_study.csv", index=False)
-    pt = pretrend_table(result)
+    n_clusters = int(fire_cluster.nunique())
+    print(f"joint pre-trend test on F(3, {n_clusters - 1}): {n_clusters} inference clusters in the data")
+    pt = pretrend_table(result, n_clusters)
     pt.to_csv(RESULTS / "pretrend_test.csv", index=False)
     cases = honestdid_cases(result)
     bounds, breakdown = run_honestdid(cases)

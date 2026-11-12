@@ -181,10 +181,11 @@ def main():
     steps = pd.read_csv(RESULTS / "ndvi_thresholds.csv", **READ)
     plot_ndvi_severity(curves, steps, FIGURES / "day4_curves_by_severity_ndvi.png")
     plot_both_indices(curves, FIGURES / "day4_ri_both_indices.png")
-    if (RESULTS / "landtrendr_agreement.csv").exists():
-        plot_landtrendr(pd.read_csv(RESULTS / "landtrendr_points.csv", **READ),
-                        pd.read_csv(RESULTS / "landtrendr_agreement.csv", **READ),
-                        FIGURES / "day4_landtrendr.png")
+    # A missing input fails the run instead of leaving an old figure in place
+    # (plan brief v13 audit, A20, A28).
+    plot_landtrendr(pd.read_csv(RESULTS / "landtrendr_points.csv", **READ),
+                    pd.read_csv(RESULTS / "landtrendr_agreement.csv", **READ),
+                    FIGURES / "day4_landtrendr.png")
 
 
 if __name__ == "__main__":

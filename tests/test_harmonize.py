@@ -17,8 +17,8 @@ OLI = intercept + slope x ETM+:
 
 Landsat 5 gets the same transform; Landsat 8 and 9 come back unchanged.
 The Earth Engine test runs the server-side transform on a constant image and
-must give the same numbers; it is skipped (with the reason shown) only when
-Earth Engine can't be initialized.
+must give the same numbers; it runs only with pytest --ee, and is skipped
+(with the reason shown) when Earth Engine can't be initialized.
 """
 import sys
 from pathlib import Path
@@ -83,7 +83,9 @@ def test_coefficients_are_table_2():
 
 
 @pytest.fixture(scope="module")
-def ee():
+def ee(request):
+    if not request.config.getoption("--ee"):
+        pytest.skip("Earth Engine tests run only with pytest --ee")
     try:
         import ee as ee_module
         ee_module.Initialize(project=hz.EE_PROJECT)

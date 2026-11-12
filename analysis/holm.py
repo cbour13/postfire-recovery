@@ -23,7 +23,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "data" / "results"
-ALPHA = 0.05
+import config  # noqa: E402
+
+ALPHA = config.ALPHA
 
 
 def holm(p):
