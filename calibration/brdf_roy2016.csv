@@ -1,0 +1,4 @@
+band,landsat_band,f_iso,f_geo,f_vol,source
+red,3 (red),0.1690,0.0227,0.0574,"Roy et al. (2016) RSE 176 Table 5, global 12-month fixed MODIS BRDF parameters; identical in HLS v2.0 User Guide Table 4 (read Nov 13 2026)"
+nir,4 (NIR),0.3093,0.0330,0.1535,"Roy et al. (2016) RSE 176 Table 5; HLS v2.0 Table 4"
+swir2,7 (2.1 um),0.2658,0.0387,0.0639,"Roy et al. (2016) RSE 176 Table 5; HLS v2.0 Table 4"
