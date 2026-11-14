@@ -25,14 +25,15 @@ Target geometry (Christian, Nov 13, following HLS v2.0 section 4.4): nadir
 view, and the solar zenith predicted for the Landsat overpass at each point's
 latitude and date. How it is computed, to be reported:
   * Overpass time: Landsat 8 and 9 cross the equator on the descending node
-    at 10:00 mean local solar time (USGS; Landsat 7 held the same crossing
-    time before its drift). For a circular sun-synchronous orbit of
-    inclination i = 98.2 degrees, the descending pass reaches latitude phi at
-    argument w = -arcsin(sin phi / sin i) before the node and
-    atan(cos i tan w) degrees of longitude east of it, so its mean local
-    solar time is 10:00 plus that angle over 15 degrees per hour (Earth's
-    rotation during the ten minutes to the node changes this by under 0.03
-    minutes and is ignored). At 37 N this gives 10:25.
+    at 10:11 mean local solar time, the crossing observed in this project's
+    scene export (Christian's Q11, Nov 14; USGS publishes a nominal 10:00,
+    and Landsat 7 held that before its drift). For a circular
+    sun-synchronous orbit of inclination i = 98.2 degrees, the descending
+    pass reaches latitude phi at argument w = -arcsin(sin phi / sin i) before
+    the node and atan(cos i tan w) degrees of longitude east of it, so its
+    mean local solar time is the node time plus that angle over 15 degrees
+    per hour (Earth's rotation during the ten minutes to the node changes
+    this by under 0.03 minutes and is ignored). At 37 N this gives 10:36.
   * Solar zenith: true solar time = mean local solar time + the equation of
     time; hour angle H = 15 (true solar time - 12) degrees; declination and
     the equation of time from Spencer's (1971) Fourier series in the day of
@@ -49,7 +50,8 @@ ROOT = Path(__file__).resolve().parents[1]
 COEFFICIENTS_CSV = ROOT / "calibration" / "brdf_roy2016.csv"
 H_B = 2.0          # crown height to centre-of-crown height ratio (MODIS processing)
 B_R = 1.0          # crown vertical to horizontal radius ratio (spherical crowns)
-NODE_LMST_H = 10.0           # Landsat 8/9 descending node, mean local solar time (hours)
+NODE_LMST_H = 10.0 + 11.0 / 60.0   # 10:11, the Landsat 8 and 9 descending node observed in the
+                                   # WITCH export (Christian's Q11, Nov 14; the published nominal is 10:00)
 INCLINATION_DEG = 98.2       # Landsat sun-synchronous orbit
 BANDS = ("red", "nir", "swir2")
 

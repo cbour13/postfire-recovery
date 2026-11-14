@@ -1,0 +1,35 @@
+test,cell,limit_kind,limit,value_indexmap,raw_abs,source
+T1,T1|forest,abs_le_and_le_raw,0.005,0.0012589258828413,0.0108053879223893,interim/nbr_calibration_tables.csv validation_by_group
+T1,T1|shrubland,abs_le_and_le_raw,0.005,-0.0013377274688159,0.0201051873017171,interim/nbr_calibration_tables.csv validation_by_group
+T4,T4|fifth=1,abs_lt,0.01,0.0008784961607705,,interim/nbr_calibration_tables.csv validation_by_fifth
+T4,T4|fifth=2,abs_lt,0.01,0.000200479206476,,interim/nbr_calibration_tables.csv validation_by_fifth
+T4,T4|fifth=3,abs_lt,0.01,-0.0009738625463054,,interim/nbr_calibration_tables.csv validation_by_fifth
+T4,T4|fifth=4,abs_lt,0.01,-0.0019011288012922,,interim/nbr_calibration_tables.csv validation_by_fifth
+T4,T4|fifth=5,abs_lt,0.01,0.0019511695603367,,interim/nbr_calibration_tables.csv validation_by_fifth
+T2,T2|forest,abs_le_and_le_raw,0.005,0.0011546720351826,0.0108053879223893,nbr_checks/t2.csv
+T2,T2|shrubland,abs_le_and_le_raw,0.005,-0.0012970693067273,0.0201051873017171,nbr_checks/t2.csv
+T3,T3|forest|11+,abs_le_and_le_raw,0.005,-0.0003950173594005,0.0108840531096207,nbr_checks/t3.csv
+T3,T3|forest|4-10,abs_le_and_le_raw,0.005,0.0024362700342483,0.0116367373715928,nbr_checks/t3.csv
+T3,T3|shrubland|11+,abs_le_and_le_raw,0.005,-0.0014812134796344,0.0197619644668603,nbr_checks/t3.csv
+T3,T3|shrubland|4-10,abs_le_and_le_raw,0.005,-0.0027023892154147,0.0232394473845108,nbr_checks/t3.csv
+a,a|2017|forest,abs_le_and_le_raw,0.005,-0.0009802399592229,0.0124688069211405,nbr_checks/check_a.csv
+a,a|2017|shrubland,abs_le_and_le_raw,0.005,-0.0040548744659092,0.0214955649317329,nbr_checks/check_a.csv
+a,a|2018|forest,abs_le_and_le_raw,0.005,0.0023653907302671,0.009398722463056,nbr_checks/check_a.csv
+a,a|2018|shrubland,abs_le_and_le_raw,0.005,-0.0026992036530816,0.0214145756953581,nbr_checks/check_a.csv
+b,b|forest,abs_le_and_le_raw,0.005,-0.0027362020455438,0.0204972943278669,nbr_checks/check_b.csv
+b,b|shrubland,abs_le_and_le_raw,0.005,0.0013813074057583,0.0185492958330467,nbr_checks/check_b.csv
+b_fifth,b_fifth|fifth=1,abs_lt,0.01,0.0008337394881352,,nbr_checks/check_b_fifths.csv (lowest fifth)
+d,d|forest,abs_le,0.005,0.0009586301432978,,nbr_checks/check_d.csv
+d,d|shrubland,abs_le,0.005,0.0006906658048225,,nbr_checks/check_d.csv
+d_fifth,d_fifth|fifth=1,abs_lt,0.01,0.0007246968839856,,nbr_checks/check_d_fifths.csv
+d_fifth,d_fifth|fifth=2,abs_lt,0.01,0.000286976744509,,nbr_checks/check_d_fifths.csv
+d_fifth,d_fifth|fifth=3,abs_lt,0.01,0.0004810479106289,,nbr_checks/check_d_fifths.csv
+d_fifth,d_fifth|fifth=4,abs_lt,0.01,0.0016209702271939,,nbr_checks/check_d_fifths.csv
+d_fifth,d_fifth|fifth=5,abs_lt,0.01,0.0010385606363482,,nbr_checks/check_d_fifths.csv
+modis1,modis1|forest|trend=True,interval90_within,0.01,-2.438741018373491e-05,,nbr_checks/modis_tests_nbr.csv
+modis2,modis2|corrected,not_flagged,0.005,-0.005650078022,,nbr_checks/modis_l5_share_nbr.csv
+diag2,diag2|registered|all|trend=True,interval90_within,0.01,-0.0031662071975934,,post_phase2_diagnostics/diag2
+diag2,diag2|registered|forest|trend=True,interval90_within,0.01,0.0005910379700678,,post_phase2_diagnostics/diag2
+diag2,diag2|never_disturbed|all|trend=True,interval90_within,0.01,-0.0008642391329811,,post_phase2_diagnostics/diag2
+diag2,diag2|never_disturbed|forest|trend=True,interval90_within,0.01,0.0017602711860036,,post_phase2_diagnostics/diag2
+diag2,diag2|never_disturbed|forest|trend=False,interval90_within,0.01,-0.0007289725127841,,post_phase2_diagnostics/diag2

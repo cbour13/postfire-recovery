@@ -91,8 +91,13 @@ def test_c_factor_by_hand():
 
 
 def test_overpass_local_time_by_hand():
-    assert brdf.overpass_lmst_h(0.0) == pytest.approx(10.0)
-    assert brdf.overpass_lmst_h(37.0) == pytest.approx(10.415, abs=0.01)
+    # Worked for a 10:00 node: the equator at 10:00, 37 N 24.9 minutes later.
+    assert brdf.overpass_lmst_h(0.0, node_lmst_h=10.0) == pytest.approx(10.0)
+    assert brdf.overpass_lmst_h(37.0, node_lmst_h=10.0) == pytest.approx(10.415, abs=0.01)
+    # The default node is 10:11 (Christian's Q11, Nov 14): everything 11 minutes later.
+    assert brdf.NODE_LMST_H == pytest.approx(10.0 + 11.0 / 60.0)
+    assert brdf.overpass_lmst_h(0.0) == pytest.approx(10.0 + 11.0 / 60.0)
+    assert brdf.overpass_lmst_h(37.0) == pytest.approx(10.415 + 11.0 / 60.0, abs=0.01)
     assert brdf.overpass_lmst_h(37.0) > brdf.overpass_lmst_h(0.0)
 
 
