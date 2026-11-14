@@ -3,11 +3,12 @@
 -- Baseline: geometric mean (exp of the mean of the logs) of the 3 baseline
 -- summers, years -3 to -1, only when all 3 are valid and above 0.
 -- Screens use arithmetic means over the valid summers of years -6 to -1.
--- The NBR screens are level rules that decide inclusion, so they read the
--- original value, nbr_raw; the baseline the recovery index divides by is the
--- corrected nbr (plan brief v13, D8; decided Nov 11). run_sql.py --screen-scale
--- rewrites the two nbr_raw reads and the two NBR cutoffs for the robustness
--- builds that evaluate the screens on the corrected scale.
+-- The NBR and NDVI screens are level rules that decide inclusion, so they read
+-- the original values, nbr_raw and ndvi_stored; the baselines the recovery
+-- indexes divide by are the corrected nbr and ndvi (plan brief v13, D8;
+-- amendment 1, 5.5). run_sql.py --screen-scale rewrites the four original
+-- reads and the two NBR cutoffs for the robustness builds that evaluate the
+-- screens on the corrected scale.
 -- Drop reasons are checked in this order and only the first is recorded:
 --   private_forest             a point of a forest fire outside the public land
 --                              ownership layer (the Day 1 sampling rule, applied
@@ -27,12 +28,12 @@ WITH pre AS (
         point_id,
         count(*)  FILTER (WHERE period = 'baseline' AND valid) AS n_valid_baseline,
         min(nbr_raw)  FILTER (WHERE period = 'baseline' AND valid) AS min_baseline_nbr,
-        min(ndvi) FILTER (WHERE period = 'baseline' AND valid) AS min_baseline_ndvi,
+        min(ndvi_stored) FILTER (WHERE period = 'baseline' AND valid) AS min_baseline_ndvi,
         -- The CASE keeps ln() away from values at or below 0; those points get
         -- no baseline anyway.
         exp(avg(ln(CASE WHEN nbr  > 0 THEN nbr  END)) FILTER (WHERE period = 'baseline' AND valid)) AS geo_nbr,
         exp(avg(ln(CASE WHEN ndvi > 0 THEN ndvi END)) FILTER (WHERE period = 'baseline' AND valid)) AS geo_ndvi,
-        avg(ndvi) FILTER (WHERE rel_year BETWEEN -6 AND -1 AND valid) AS mean6_ndvi,
+        avg(ndvi_stored) FILTER (WHERE rel_year BETWEEN -6 AND -1 AND valid) AS mean6_ndvi,
         avg(nbr_raw)  FILTER (WHERE rel_year BETWEEN -6 AND -1 AND valid) AS mean6_nbr,
         count(*)  FILTER (WHERE rel_year BETWEEN -6 AND -1 AND valid) AS n_valid_pre6
     FROM stg_point_summer

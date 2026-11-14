@@ -12,9 +12,13 @@ Steps, in order:
   0. Raw: a fresh build file gets copies of the Day 2 raw_ tables from the
      current warehouse (extract/load_raw.py loaded them; nothing here changes
      them), plus raw_point_ownership loaded from data/raw/point_ownership.csv
-     (extract/point_ownership.py; Day 3 review), and raw_nbr_calibration, the
-     Landsat 7 to 8 NBR map from the tracked file calibration/nbr_l7_to_l8.csv
-     (written by extract/nbr_calibration.py) with the harmonization switch.
+     (extract/point_ownership.py; Day 3 review), raw_nbr_calibration, the Nov
+     10 index-level NBR line from the tracked file calibration/nbr_l7_to_l8.csv
+     (kept as the nbr_indexmap column), raw_point_summer_corrected, the
+     band-level correction's summer medians from
+     data/raw/corrected/point_summer_corrected.parquet (extract/
+     band_calibration.py, plan brief amendment 1), and raw_correction_switches,
+     one row saying which values nbr and ndvi take.
   1. Staging: each SQL file in sql/staging/, in the order listed below. Every
      file is a single CREATE OR REPLACE TABLE statement that reads raw_ tables
      (or staging tables built earlier in the list). All files run inside one
@@ -33,48 +37,36 @@ Steps, in order:
   7. sql/build_data_quality.py writes docs/data_quality.md from the new
      warehouse.
 
-Optional NBR screen cutoff (Part 4D, check h): --nbr-screen X replaces the
-0.10 in stg_point_screen.sql's low_nbr screen with X for this build only. A
-build at any cutoff other than 0.10 never replaces data/warehouse.duckdb:
-it is written to data/warehouse_nbrXXX.duckdb (or --out PATH), its Part B
-report files go to data/interim/<that file's name>_reports/, and
-docs/data_quality.md is not rewritten. --out with the default cutoff builds
-the main specification into that file the same way (used to check that the
-default build is unchanged).
+Options. Any build that is not the main specification never replaces
+data/warehouse.duckdb: it is written to data/warehouse_<tag>.duckdb (or --out
+PATH), its Part B report files go to data/interim/<that file's name>_reports/,
+and docs/data_quality.md is not rewritten. --out with the main specification
+builds it into that file the same way (used to check that the default build
+is unchanged).
+  --nbr-correction bandmap|indexmap|none   what nbr is: the band-level
+      correction's median (default, amendment 1), the Nov 10 index-level line
+      (build 10, with --ndvi stored), or the stored value (build 4).
+  --ndvi corrected|stored   what ndvi is: the band-level correction's median
+      (default) or the stored value (build 6).
+  --correction-groups forest   apply the chosen corrections only to fires in
+      the listed vegetation groups, the others keeping stored values for both
+      indices (build 7; the fire's label in stg_fires, APPLE is shrubland).
+  --nbr-screen X   the low_nbr cutoff instead of 0.10 (build 3).
+  --screen-scale original|corrected-registered|corrected-translated   which
+      value the inclusion screens read (plan brief v13, D8 and 5.4): the
+      original values (nbr_raw, ndvi_stored; the main build, whose kept sample
+      must equal the archived warehouse's point for point, data/interim/
+      archive_kept_points.csv, or the build stops), the corrected values with
+      the registered cutoffs (build 2), or with the NBR cutoffs translated by
+      the Nov 10 line, c becomes intercept + slope x c (build 1).
+  --trend-cutoff X   control summers with raw NBR at or below X leave the log
+      trend fit instead of at or below 0 (builds 8 and 9, Christian's Q1).
+  --block-size M   the bootstrap block size fixed at M metres instead of the
+      correlogram rule (build 5); int_block_size keeps the rule's answer.
 
-NBR harmonization switch (decided Nov 10): on by default, stg_point_summer maps
-Landsat 5 and 7 summer NBR to Landsat 8 equivalents. --raw-nbr turns it off;
-like another screen cutoff, such a build never replaces data/warehouse.duckdb
-and goes to data/warehouse[_nbrXXX]_rawnbr.duckdb (or --out PATH).
-
-Fixed block size (plan brief v13, robustness build 5): --block-size M skips
-the correlogram rule's answer for the bootstrap block size and uses M metres;
-int_block_size keeps the rule's answer as block_size_rule_m. Such a build
-goes to data/warehouse[...]_blockM.duckdb and never replaces the main one.
-
-Screen scale (plan brief v13, D8 and 5.4): the NBR inclusion screens read the
-original value (nbr_raw) and the main build's kept sample must equal the
-archived warehouse's point for point (data/interim/archive_kept_points.csv;
-the build stops otherwise). --screen-scale corrected-registered evaluates the
-registered cutoffs on the corrected nbr (robustness build 2) and
-corrected-translated moves the cutoffs to the corrected scale, c becomes
-intercept + slope x c (build 1); both go to data/warehouse[...]_screens-*.duckdb.
-
-Map by vegetation group (robustness build 7, Christian, Nov 12): --nbr-map-groups
-forest applies the NBR map only to fires whose veg_group is listed (the fire's
-label in stg_fires; APPLE is shrubland) and leaves the others on raw NBR, with
-the main build's sample rules. raw_nbr_calibration.map_groups carries the list
-(NULL: every group). Such a build goes to data/warehouse[...]_mapforest.duckdb.
-
-Trend-fit cutoff (Christian's Q1 answer, Nov 12): --trend-cutoff X leaves
-control summers with raw NBR at or below X out of the log trend fit instead of
-at or below 0 (NBR only; the screens and NDVI are unchanged). Builds at 0.03
-and 0.05 go to data/warehouse[...]_trend003.duckdb and _trend005.duckdb; only
-defined with the screens on the original scale.
-
-Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--raw-nbr] [--block-size M]
-                                   [--screen-scale S] [--nbr-map-groups G ...]
-                                   [--trend-cutoff X] [--out PATH]
+Usage: .venv/bin/python run_sql.py [--nbr-correction C] [--ndvi V] [--correction-groups G ...]
+                                   [--nbr-screen X] [--screen-scale S] [--trend-cutoff X]
+                                   [--block-size M] [--out PATH]
 """
 import os
 import shutil
@@ -98,14 +90,18 @@ PART_C_SCRIPT = ROOT / "sql" / "recovery_models.py"   # reads Part B
 DATA_QUALITY_SCRIPT = ROOT / "sql" / "build_data_quality.py"
 OWNERSHIP_CSV = ROOT / "data" / "raw" / "point_ownership.csv"   # extract/point_ownership.py
 NBR_CALIBRATION_CSV = ROOT / "calibration" / "nbr_l7_to_l8.csv"   # tracked; extract/nbr_calibration.py
+CORRECTED_PARQUET = ROOT / "data" / "raw" / "corrected" / "point_summer_corrected.parquet"   # extract/band_calibration.py
 FAILED_ROWS_SHOWN = 10
 DEFAULT_NBR_SCREEN = 0.10
 SCREEN_FILE = "stg_point_screen.sql"
 SCREEN_RULE = "pre.mean6_nbr  < 0.10"             # the one place the low_nbr cutoff appears
 NONPOSITIVE_RULE = "pre.min_baseline_nbr  <= 0"   # the one place the nonpositive cutoff appears
-INCLUSION_READS = ("min(nbr_raw)", "avg(nbr_raw)")   # the screens' two reads of the original value
+# The screens' reads of the original values; corrected screen scales read the corrected columns instead.
+INCLUSION_READS = ("min(nbr_raw)", "avg(nbr_raw)", "min(ndvi_stored)", "avg(ndvi_stored)")
 SCREEN_SCALES = ("original", "corrected-registered", "corrected-translated")
-VEG_GROUPS = ("forest", "shrubland")   # stg_fires.veg_group values; the --nbr-map-groups choices
+NBR_CORRECTIONS = ("bandmap", "indexmap", "none")
+NDVI_OPTIONS = ("corrected", "stored")
+VEG_GROUPS = ("forest", "shrubland")   # stg_fires.veg_group values; the --correction-groups choices
 ARCHIVE_KEPT_CSV = ROOT / "data" / "interim" / "archive_kept_points.csv"   # point_id, keep (Nov 8 build)
 
 # The raw tables extract/load_raw.py loaded on Day 2, copied unchanged.
@@ -113,11 +109,13 @@ DAY2_RAW_TABLES = [
     "raw_class_areas", "raw_facts_codes", "raw_fires_list", "raw_fires_table",
     "raw_point_summer", "raw_points", "raw_sampling_area_summary", "raw_weather",
 ]
+LOADED_RAW_TABLES = ["raw_point_ownership", "raw_nbr_calibration", "raw_correction_switches",
+                     "raw_point_summer_corrected"]
 # Order matters: each file may read tables built by the files above it.
 STAGING_FILES = [
     "stg_fires.sql",
     "stg_points.sql",             # reads raw_point_ownership
-    "stg_point_summer.sql",       # reads stg_points
+    "stg_point_summer.sql",       # reads stg_points, raw_point_summer_corrected, the switches
     "stg_point_screen.sql",       # reads stg_points, stg_point_summer
     "stg_weather_daily.sql",
     "stg_weather_water_year.sql", # reads stg_weather_daily
@@ -144,7 +142,7 @@ def check_file_list(folder, listed):
 
 
 def read_calibration(path=NBR_CALIBRATION_CSV):
-    """(intercept, slope) of the NBR map from the tracked file."""
+    """(intercept, slope) of the Nov 10 index-level NBR line from the tracked file."""
     import csv
     with open(path) as f:
         rows = list(csv.DictReader(f))
@@ -163,11 +161,12 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
     """A staging file's SQL. For every file but the screen, and for the screen
     at the default cutoff on the original scale, it is the file unchanged.
     Otherwise the low_nbr cutoff is replaced, and for a corrected screen scale
-    (plan brief v13, 5.4 robustness builds 1 and 2) the two NBR screens read
-    the corrected nbr instead of nbr_raw, with the registered cutoffs as they
-    are (corrected-registered) or translated to the corrected scale, c becomes
-    intercept + slope x c (corrected-translated). calibration: (intercept,
-    slope); read from the tracked map file when not given."""
+    (plan brief v13, 5.4 robustness builds 1 and 2) the screens read the
+    corrected nbr and ndvi instead of nbr_raw and ndvi_stored, with the
+    registered cutoffs as they are (corrected-registered) or the NBR cutoffs
+    translated to the corrected scale by the Nov 10 line, c becomes intercept
+    + slope x c (corrected-translated). calibration: (intercept, slope); read
+    from the tracked line file when not given."""
     if screen_scale not in SCREEN_SCALES:
         raise SystemExit(f"--screen-scale must be one of {SCREEN_SCALES}, not {screen_scale!r}")
     text = (STAGING_DIR / name).read_text()
@@ -179,7 +178,7 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
     if screen_scale == "original":
         return text
     for read in INCLUSION_READS:
-        text = replace_once(text, read, read.replace("nbr_raw", "nbr"))
+        text = replace_once(text, read, read.replace("nbr_raw", "nbr").replace("ndvi_stored", "ndvi"))
     if screen_scale == "corrected-translated":
         intercept, slope = calibration or read_calibration()
         text = replace_once(text, low_rule, f"pre.mean6_nbr  < {intercept + slope * nbr_screen:.5f}")
@@ -187,45 +186,50 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
     return text
 
 
-def main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale, map_groups=None,
+def main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups=None,
                        trend_cutoff=0.0):
-    return (nbr_screen == DEFAULT_NBR_SCREEN and harmonize_nbr and block_size is None
-            and screen_scale == "original" and map_groups is None and not trend_cutoff)
+    return (nbr_screen == DEFAULT_NBR_SCREEN and nbr_correction == "bandmap" and ndvi == "corrected"
+            and block_size is None and screen_scale == "original" and groups is None and not trend_cutoff)
 
 
-def map_groups_sql(map_groups):
-    """The SQL literal for raw_nbr_calibration.map_groups: NULL for every
-    group, else the list of vegetation groups the map applies to."""
-    if map_groups is None:
+def groups_sql(groups):
+    """The SQL literal for raw_correction_switches.groups: NULL for every
+    group, else the list of vegetation groups the corrections apply to."""
+    if groups is None:
         return "NULL::VARCHAR[]"
-    bad = [g for g in map_groups if g not in VEG_GROUPS]
+    bad = [g for g in groups if g not in VEG_GROUPS]
     if bad:
-        raise SystemExit(f"--nbr-map-groups must be among {VEG_GROUPS}, not {bad}")
-    return "[" + ", ".join(f"'{g}'" for g in map_groups) + "]::VARCHAR[]"
+        raise SystemExit(f"--correction-groups must be among {VEG_GROUPS}, not {bad}")
+    return "[" + ", ".join(f"'{g}'" for g in groups) + "]::VARCHAR[]"
 
 
-def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None, screen_scale="original",
-                map_groups=None, trend_cutoff=0.0):
+def output_path(nbr_screen, out, nbr_correction="bandmap", ndvi="corrected", block_size=None,
+                screen_scale="original", groups=None, trend_cutoff=0.0):
     """Where the build goes: the main warehouse only for the main specification
-    (default cutoff, NBR harmonization on for every group, block size from the
-    rule, screens on the original scale, trend cutoff 0) without --out;
-    anything else never replaces it."""
+    (default cutoff, band correction for both indices on every fire, block
+    size from the rule, screens on the original scale, trend cutoff 0) without
+    --out; anything else never replaces it."""
+    if nbr_correction not in NBR_CORRECTIONS or ndvi not in NDVI_OPTIONS:
+        raise SystemExit(f"--nbr-correction must be one of {NBR_CORRECTIONS} and --ndvi one of {NDVI_OPTIONS}")
     if trend_cutoff and screen_scale != "original":
         raise SystemExit("--trend-cutoff is only defined with the screens on the original scale")
-    default = main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale, map_groups,
-                                 trend_cutoff)
+    default = main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff)
     if out is None:
         if default:
             return WAREHOUSE
         name = "warehouse"
         if nbr_screen != DEFAULT_NBR_SCREEN:
             name += f"_nbr{round(nbr_screen * 100):03d}"
-        if not harmonize_nbr:
+        if nbr_correction == "indexmap":
+            name += "_indexmap"
+        elif nbr_correction == "none":
             name += "_rawnbr"
+        if ndvi == "stored":
+            name += "_ndvistored"
         if screen_scale != "original":
             name += "_screens-" + screen_scale.removeprefix("corrected-")
-        if map_groups is not None:
-            name += "_map" + "".join(map_groups)
+        if groups is not None:
+            name += "_corr" + "".join(groups)
         if trend_cutoff:
             name += f"_trend{round(trend_cutoff * 100):03d}"
         if block_size is not None:
@@ -233,9 +237,7 @@ def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None, screen_sca
         return ROOT / "data" / f"{name}.duckdb"
     out = Path(out).resolve()
     if out == WAREHOUSE and not default:
-        raise SystemExit("a build with a non-default NBR screen, raw NBR, a corrected screen scale, "
-                         "a group-restricted map, a trend cutoff or a fixed block size can't replace "
-                         "the main warehouse")
+        raise SystemExit("only the main specification can replace the main warehouse")
     return out
 
 
@@ -257,7 +259,8 @@ def kept_sample_mismatches(con, archive_csv=ARCHIVE_KEPT_CSV):
     """).df()
 
 
-def start_build(build=BUILD, interim_build=INTERIM_BUILD, harmonize_nbr=True, map_groups=None):
+def start_build(build=BUILD, interim_build=INTERIM_BUILD, nbr_correction="bandmap", ndvi="corrected",
+                groups=None):
     """A fresh build file holding the raw tables; returns a connection to it."""
     if not WAREHOUSE.exists():
         raise SystemExit(f"{WAREHOUSE.relative_to(ROOT)} not found: run extract/load_raw.py "
@@ -272,10 +275,12 @@ def start_build(build=BUILD, interim_build=INTERIM_BUILD, harmonize_nbr=True, ma
         con.execute(f"CREATE TABLE {table} AS SELECT * FROM current.{table}")
     con.execute("DETACH current")
     load_raw_ownership(con)
-    load_nbr_calibration(con, harmonize_nbr, map_groups=map_groups)
-    for table in DAY2_RAW_TABLES + ["raw_point_ownership", "raw_nbr_calibration"]:
+    load_nbr_calibration(con)
+    load_correction_switches(con, nbr_correction, ndvi, groups)
+    load_corrected_medians(con, required=(nbr_correction == "bandmap" or ndvi == "corrected"))
+    for table in DAY2_RAW_TABLES + LOADED_RAW_TABLES:
         rows = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
-        print(f"{table:<24} {rows:>10,} rows")
+        print(f"{table:<28} {rows:>10,} rows")
     return con
 
 
@@ -289,17 +294,49 @@ def load_raw_ownership(con):
     """)
 
 
-def load_nbr_calibration(con, harmonize_nbr, path=NBR_CALIBRATION_CSV, map_groups=None):
-    """Load the NBR map (intercept, slope, last_summer) as raw_nbr_calibration,
-    with switch_on saying whether stg_point_summer applies it and map_groups
-    the vegetation groups it applies to (NULL: every group)."""
+def load_nbr_calibration(con, switch_on=True, path=NBR_CALIBRATION_CSV):
+    """Load the Nov 10 index-level NBR line (intercept, slope, last_summer) as
+    raw_nbr_calibration; stg_point_summer applies it to nbr_indexmap when
+    switch_on."""
     con.execute(f"""
         CREATE OR REPLACE TABLE raw_nbr_calibration AS
         SELECT CAST(intercept AS DOUBLE) AS intercept, CAST(slope AS DOUBLE) AS slope,
-               CAST(last_summer AS BIGINT) AS last_summer, {bool(harmonize_nbr)} AS switch_on,
-               {map_groups_sql(map_groups)} AS map_groups
+               CAST(last_summer AS BIGINT) AS last_summer, {bool(switch_on)} AS switch_on
         FROM read_csv_auto('{path}', header = true)
     """)
+
+
+def load_correction_switches(con, nbr_correction, ndvi, groups):
+    """One row: what nbr and ndvi are, and for which vegetation groups' fires."""
+    if nbr_correction not in NBR_CORRECTIONS or ndvi not in NDVI_OPTIONS:
+        raise SystemExit(f"nbr_correction must be one of {NBR_CORRECTIONS} and ndvi one of {NDVI_OPTIONS}")
+    con.execute(f"""
+        CREATE OR REPLACE TABLE raw_correction_switches AS
+        SELECT '{nbr_correction}' AS nbr_correction, '{ndvi}' AS ndvi, {groups_sql(groups)} AS groups
+    """)
+
+
+def load_corrected_medians(con, path=CORRECTED_PARQUET, required=True):
+    """The band-level correction's point-summer medians as
+    raw_point_summer_corrected; an empty table when the file is absent and no
+    switch needs it."""
+    if Path(path).exists():
+        con.execute(f"""
+            CREATE OR REPLACE TABLE raw_point_summer_corrected AS
+            SELECT point_id, CAST(summer AS BIGINT) AS summer_year, CAST(nbr_bandmap AS DOUBLE) AS nbr_bandmap,
+                   CAST(ndvi_bandmap AS DOUBLE) AS ndvi_bandmap, CAST(clear_scenes AS BIGINT) AS clear_scenes_corrected,
+                   candidate
+            FROM read_parquet('{path}')
+        """)
+    elif required:
+        raise SystemExit(f"{Path(path).relative_to(ROOT)} missing: run extract/band_calibration.py first, or build "
+                         "with --nbr-correction indexmap|none --ndvi stored")
+    else:
+        con.execute("""
+            CREATE OR REPLACE TABLE raw_point_summer_corrected (
+                point_id VARCHAR, summer_year BIGINT, nbr_bandmap DOUBLE, ndvi_bandmap DOUBLE,
+                clear_scenes_corrected BIGINT, candidate VARCHAR)
+        """)
 
 
 def run_sql_files(con, folder, names, read=None):
@@ -317,7 +354,7 @@ def run_sql_files(con, folder, names, read=None):
     for name in names:
         table = name.removesuffix(".sql")
         rows = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
-        print(f"{table:<24} {rows:>10,} rows")
+        print(f"{table:<28} {rows:>10,} rows")
 
 
 def run_script(script, *args):
@@ -342,14 +379,10 @@ def run_tests(con):
 
 
 def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN,
-          harmonize_nbr=True, block_size=None, screen_scale="original", map_groups=None,
-          trend_cutoff=0.0):
-    """Steps 0 to 5, all in build_file; raises SystemExit on any failure.
-    block_size: None for the registered rule, or a fixed number of metres.
-    screen_scale: which value the NBR inclusion screens read (staging_sql).
-    map_groups: the vegetation groups the NBR map applies to (None: all).
-    trend_cutoff: raw NBR at or below which control summers leave the trend fit."""
-    con = start_build(build_file, interim_build, harmonize_nbr, map_groups)
+          nbr_correction="bandmap", ndvi="corrected", block_size=None, screen_scale="original",
+          groups=None, trend_cutoff=0.0):
+    """Steps 0 to 5, all in build_file; raises SystemExit on any failure."""
+    con = start_build(build_file, interim_build, nbr_correction, ndvi, groups)
     run_sql_files(con, STAGING_DIR, STAGING_FILES,
                   lambda name: staging_sql(name, nbr_screen, screen_scale))
     con.close()
@@ -372,7 +405,7 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
     # design; the others should not, so every build reports the count.
     bad = kept_sample_mismatches(con)
     con.close()
-    if main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale, map_groups, trend_cutoff):
+    if main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff):
         if len(bad):
             print(bad.head(FAILED_ROWS_SHOWN).to_string(index=False))
             raise SystemExit(f"STOP: the kept sample differs from the archive's at {len(bad):,} "
@@ -384,17 +417,22 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
               f"({int(bad['keep'].fillna(False).sum()):,} kept here but not there)")
 
 
-def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None, screen_scale="original",
-                    map_groups=None, trend_cutoff=0.0):
-    """Steps 0 to 5 into out (another cutoff, raw NBR, a corrected screen
-    scale, a group-restricted map, a trend cutoff, a fixed block size, or
-    --out); the main warehouse, its report files and docs/data_quality.md are
-    not touched."""
+def describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff):
+    return (f"NBR {nbr_correction}, NDVI {ndvi}"
+            f"{'' if groups is None else ' for ' + ', '.join(groups) + ' fires only'}; NBR screen {nbr_screen:.2f} "
+            f"on the {screen_scale} scale; trend cutoff {trend_cutoff:.2f}; block size "
+            f"{'from the rule' if block_size is None else f'fixed at {block_size:,.0f} m'}")
+
+
+def build_elsewhere(out, nbr_screen, nbr_correction="bandmap", ndvi="corrected", block_size=None,
+                    screen_scale="original", groups=None, trend_cutoff=0.0):
+    """Steps 0 to 5 into out (any build but the main one, or --out); the main
+    warehouse, its report files and docs/data_quality.md are not touched."""
     build_file = out.with_name(out.stem + ".tmp.duckdb")
     interim_build = INTERIM / f"{out.stem}_reports.tmp"
     try:
-        build(build_file, interim_build, nbr_screen, harmonize_nbr, block_size, screen_scale,
-              map_groups, trend_cutoff)
+        build(build_file, interim_build, nbr_screen, nbr_correction, ndvi, block_size, screen_scale,
+              groups, trend_cutoff)
     except BaseException:
         print(f"Build failed: {out} was not changed; the failed build is in {build_file}.")
         raise
@@ -404,34 +442,31 @@ def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None, screen
     reports = INTERIM / f"{out.stem}_reports"
     shutil.rmtree(reports, ignore_errors=True)
     os.replace(interim_build, reports)
-    print(f"wrote {out} (NBR screen {nbr_screen:.2f} on the {screen_scale} scale, NBR harmonization "
-          f"{'on' if harmonize_nbr else 'off'}"
-          f"{'' if map_groups is None else ' for ' + ', '.join(map_groups) + ' fires only'}, "
-          f"trend cutoff {trend_cutoff:.2f}, block size "
-          f"{'from the rule' if block_size is None else f'fixed at {block_size:,.0f} m'}) "
+    print(f"wrote {out} ({describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff)}) "
           f"and its report files in {reports}")
 
 
 def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser()
+    parser.add_argument("--nbr-correction", choices=NBR_CORRECTIONS, default="bandmap",
+                        help="what nbr is: the band-level correction, the Nov 10 index line, or the stored value")
+    parser.add_argument("--ndvi", choices=NDVI_OPTIONS, default="corrected",
+                        help="what ndvi is: the band-level correction or the stored value")
+    parser.add_argument("--correction-groups", nargs="+", choices=VEG_GROUPS, default=None,
+                        help="apply the corrections only to fires in these vegetation groups (build 7)")
     parser.add_argument("--nbr-screen", type=float, default=DEFAULT_NBR_SCREEN)
-    parser.add_argument("--raw-nbr", action="store_true",
-                        help="turn the Landsat 5/7 to 8 NBR harmonization off")
-    parser.add_argument("--block-size", type=float, default=None,
-                        help="fix the bootstrap block size in metres instead of the correlogram rule")
     parser.add_argument("--screen-scale", choices=SCREEN_SCALES, default="original",
-                        help="which NBR value the inclusion screens read (plan brief v13, 5.4)")
-    parser.add_argument("--nbr-map-groups", nargs="+", choices=VEG_GROUPS, default=None,
-                        help="apply the NBR map only to fires in these vegetation groups (build 7)")
+                        help="which values the inclusion screens read (plan brief v13, 5.4)")
     parser.add_argument("--trend-cutoff", type=float, default=0.0,
                         help="leave control summers with raw NBR at or below this out of the trend fit")
+    parser.add_argument("--block-size", type=float, default=None,
+                        help="fix the bootstrap block size in metres instead of the correlogram rule")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
-    harmonize_nbr = not args.raw_nbr
-    map_groups = None if args.nbr_map_groups is None else tuple(args.nbr_map_groups)
-    out = output_path(args.nbr_screen, args.out, harmonize_nbr, args.block_size, args.screen_scale,
-                      map_groups, args.trend_cutoff)
+    groups = None if args.correction_groups is None else tuple(args.correction_groups)
+    out = output_path(args.nbr_screen, args.out, args.nbr_correction, args.ndvi, args.block_size,
+                      args.screen_scale, groups, args.trend_cutoff)
     start = time.perf_counter()
     # Print each line as it comes, so this script's output stays in order with
     # the scripts it runs.
@@ -441,8 +476,8 @@ def main(argv=None):
     check_file_list(STAGING_DIR, STAGING_FILES)
     check_file_list(MARTS_DIR, MART_FILES)
     if out != WAREHOUSE:
-        build_elsewhere(out, args.nbr_screen, harmonize_nbr, args.block_size, args.screen_scale,
-                        map_groups, args.trend_cutoff)
+        build_elsewhere(out, args.nbr_screen, args.nbr_correction, args.ndvi, args.block_size,
+                        args.screen_scale, groups, args.trend_cutoff)
         print(f"built and tested in {time.perf_counter() - start:.1f} s")
         return
 

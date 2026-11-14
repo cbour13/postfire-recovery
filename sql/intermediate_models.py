@@ -369,7 +369,7 @@ def load_point_summers(con):
     """Kept points' valid, natural summers in the pre-trend, baseline and post periods."""
     return con.execute(f"""
         SELECT s.point_id, p.event_id, p.is_control, s.summer_year, s.rel_year, s.period,
-               s.nbr, s.nbr_raw, s.ndvi, c.baseline_nbr, c.baseline_ndvi
+               s.nbr, s.nbr_raw, s.ndvi, s.ndvi_stored, c.baseline_nbr, c.baseline_ndvi
         FROM stg_point_summer AS s
         JOIN stg_points AS p USING (point_id)
         JOIN stg_point_screen AS c USING (point_id)
@@ -442,7 +442,8 @@ def fit_control_trends(summers, weights, inclusion=None, cutoff=0.0):
     cutoff each count used.
     """
     if inclusion is None:
-        inclusion = {"nbr": "nbr_raw" if "nbr_raw" in summers else "nbr", "ndvi": "ndvi"}
+        inclusion = {"nbr": "nbr_raw" if "nbr_raw" in summers else "nbr",
+                     "ndvi": "ndvi_stored" if "ndvi_stored" in summers else "ndvi"}
     cutoffs = cutoff if isinstance(cutoff, dict) else {idx: cutoff for idx in INDICES}
     ctrl = summers[summers["is_control"]]
     with_w = ctrl.merge(weights[["point_id", "weight"]], on="point_id", validate="many_to_one")
@@ -615,7 +616,7 @@ def trend_inclusion(con, screen_scale, trend_cutoff=0.0):
     if trend_cutoff and screen_scale != "original":
         raise ValueError("a trend cutoff is only defined with the screens on the original scale")
     if screen_scale == "original":
-        return {"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": float(trend_cutoff), "ndvi": 0.0}
+        return {"nbr": "nbr_raw", "ndvi": "ndvi_stored"}, {"nbr": float(trend_cutoff), "ndvi": 0.0}
     if screen_scale == "corrected-registered":
         return {"nbr": "nbr", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0}
     if screen_scale == "corrected-translated":

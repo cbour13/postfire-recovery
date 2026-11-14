@@ -1,0 +1,95 @@
+"""Summary and manifest of every warehouse build (plan brief v13, 5.4;
+amendment 1, 5.6): kept points by vegetation group and side, the block size
+the rule gave and the one used, the control summers left out of the NBR
+trend fit, the kept-sample difference from the archive, and each file's
+SHA-256. Written to data/results_v2/builds/.
+
+Run from the project folder (after run_sql.py has built the warehouses):
+    .venv/bin/python -I analysis/builds_summary.py
+"""
+import sys
+from pathlib import Path
+
+import duckdb
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "analysis"))
+import manifest  # noqa: E402
+import run_sql  # noqa: E402
+
+OUT = ROOT / "data" / "results_v2" / "builds"
+DEFAULTS = {"nbr_correction": "bandmap", "ndvi": "corrected", "correction_groups": "all", "nbr_screen": 0.10,
+            "screen_scale": "original", "trend_cutoff": 0.0, "block_size": "rule"}
+# name -> (warehouse stem, switches that differ from the main build)
+BUILDS = {
+    "main": ("warehouse", {}),
+    "era_consistent_cutoffs": ("warehouse_screens-translated", {"screen_scale": "corrected-translated"}),
+    "registered_cutoffs_corrected": ("warehouse_screens-registered", {"screen_scale": "corrected-registered"}),
+    "nbr_screen_005": ("warehouse_nbr005", {"nbr_screen": 0.05}),
+    "nbr_screen_015": ("warehouse_nbr015", {"nbr_screen": 0.15}),
+    "nbr_uncorrected": ("warehouse_rawnbr", {"nbr_correction": "none"}),
+    "block_2500": ("warehouse_block2500", {"block_size": 2500}),
+    "ndvi_stored": ("warehouse_ndvistored", {"ndvi": "stored"}),
+    "correction_forest_only": ("warehouse_corrforest", {"correction_groups": ["forest"]}),
+    "trend_cutoff_003": ("warehouse_trend003", {"trend_cutoff": 0.03}),
+    "trend_cutoff_005": ("warehouse_trend005", {"trend_cutoff": 0.05}),
+    "indexmap_ndvi_stored": ("warehouse_indexmap_ndvistored", {"nbr_correction": "indexmap", "ndvi": "stored"}),
+}
+
+
+def summarize(name, stem, switches):
+    path = ROOT / "data" / f"{stem}.duckdb"
+    con = duckdb.connect(str(path), read_only=True)
+    kept = con.execute("""SELECT p.veg_group, p.is_control, count(*) FILTER (WHERE k.keep) AS kept
+                          FROM stg_points p JOIN stg_point_screen k USING (point_id) GROUP BY 1, 2""").df()
+    k = {(g, c): int(n) for g, c, n in kept.itertuples(index=False)}
+    block = con.execute("SELECT DISTINCT block_size_m, block_size_rule_m, block_size_not_demeaned_m FROM int_block_size").fetchall()
+    assert len(block) == 1, block
+    corrections = con.execute("SELECT nbr_correction, ndvi, groups FROM raw_correction_switches").fetchone()
+    bad = run_sql.kept_sample_mismatches(con)
+    con.close()
+    reports = ROOT / "data" / "interim" / ("" if stem == "warehouse" else f"{stem}_reports")
+    dropped = pd.read_csv(reports / "day3b_trend_dropped_at_or_below_0.csv")
+    d_nbr = dropped[dropped["idx"] == "nbr"]
+    return {"build": name, "warehouse": str(path.relative_to(ROOT)), **{**DEFAULTS, **switches},
+            "switches_in_file": f"{corrections[0]}/{corrections[1]}/{corrections[2]}",
+            "kept_burned_forest": k[("forest", False)], "kept_controls_forest": k[("forest", True)],
+            "kept_burned_shrubland": k[("shrubland", False)], "kept_controls_shrubland": k[("shrubland", True)],
+            "kept_burned": k[("forest", False)] + k[("shrubland", False)],
+            "kept_controls": k[("forest", True)] + k[("shrubland", True)],
+            "block_size_m": block[0][0], "block_size_rule_m": block[0][1], "block_size_not_demeaned_m": block[0][2],
+            "control_summers_nbr": int(d_nbr["n_control_summers"].sum()),
+            "trend_fit_dropped_nbr": int(d_nbr["n_dropped_at_or_below_0"].sum()),
+            "points_differing_from_archive": len(bad),
+            "kept_here_not_in_archive": int(bad["keep"].fillna(False).sum()),
+            "sha256": manifest.sha256_of(path)}
+
+
+def main(builds=BUILDS, out=OUT, note="Builds of plan brief v13 5.4 and amendment 1 5.6."):
+    pd.set_option("display.width", 250)
+    rows = [summarize(name, stem, sw) for name, (stem, sw) in builds.items()
+            if (ROOT / "data" / f"{stem}.duckdb").exists()]
+    missing = [name for name, (stem, _) in builds.items() if not (ROOT / "data" / f"{stem}.duckdb").exists()]
+    table = pd.DataFrame(rows)
+    out.mkdir(parents=True, exist_ok=True)
+    table.to_csv(out / "builds_summary.csv", index=False)
+    show = table[["build", "kept_burned", "kept_controls", "kept_burned_shrubland", "kept_controls_shrubland",
+                  "block_size_m", "block_size_rule_m", "trend_fit_dropped_nbr", "points_differing_from_archive",
+                  "kept_here_not_in_archive"]]
+    print(show.to_string(index=False))
+    if missing:
+        print(f"not built: {missing}")
+    m = manifest.build({name: ROOT / "data" / f"{stem}.duckdb" for name, (stem, _) in builds.items()}
+                       | {"archive_v1": ROOT / "data" / "archive_v1" / "warehouse.duckdb"},
+                       {"builds": {name: {**DEFAULTS, **sw} for name, (_, sw) in builds.items()},
+                        "gate": "main build's kept sample equals data/archive_v1's point for point: "
+                                + ("PASS" if (table[table['build'] == 'main']['points_differing_from_archive'] == 0).all() else "FAIL")},
+                       note=note)
+    manifest.write(out, m)
+    return table
+
+
+if __name__ == "__main__":
+    main()

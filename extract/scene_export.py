@@ -85,6 +85,15 @@ def clear_from_qa(qa):
     return (int(qa) & QA_CLEAR_MASK) == 0
 
 
+def nbr_valid(nir, swir2):
+    """Earth Engine's normalizedDifference masks a pixel where either input
+    band is negative (API reference, read Nov 14), so the original export's
+    NBR medians and its clear-scene counts (taken from the NBR band) left such
+    scenes out, while its NDVI, computed with plain arithmetic, kept them.
+    Every NBR median and clear count here follows the same rule."""
+    return (np.asarray(nir, dtype=float) >= 0) & (np.asarray(swir2, dtype=float) >= 0)
+
+
 def scaled(dn):
     return dn * SCALE + OFFSET
 

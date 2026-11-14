@@ -68,6 +68,17 @@ def test_rebuild_counts_and_medians_by_hand():
     assert si.rebuild(scenes(), "mean").set_index(["point_id", "summer"]).loc[("P", 2013), "nbr"] == pytest.approx(0.3)
 
 
+def test_negative_band_scene_leaves_nbr_and_counts_but_not_ndvi():
+    # Earth Engine's normalizedDifference masks a negative input: the second
+    # scene (nir -0.01) is out of NBR and the clear count, in the NDVI median:
+    # NBR 0.1 / 0.5 = 0.2 from one scene; NDVI (0.5 + (-0.11 / 0.09)) / 2 = -0.361111.
+    scenes = pd.DataFrame([("P", 2013, "L8", 0.10, 0.30, 0.20, 0), ("P", 2013, "L8", 0.10, -0.01, 0.20, 0)],
+                          columns=["point_id", "summer", "satellite", "red", "nir", "swir2", "qa_pixel"])
+    r = si.rebuild(scenes, "mean").set_index(["point_id", "summer"]).loc[("P", 2013)]
+    assert (r["clear_scenes"], r["n_l8"]) == (1, 1)
+    assert r["nbr"] == pytest.approx(0.2) and r["ndvi"] == pytest.approx(-0.361111, abs=1e-6)
+
+
 def test_compare_and_convention_choice():
     rebuilt = si.rebuild(scenes(), "mean")
     stored = rebuilt.rename(columns={"clear_scenes": "clear_scenes"}).copy()

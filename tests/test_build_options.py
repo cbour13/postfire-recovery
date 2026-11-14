@@ -45,7 +45,7 @@ def test_output_paths_with_a_fixed_block_size():
     assert run_sql.output_path(0.10, None, block_size=2500.0) == ROOT / "data" / "warehouse_block2500.duckdb"
     assert (run_sql.output_path(0.05, None, block_size=2500.0)
             == ROOT / "data" / "warehouse_nbr005_block2500.duckdb")
-    assert (run_sql.output_path(0.10, None, harmonize_nbr=False, block_size=2500.0)
+    assert (run_sql.output_path(0.10, None, nbr_correction="none", block_size=2500.0)
             == ROOT / "data" / "warehouse_rawnbr_block2500.duckdb")
     with pytest.raises(SystemExit):
         run_sql.output_path(0.10, run_sql.WAREHOUSE, block_size=2500.0)

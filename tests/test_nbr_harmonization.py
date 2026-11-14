@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import insert, new_db, run_staging, summer_rows
+from helpers import insert, insert_switches, new_db, run_staging, summer_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -26,6 +26,9 @@ def build(switch_on, calibration=True):
                                 "is_control": False, "severity_class": 3}])
     insert(con, "raw_point_summer", summer_rows("P", [2011, 2012, 2013, 2014],
                                                 changes={2014: {"nbr": None}}))
+    # Since amendment 1 the index-level line is nbr_indexmap, and nbr takes it
+    # only when the switches say so (build 10's setting).
+    insert_switches(con, "indexmap", "stored")
     if calibration:
         insert(con, "raw_nbr_calibration", [{"intercept": 0.02, "slope": 0.9, "last_summer": 2012,
                                              "switch_on": switch_on}])
@@ -72,9 +75,6 @@ def test_load_calibration(tmp_path):
     run_sql.load_nbr_calibration(con, True, path)
     assert con.execute("SELECT intercept, slope, last_summer, switch_on FROM raw_nbr_calibration").fetchall() \
         == [(0.02, 0.9, 2012, True)]
-    # map_groups (run_sql.py --nbr-map-groups, robustness build 7) is NULL by
-    # default: the map applies to every vegetation group.
-    assert con.execute("SELECT map_groups FROM raw_nbr_calibration").fetchall() == [(None,)]
     run_sql.load_nbr_calibration(con, False, path)
     assert con.execute("SELECT switch_on FROM raw_nbr_calibration").fetchall() == [(False,)]
     con.close()
@@ -82,8 +82,8 @@ def test_load_calibration(tmp_path):
 
 def test_output_paths_with_the_switch_off():
     assert run_sql.output_path(0.10, None) == run_sql.WAREHOUSE
-    assert run_sql.output_path(0.10, None, harmonize_nbr=False) == ROOT / "data" / "warehouse_rawnbr.duckdb"
-    assert (run_sql.output_path(0.05, None, harmonize_nbr=False)
+    assert run_sql.output_path(0.10, None, nbr_correction="none") == ROOT / "data" / "warehouse_rawnbr.duckdb"
+    assert (run_sql.output_path(0.05, None, nbr_correction="none")
             == ROOT / "data" / "warehouse_nbr005_rawnbr.duckdb")
     with pytest.raises(SystemExit):
-        run_sql.output_path(0.10, run_sql.WAREHOUSE, harmonize_nbr=False)
+        run_sql.output_path(0.10, run_sql.WAREHOUSE, nbr_correction="none")

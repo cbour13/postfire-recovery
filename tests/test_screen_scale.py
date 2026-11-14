@@ -27,7 +27,7 @@ from pathlib import Path
 
 import pytest
 
-from helpers import insert, new_db, run_staging, summer_rows
+from helpers import insert, insert_switches, new_db, run_staging, summer_rows
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -46,6 +46,8 @@ CASES = {
 
 def build(screen_scale):
     con = new_db()
+    # The fixture's "corrected" NBR is the index-level line (build 10's setting).
+    insert_switches(con, "indexmap", "stored")
     insert(con, "raw_nbr_calibration", [{"intercept": MAP[0], "slope": MAP[1], "last_summer": 2012,
                                          "switch_on": True}])
     for point_id, changes in CASES.items():

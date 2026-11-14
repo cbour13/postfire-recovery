@@ -47,15 +47,31 @@ RAW_SCHEMAS = {
         ("latitude", "DOUBLE"), ("time", "BIGINT"), ("pr", "DOUBLE"),
         ("tmmn", "DOUBLE"), ("tmmx", "DOUBLE"),
     ],
-    # Loaded by run_sql.py from calibration/nbr_l7_to_l8.csv (NBR harmonization,
-    # Nov 10). Left empty here, so staging keeps raw NBR unless a test adds a row.
-    # map_groups: the vegetation groups the map applies to, NULL for all
-    # (run_sql.py --nbr-map-groups, robustness build 7).
+    # Loaded by run_sql.py from calibration/nbr_l7_to_l8.csv (the Nov 10
+    # index-level NBR line, now the nbr_indexmap column). Left empty here, so
+    # nbr_indexmap stays raw unless a test adds a row.
     "raw_nbr_calibration": [
         ("intercept", "DOUBLE"), ("slope", "DOUBLE"), ("last_summer", "BIGINT"),
-        ("switch_on", "BOOLEAN"), ("map_groups", "VARCHAR[]"),
+        ("switch_on", "BOOLEAN"),
+    ],
+    # Plan brief amendment 1 (5.5): which values nbr and ndvi take
+    # (run_sql.py --nbr-correction, --ndvi, --correction-groups) and the
+    # band-level correction's point-summer medians. Left empty here unless a
+    # test adds rows (insert_switches).
+    "raw_correction_switches": [
+        ("nbr_correction", "VARCHAR"), ("ndvi", "VARCHAR"), ("groups", "VARCHAR[]"),
+    ],
+    "raw_point_summer_corrected": [
+        ("point_id", "VARCHAR"), ("summer_year", "BIGINT"), ("nbr_bandmap", "DOUBLE"),
+        ("ndvi_bandmap", "DOUBLE"), ("clear_scenes_corrected", "BIGINT"), ("candidate", "VARCHAR"),
     ],
 }
+
+
+def insert_switches(con, nbr_correction="indexmap", ndvi="stored", groups=None):
+    """The one raw_correction_switches row a fixture build needs."""
+    literal = "NULL::VARCHAR[]" if groups is None else "[" + ", ".join(f"'{g}'" for g in groups) + "]::VARCHAR[]"
+    con.execute(f"INSERT INTO raw_correction_switches VALUES ('{nbr_correction}', '{ndvi}', {literal})")
 
 
 def new_db():

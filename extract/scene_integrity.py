@@ -68,13 +68,17 @@ def rebuild_sql(source, convention):
     nir_adj = f"({c['nir'][0]!r} * nir + {c['nir'][1]!r})"
     spans = " OR ".join(f"(satellite = '{s}' AND summer BETWEEN {lo} AND {hi})" for s, (lo, hi) in STORED.items())
     pick = {"lower": "{x}_lower", "upper": "{x}_upper", "mean": "({x}_lower + {x}_upper) / 2"}[convention]
+    # NBR and the counts use only scenes with non-negative NIR and SWIR2
+    # (scene_export.nbr_valid: Earth Engine's normalizedDifference masked the
+    # others); NDVI uses every clear scene, as the original export did.
     return f"""
         WITH clear AS (
             SELECT point_id, summer, satellite,
                    CASE WHEN satellite IN ('L5', 'L7')
                         THEN ({nir_adj} - {red_adj}) / ({nir_adj} + {red_adj})
                         ELSE (nir - red) / (nir + red) END AS ndvi,
-                   (nir - swir2) / (nir + swir2) AS nbr
+                   (nir - swir2) / (nir + swir2) AS nbr,
+                   (nir >= 0 AND swir2 >= 0) AS nbr_ok
             FROM {source}
             WHERE (qa_pixel & {se.QA_CLEAR_MASK}) = 0
               AND red IS NOT NULL AND nir IS NOT NULL AND swir2 IS NOT NULL
@@ -82,21 +86,23 @@ def rebuild_sql(source, convention):
         ),
         ranked AS (
             SELECT *,
-                   row_number() OVER (PARTITION BY point_id, summer ORDER BY nbr) AS r_nbr,
+                   row_number() OVER (PARTITION BY point_id, summer, nbr_ok ORDER BY nbr) AS r_nbr,
+                   count(*) OVER (PARTITION BY point_id, summer, nbr_ok) AS n_nbr,
                    row_number() OVER (PARTITION BY point_id, summer ORDER BY ndvi) AS r_ndvi,
-                   count(*) OVER (PARTITION BY point_id, summer) AS n
+                   count(*) OVER (PARTITION BY point_id, summer) AS n_ndvi
             FROM clear
         ),
         middles AS (
-            SELECT point_id, summer, max(n) AS clear_scenes,
-                   count(*) FILTER (WHERE satellite = 'L5') AS n_l5,
-                   count(*) FILTER (WHERE satellite = 'L7') AS n_l7,
-                   count(*) FILTER (WHERE satellite = 'L8') AS n_l8,
-                   count(*) FILTER (WHERE satellite = 'L9') AS n_l9,
-                   max(CASE WHEN r_nbr  = (n + 1) // 2 THEN nbr  END) AS nbr_lower,
-                   max(CASE WHEN r_nbr  = n // 2 + 1   THEN nbr  END) AS nbr_upper,
-                   max(CASE WHEN r_ndvi = (n + 1) // 2 THEN ndvi END) AS ndvi_lower,
-                   max(CASE WHEN r_ndvi = n // 2 + 1   THEN ndvi END) AS ndvi_upper
+            SELECT point_id, summer,
+                   count(*) FILTER (WHERE nbr_ok) AS clear_scenes,
+                   count(*) FILTER (WHERE nbr_ok AND satellite = 'L5') AS n_l5,
+                   count(*) FILTER (WHERE nbr_ok AND satellite = 'L7') AS n_l7,
+                   count(*) FILTER (WHERE nbr_ok AND satellite = 'L8') AS n_l8,
+                   count(*) FILTER (WHERE nbr_ok AND satellite = 'L9') AS n_l9,
+                   max(CASE WHEN nbr_ok AND r_nbr = (n_nbr + 1) // 2 THEN nbr END) AS nbr_lower,
+                   max(CASE WHEN nbr_ok AND r_nbr = n_nbr // 2 + 1   THEN nbr END) AS nbr_upper,
+                   max(CASE WHEN r_ndvi = (n_ndvi + 1) // 2 THEN ndvi END) AS ndvi_lower,
+                   max(CASE WHEN r_ndvi = n_ndvi // 2 + 1   THEN ndvi END) AS ndvi_upper
             FROM ranked
             GROUP BY point_id, summer
         )

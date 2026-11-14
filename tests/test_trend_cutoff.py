@@ -65,9 +65,11 @@ def test_cutoff_leaves_the_summer_out(cutoff):
 
 def test_trend_inclusion_passes_the_cutoff_on_the_original_scale():
     con = duckdb.connect()
-    assert im.trend_inclusion(con, "original", 0.03) == ({"nbr": "nbr_raw", "ndvi": "ndvi"},
+    # Inclusion reads the original values: nbr_raw and, since amendment 1 made
+    # ndvi a corrected column, ndvi_stored.
+    assert im.trend_inclusion(con, "original", 0.03) == ({"nbr": "nbr_raw", "ndvi": "ndvi_stored"},
                                                          {"nbr": 0.03, "ndvi": 0.0})
-    assert im.trend_inclusion(con, "original") == ({"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0})
+    assert im.trend_inclusion(con, "original") == ({"nbr": "nbr_raw", "ndvi": "ndvi_stored"}, {"nbr": 0.0, "ndvi": 0.0})
     with pytest.raises(ValueError, match="original scale"):
         im.trend_inclusion(con, "corrected-registered", 0.03)
 
@@ -75,7 +77,7 @@ def test_trend_inclusion_passes_the_cutoff_on_the_original_scale():
 def test_output_paths_for_a_trend_cutoff():
     assert run_sql.output_path(0.10, None, trend_cutoff=0.03) == ROOT / "data" / "warehouse_trend003.duckdb"
     assert run_sql.output_path(0.10, None, trend_cutoff=0.05) == ROOT / "data" / "warehouse_trend005.duckdb"
-    assert not run_sql.main_specification(0.10, True, None, "original", trend_cutoff=0.03)
+    assert not run_sql.main_specification(0.10, "bandmap", "corrected", None, "original", trend_cutoff=0.03)
     with pytest.raises(SystemExit):
         run_sql.output_path(0.10, run_sql.WAREHOUSE, trend_cutoff=0.03)
     with pytest.raises(SystemExit):
