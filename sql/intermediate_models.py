@@ -436,7 +436,10 @@ def fit_control_trends(summers, weights, inclusion=None, cutoff=0.0):
     value (plan brief v13, D8): inclusion maps each index to that column,
     nbr_raw for NBR when the frame has it (the default), else the index
     itself. cutoff: 0, or per index (a dict); a build whose screens are
-    translated to the corrected scale passes the map's intercept for NBR.
+    translated to the corrected scale passes the map's intercept for NBR, and
+    run_sql.py --trend-cutoff raises the NBR cutoff for the robustness builds
+    that leave near-zero control summers out. The dropped table carries the
+    cutoff each count used.
     """
     if inclusion is None:
         inclusion = {"nbr": "nbr_raw" if "nbr_raw" in summers else "nbr", "ndvi": "ndvi"}
@@ -449,7 +452,8 @@ def fit_control_trends(summers, weights, inclusion=None, cutoff=0.0):
         for idx in INDICES:
             positive = fire[inclusion.get(idx, idx)] > cutoffs.get(idx, 0.0)
             dropped.append({"event_id": event_id, "idx": idx, "n_control_summers": len(fire),
-                            "n_dropped_at_or_below_0": int((~positive).sum())})
+                            "n_dropped_at_or_below_0": int((~positive).sum()),
+                            "cutoff": float(cutoffs.get(idx, 0.0))})
             t = control_trend(fire.loc[positive].rename(columns={idx: "value"}))
             trends.append(t.assign(event_id=event_id, idx=idx))
     cols = ["event_id", "idx", "summer_year", "rel_year", "year_effect", "trend",
@@ -600,13 +604,18 @@ def write_tables(con, tables):
         raise
 
 
-def trend_inclusion(con, screen_scale):
+def trend_inclusion(con, screen_scale, trend_cutoff=0.0):
     """Which column and cutoff leave control-summers out of the log trend fit
-    (run_sql.py --screen-scale): the original value at 0 for the main build;
-    the corrected value at 0 (corrected-registered) or at the map's intercept,
-    0 translated to the corrected scale (corrected-translated)."""
+    (run_sql.py --screen-scale): the original value at 0 for the main build,
+    or at trend_cutoff for the robustness builds that leave near-zero control
+    summers out (run_sql.py --trend-cutoff; Christian's Q1 answer of Nov 12:
+    0.03 and 0.05, NBR only); the corrected value at 0 (corrected-registered)
+    or at the map's intercept, 0 translated to the corrected scale
+    (corrected-translated)."""
+    if trend_cutoff and screen_scale != "original":
+        raise ValueError("a trend cutoff is only defined with the screens on the original scale")
     if screen_scale == "original":
-        return {"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0}
+        return {"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": float(trend_cutoff), "ndvi": 0.0}
     if screen_scale == "corrected-registered":
         return {"nbr": "nbr", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0}
     if screen_scale == "corrected-translated":
@@ -617,15 +626,16 @@ def trend_inclusion(con, screen_scale):
     raise ValueError(f"unknown screen scale {screen_scale!r}")
 
 
-def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None, screen_scale="original"):
+def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None, screen_scale="original",
+         trend_cutoff=0.0):
     """block_size: None for the registered correlogram rule; a number of metres
-    fixes it for a robustness build (run_sql.py --block-size). screen_scale:
-    which value and cutoff leave control-summers out of the trend fit
-    (trend_inclusion)."""
+    fixes it for a robustness build (run_sql.py --block-size). screen_scale
+    and trend_cutoff: which value and cutoff leave control-summers out of the
+    trend fit (trend_inclusion)."""
     interim = Path(interim)
     interim.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(warehouse))
-    inclusion, cutoff = trend_inclusion(con, screen_scale)
+    inclusion, cutoff = trend_inclusion(con, screen_scale, trend_cutoff)
     points = load_kept_points(con)
     veg_groups = load_veg_groups(con)
     weights, exact_weights, balance = fit_control_weights(points)
@@ -693,5 +703,6 @@ if __name__ == "__main__":
     parser.add_argument("interim", nargs="?", default=INTERIM)
     parser.add_argument("--block-size", type=float, default=None)
     parser.add_argument("--screen-scale", default="original")
+    parser.add_argument("--trend-cutoff", type=float, default=0.0)
     a = parser.parse_args()
-    main(a.warehouse, a.interim, a.block_size, a.screen_scale)
+    main(a.warehouse, a.interim, a.block_size, a.screen_scale, a.trend_cutoff)

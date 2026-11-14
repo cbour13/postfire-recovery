@@ -11,6 +11,7 @@ CREATE OR REPLACE TABLE stg_point_summer AS
 WITH timing AS (
     SELECT
         point_id,
+        veg_group,
         last_natural_summer,
         CASE WHEN ignition_date > make_date(year(ignition_date), 8, 31)
              THEN year(ignition_date) ELSE year(ignition_date) - 1
@@ -23,6 +24,7 @@ WITH timing AS (
 counted AS (
     SELECT
         s.*,
+        t.veg_group,
         t.last_natural_summer,
         t.year_minus1,
         t.year_1,
@@ -41,8 +43,12 @@ SELECT
     -- and 7) are mapped to Landsat 8 equivalents, intercept + slope x NBR, the
     -- line fitted on this project's Landsat 7 and 8 overlap
     -- (extract/nbr_calibration.py), when run_sql.py's switch is on (the
-    -- default). The raw value stays in nbr_raw. NDVI is never changed here.
+    -- default) and the fire's vegetation group is one the map applies to
+    -- (cal.map_groups; NULL means every group; run_sql.py --nbr-map-groups,
+    -- robustness build 7). The raw value stays in nbr_raw. NDVI is never
+    -- changed here.
     CASE WHEN cal.switch_on AND c.summer_year <= cal.last_summer
+              AND (cal.map_groups IS NULL OR list_contains(cal.map_groups, c.veg_group))
          THEN cal.intercept + cal.slope * c.nbr
          ELSE c.nbr
     END AS nbr,

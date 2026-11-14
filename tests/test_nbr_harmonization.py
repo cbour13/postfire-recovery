@@ -70,7 +70,11 @@ def test_load_calibration(tmp_path):
                     "0.02,0.9,2012,-0.02,0.1,100,2013-2016\n")
     con = new_db()
     run_sql.load_nbr_calibration(con, True, path)
-    assert con.execute("SELECT * FROM raw_nbr_calibration").fetchall() == [(0.02, 0.9, 2012, True)]
+    assert con.execute("SELECT intercept, slope, last_summer, switch_on FROM raw_nbr_calibration").fetchall() \
+        == [(0.02, 0.9, 2012, True)]
+    # map_groups (run_sql.py --nbr-map-groups, robustness build 7) is NULL by
+    # default: the map applies to every vegetation group.
+    assert con.execute("SELECT map_groups FROM raw_nbr_calibration").fetchall() == [(None,)]
     run_sql.load_nbr_calibration(con, False, path)
     assert con.execute("SELECT switch_on FROM raw_nbr_calibration").fetchall() == [(False,)]
     con.close()

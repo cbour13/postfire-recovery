@@ -49,9 +49,11 @@ RAW_SCHEMAS = {
     ],
     # Loaded by run_sql.py from calibration/nbr_l7_to_l8.csv (NBR harmonization,
     # Nov 10). Left empty here, so staging keeps raw NBR unless a test adds a row.
+    # map_groups: the vegetation groups the map applies to, NULL for all
+    # (run_sql.py --nbr-map-groups, robustness build 7).
     "raw_nbr_calibration": [
         ("intercept", "DOUBLE"), ("slope", "DOUBLE"), ("last_summer", "BIGINT"),
-        ("switch_on", "BOOLEAN"),
+        ("switch_on", "BOOLEAN"), ("map_groups", "VARCHAR[]"),
     ],
 }
 

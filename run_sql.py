@@ -60,8 +60,21 @@ registered cutoffs on the corrected nbr (robustness build 2) and
 corrected-translated moves the cutoffs to the corrected scale, c becomes
 intercept + slope x c (build 1); both go to data/warehouse[...]_screens-*.duckdb.
 
+Map by vegetation group (robustness build 7, Christian, Nov 12): --nbr-map-groups
+forest applies the NBR map only to fires whose veg_group is listed (the fire's
+label in stg_fires; APPLE is shrubland) and leaves the others on raw NBR, with
+the main build's sample rules. raw_nbr_calibration.map_groups carries the list
+(NULL: every group). Such a build goes to data/warehouse[...]_mapforest.duckdb.
+
+Trend-fit cutoff (Christian's Q1 answer, Nov 12): --trend-cutoff X leaves
+control summers with raw NBR at or below X out of the log trend fit instead of
+at or below 0 (NBR only; the screens and NDVI are unchanged). Builds at 0.03
+and 0.05 go to data/warehouse[...]_trend003.duckdb and _trend005.duckdb; only
+defined with the screens on the original scale.
+
 Usage: .venv/bin/python run_sql.py [--nbr-screen X] [--raw-nbr] [--block-size M]
-                                   [--screen-scale S] [--out PATH]
+                                   [--screen-scale S] [--nbr-map-groups G ...]
+                                   [--trend-cutoff X] [--out PATH]
 """
 import os
 import shutil
@@ -92,6 +105,7 @@ SCREEN_RULE = "pre.mean6_nbr  < 0.10"             # the one place the low_nbr cu
 NONPOSITIVE_RULE = "pre.min_baseline_nbr  <= 0"   # the one place the nonpositive cutoff appears
 INCLUSION_READS = ("min(nbr_raw)", "avg(nbr_raw)")   # the screens' two reads of the original value
 SCREEN_SCALES = ("original", "corrected-registered", "corrected-translated")
+VEG_GROUPS = ("forest", "shrubland")   # stg_fires.veg_group values; the --nbr-map-groups choices
 ARCHIVE_KEPT_CSV = ROOT / "data" / "interim" / "archive_kept_points.csv"   # point_id, keep (Nov 8 build)
 
 # The raw tables extract/load_raw.py loaded on Day 2, copied unchanged.
@@ -173,16 +187,33 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
     return text
 
 
-def main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale):
+def main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale, map_groups=None,
+                       trend_cutoff=0.0):
     return (nbr_screen == DEFAULT_NBR_SCREEN and harmonize_nbr and block_size is None
-            and screen_scale == "original")
+            and screen_scale == "original" and map_groups is None and not trend_cutoff)
 
 
-def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None, screen_scale="original"):
+def map_groups_sql(map_groups):
+    """The SQL literal for raw_nbr_calibration.map_groups: NULL for every
+    group, else the list of vegetation groups the map applies to."""
+    if map_groups is None:
+        return "NULL::VARCHAR[]"
+    bad = [g for g in map_groups if g not in VEG_GROUPS]
+    if bad:
+        raise SystemExit(f"--nbr-map-groups must be among {VEG_GROUPS}, not {bad}")
+    return "[" + ", ".join(f"'{g}'" for g in map_groups) + "]::VARCHAR[]"
+
+
+def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None, screen_scale="original",
+                map_groups=None, trend_cutoff=0.0):
     """Where the build goes: the main warehouse only for the main specification
-    (default cutoff, NBR harmonization on, block size from the rule, screens on
-    the original scale) without --out; anything else never replaces it."""
-    default = main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale)
+    (default cutoff, NBR harmonization on for every group, block size from the
+    rule, screens on the original scale, trend cutoff 0) without --out;
+    anything else never replaces it."""
+    if trend_cutoff and screen_scale != "original":
+        raise SystemExit("--trend-cutoff is only defined with the screens on the original scale")
+    default = main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale, map_groups,
+                                 trend_cutoff)
     if out is None:
         if default:
             return WAREHOUSE
@@ -193,13 +224,18 @@ def output_path(nbr_screen, out, harmonize_nbr=True, block_size=None, screen_sca
             name += "_rawnbr"
         if screen_scale != "original":
             name += "_screens-" + screen_scale.removeprefix("corrected-")
+        if map_groups is not None:
+            name += "_map" + "".join(map_groups)
+        if trend_cutoff:
+            name += f"_trend{round(trend_cutoff * 100):03d}"
         if block_size is not None:
             name += f"_block{round(block_size)}"
         return ROOT / "data" / f"{name}.duckdb"
     out = Path(out).resolve()
     if out == WAREHOUSE and not default:
-        raise SystemExit("a build with a non-default NBR screen, raw NBR, a corrected screen scale "
-                         "or a fixed block size can't replace the main warehouse")
+        raise SystemExit("a build with a non-default NBR screen, raw NBR, a corrected screen scale, "
+                         "a group-restricted map, a trend cutoff or a fixed block size can't replace "
+                         "the main warehouse")
     return out
 
 
@@ -221,7 +257,7 @@ def kept_sample_mismatches(con, archive_csv=ARCHIVE_KEPT_CSV):
     """).df()
 
 
-def start_build(build=BUILD, interim_build=INTERIM_BUILD, harmonize_nbr=True):
+def start_build(build=BUILD, interim_build=INTERIM_BUILD, harmonize_nbr=True, map_groups=None):
     """A fresh build file holding the raw tables; returns a connection to it."""
     if not WAREHOUSE.exists():
         raise SystemExit(f"{WAREHOUSE.relative_to(ROOT)} not found: run extract/load_raw.py "
@@ -236,7 +272,7 @@ def start_build(build=BUILD, interim_build=INTERIM_BUILD, harmonize_nbr=True):
         con.execute(f"CREATE TABLE {table} AS SELECT * FROM current.{table}")
     con.execute("DETACH current")
     load_raw_ownership(con)
-    load_nbr_calibration(con, harmonize_nbr)
+    load_nbr_calibration(con, harmonize_nbr, map_groups=map_groups)
     for table in DAY2_RAW_TABLES + ["raw_point_ownership", "raw_nbr_calibration"]:
         rows = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
         print(f"{table:<24} {rows:>10,} rows")
@@ -253,13 +289,15 @@ def load_raw_ownership(con):
     """)
 
 
-def load_nbr_calibration(con, harmonize_nbr, path=NBR_CALIBRATION_CSV):
+def load_nbr_calibration(con, harmonize_nbr, path=NBR_CALIBRATION_CSV, map_groups=None):
     """Load the NBR map (intercept, slope, last_summer) as raw_nbr_calibration,
-    with switch_on saying whether stg_point_summer applies it."""
+    with switch_on saying whether stg_point_summer applies it and map_groups
+    the vegetation groups it applies to (NULL: every group)."""
     con.execute(f"""
         CREATE OR REPLACE TABLE raw_nbr_calibration AS
         SELECT CAST(intercept AS DOUBLE) AS intercept, CAST(slope AS DOUBLE) AS slope,
-               CAST(last_summer AS BIGINT) AS last_summer, {bool(harmonize_nbr)} AS switch_on
+               CAST(last_summer AS BIGINT) AS last_summer, {bool(harmonize_nbr)} AS switch_on,
+               {map_groups_sql(map_groups)} AS map_groups
         FROM read_csv_auto('{path}', header = true)
     """)
 
@@ -304,11 +342,14 @@ def run_tests(con):
 
 
 def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN,
-          harmonize_nbr=True, block_size=None, screen_scale="original"):
+          harmonize_nbr=True, block_size=None, screen_scale="original", map_groups=None,
+          trend_cutoff=0.0):
     """Steps 0 to 5, all in build_file; raises SystemExit on any failure.
     block_size: None for the registered rule, or a fixed number of metres.
-    screen_scale: which value the NBR inclusion screens read (staging_sql)."""
-    con = start_build(build_file, interim_build, harmonize_nbr)
+    screen_scale: which value the NBR inclusion screens read (staging_sql).
+    map_groups: the vegetation groups the NBR map applies to (None: all).
+    trend_cutoff: raw NBR at or below which control summers leave the trend fit."""
+    con = start_build(build_file, interim_build, harmonize_nbr, map_groups)
     run_sql_files(con, STAGING_DIR, STAGING_FILES,
                   lambda name: staging_sql(name, nbr_screen, screen_scale))
     con.close()
@@ -316,7 +357,8 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
     # Intermediate models are Python (weights, regressions, bootstrap), so they
     # run as their own scripts once the staging tables are committed.
     run_script(PART_B_SCRIPT, build_file, interim_build, "--screen-scale", screen_scale,
-               *([] if block_size is None else ["--block-size", block_size]))
+               *([] if block_size is None else ["--block-size", block_size]),
+               *([] if not trend_cutoff else ["--trend-cutoff", trend_cutoff]))
     run_script(PART_C_SCRIPT, build_file)
 
     con = duckdb.connect(str(build_file))
@@ -326,10 +368,11 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
         con.close()
         raise SystemExit(f"{len(failed)} SQL test(s) failed: {', '.join(failed)}")
     # The main specification must keep the archived sample, point for point
-    # (plan brief v13, 5.4); the robustness builds differ by design.
-    if main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale):
-        bad = kept_sample_mismatches(con)
-        con.close()
+    # (plan brief v13, 5.4). Robustness builds that change a screen differ by
+    # design; the others should not, so every build reports the count.
+    bad = kept_sample_mismatches(con)
+    con.close()
+    if main_specification(nbr_screen, harmonize_nbr, block_size, screen_scale, map_groups, trend_cutoff):
         if len(bad):
             print(bad.head(FAILED_ROWS_SHOWN).to_string(index=False))
             raise SystemExit(f"STOP: the kept sample differs from the archive's at {len(bad):,} "
@@ -337,17 +380,21 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
                              "there); see plan brief v13, 5.4")
         print(f"pass kept sample equals the archive's ({ARCHIVE_KEPT_CSV.name})")
     else:
-        con.close()
+        print(f"kept sample differs from the archive's at {len(bad):,} point(s) "
+              f"({int(bad['keep'].fillna(False).sum()):,} kept here but not there)")
 
 
-def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None, screen_scale="original"):
+def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None, screen_scale="original",
+                    map_groups=None, trend_cutoff=0.0):
     """Steps 0 to 5 into out (another cutoff, raw NBR, a corrected screen
-    scale, a fixed block size, or --out); the main warehouse, its report files
-    and docs/data_quality.md are not touched."""
+    scale, a group-restricted map, a trend cutoff, a fixed block size, or
+    --out); the main warehouse, its report files and docs/data_quality.md are
+    not touched."""
     build_file = out.with_name(out.stem + ".tmp.duckdb")
     interim_build = INTERIM / f"{out.stem}_reports.tmp"
     try:
-        build(build_file, interim_build, nbr_screen, harmonize_nbr, block_size, screen_scale)
+        build(build_file, interim_build, nbr_screen, harmonize_nbr, block_size, screen_scale,
+              map_groups, trend_cutoff)
     except BaseException:
         print(f"Build failed: {out} was not changed; the failed build is in {build_file}.")
         raise
@@ -358,7 +405,9 @@ def build_elsewhere(out, nbr_screen, harmonize_nbr=True, block_size=None, screen
     shutil.rmtree(reports, ignore_errors=True)
     os.replace(interim_build, reports)
     print(f"wrote {out} (NBR screen {nbr_screen:.2f} on the {screen_scale} scale, NBR harmonization "
-          f"{'on' if harmonize_nbr else 'off'}, block size "
+          f"{'on' if harmonize_nbr else 'off'}"
+          f"{'' if map_groups is None else ' for ' + ', '.join(map_groups) + ' fires only'}, "
+          f"trend cutoff {trend_cutoff:.2f}, block size "
           f"{'from the rule' if block_size is None else f'fixed at {block_size:,.0f} m'}) "
           f"and its report files in {reports}")
 
@@ -373,10 +422,16 @@ def main(argv=None):
                         help="fix the bootstrap block size in metres instead of the correlogram rule")
     parser.add_argument("--screen-scale", choices=SCREEN_SCALES, default="original",
                         help="which NBR value the inclusion screens read (plan brief v13, 5.4)")
+    parser.add_argument("--nbr-map-groups", nargs="+", choices=VEG_GROUPS, default=None,
+                        help="apply the NBR map only to fires in these vegetation groups (build 7)")
+    parser.add_argument("--trend-cutoff", type=float, default=0.0,
+                        help="leave control summers with raw NBR at or below this out of the trend fit")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
     harmonize_nbr = not args.raw_nbr
-    out = output_path(args.nbr_screen, args.out, harmonize_nbr, args.block_size, args.screen_scale)
+    map_groups = None if args.nbr_map_groups is None else tuple(args.nbr_map_groups)
+    out = output_path(args.nbr_screen, args.out, harmonize_nbr, args.block_size, args.screen_scale,
+                      map_groups, args.trend_cutoff)
     start = time.perf_counter()
     # Print each line as it comes, so this script's output stays in order with
     # the scripts it runs.
@@ -386,7 +441,8 @@ def main(argv=None):
     check_file_list(STAGING_DIR, STAGING_FILES)
     check_file_list(MARTS_DIR, MART_FILES)
     if out != WAREHOUSE:
-        build_elsewhere(out, args.nbr_screen, harmonize_nbr, args.block_size, args.screen_scale)
+        build_elsewhere(out, args.nbr_screen, harmonize_nbr, args.block_size, args.screen_scale,
+                        map_groups, args.trend_cutoff)
         print(f"built and tested in {time.perf_counter() - start:.1f} s")
         return
 
