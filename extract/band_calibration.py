@@ -94,10 +94,11 @@ class Line:
         return self.c + self.d * np.asarray(x, dtype=float)
 
 
-def fit_lines(pairs, by_group, cluster_col="cluster_id"):
+def fit_lines(pairs, by_group, cluster_col="cluster_id", intervals=True):
     """Per band (and per vegetation group when asked): the line D = a + b M by
     least squares with CR2 intervals by inference cluster, and its map.
-    Returns ({group: {band: Line}}, coefficient table)."""
+    Returns ({group: {band: Line}}, coefficient table). intervals=False skips
+    the CR2 intervals (the held-out refits need only the lines)."""
     groups = {g: pairs[pairs["veg_group"] == g] for g in sorted(pairs["veg_group"].unique())} if by_group \
         else {"pooled": pairs}
     lines, rows = {}, []
@@ -110,7 +111,7 @@ def fit_lines(pairs, by_group, cluster_col="cluster_id"):
             line = Line(c=fitted.c, d=fitted.d, a=fitted.a, b=fitted.b)
             lines[g][band] = line
             interval = nc.cr2_ols(d, np.column_stack([np.ones(len(m)), m]), p[cluster_col].to_numpy()) \
-                if p[cluster_col].nunique() > 1 else None
+                if intervals and p[cluster_col].nunique() > 1 else None
             rows.append({"group": g, "band": band, "n_pairs": len(p), "clusters": int(p[cluster_col].nunique()),
                          "a": line.a, "b": line.b, "c": line.c, "d": line.d,
                          "a_low": interval["low"][0] if interval else np.nan, "a_high": interval["high"][0] if interval else np.nan,
@@ -222,13 +223,15 @@ def mapped_index_medians(scenes, maps):
     return out.join(mapped.groupby(keys, sort=False)["ndvi"].median(), how="left")
 
 
-def held_out_gaps(pairs, older_scenes, reference, candidate_by_group, by, chain_from=None):
+def held_out_gaps(pairs, older_scenes, reference, candidate_by_group, by, chain_from=None, fit_pairs=None):
     """For each held-out value of `by` (cluster_id or summer): lines fitted on
     the other pairs, the held-out pairs' older scenes mapped band by band,
     indices per scene, summer medians, minus the reference medians. For the
     Landsat 5 link, chain_from gives the (fixed) Landsat 7 to 8 lines the
-    Landsat 5 scenes are chained through. Returns one row per pair with
-    gap_nbr, gap_ndvi and the band gaps."""
+    Landsat 5 scenes are chained through. fit_pairs: another set of pairs to
+    fit the lines on (the day-apart check), still leaving out the held-out
+    value of `by`. Returns one row per pair with gap_nbr, gap_ndvi and the
+    band gaps."""
     keys = pairs[by].to_numpy()
     scene_keys = older_scenes[by].to_numpy()
     older = older_scenes["satellite"].iloc[0]
@@ -239,7 +242,8 @@ def held_out_gaps(pairs, older_scenes, reference, candidate_by_group, by, chain_
     ref = reference.set_index(["point_id", "summer"])
     for k in np.unique(keys):
         held = keys == k
-        lines, _ = fit_lines(pairs[~held], candidate_by_group)
+        training = pairs[~held] if fit_pairs is None else fit_pairs[fit_pairs[by].to_numpy() != k]
+        lines, _ = fit_lines(training, candidate_by_group, intervals=False)
         if chain_from is None:                      # the link's own map: older -> reference
             maps = {g: {older: lines[g]} for g in lines}
         else:                                       # Landsat 5: chained through the fixed 7 to 8 lines
@@ -425,12 +429,13 @@ def normalize_rows(frame, target_sun):
 
 def normalize_scenes(info):
     """Write data/interim/scenes_normalized/<event_id>/<part>.parquet for every
-    exported part, dropping rows without angles (counted)."""
+    part of every fully exported fire (one with a manifest), dropping rows
+    without angles (counted)."""
     NORMALIZED_DIR.mkdir(parents=True, exist_ok=True)
     lat = info.set_index("point_id")["latitude"]
     dropped, rows = 0, 0
     for folder in sorted(SCENES_DIR.iterdir()):
-        if not folder.is_dir():
+        if not folder.is_dir() or not (folder / "manifest.json").exists():
             continue
         out_folder = NORMALIZED_DIR / folder.name
         out_folder.mkdir(exist_ok=True)

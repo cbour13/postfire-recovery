@@ -58,6 +58,18 @@ def test_angle_check_against_scene_centre():
     assert diff == pytest.approx(2.5) and ok is False
 
 
+def test_which_failures_are_retried():
+    # A timeout or dropped connection is retried (the Nov 14 run hung on a
+    # request with no deadline); so are Earth Engine's temporary errors by
+    # their wording; a real error is not.
+    assert se.is_temporary(TimeoutError("read timed out")) is True
+    assert se.is_temporary(ConnectionError("reset by peer")) is True
+    assert se.is_temporary(Exception("Exceeded Earth Engine concurrency limit")) is True
+    assert se.is_temporary(Exception("Computation timed out.")) is True
+    assert se.is_temporary(Exception("Image.select: Band pattern 'SZA' did not match any bands")) is False
+    assert se.REQUEST_DEADLINE_S == 600
+
+
 def test_resume_skips_saved_parts(tmp_path):
     tasks = [("L5", 1995), ("L7", 1999), ("L8", 2013)]
     (tmp_path / se.part_name("L7", 1999)).write_bytes(b"")

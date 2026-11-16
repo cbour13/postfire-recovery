@@ -64,6 +64,10 @@ QA_CLEAR_MASK = 0b11110       # dilated cloud, cirrus, cloud, cloud shadow
 SCALE, OFFSET = 0.0000275, -0.2
 PARALLEL_REQUESTS = 4
 RETRIES = 4
+# A request that has not answered in 10 minutes is abandoned and retried (a
+# normal one takes seconds). Without a deadline a connection that dies while
+# the machine sleeps never returns: the Nov 14 run hung that way for two days.
+REQUEST_DEADLINE_S = 600
 COLUMNS = ["point_id", "event_id", "satellite", "summer", "scene", "index", "date", "time_ms",
            "red", "nir", "swir2", "qa_pixel", "sza", "saa", "vza", "vaa",
            "sun_elevation", "sun_azimuth", "l1_joined"]
@@ -107,6 +111,14 @@ def angle_check(sza_mean_raw, sun_elevation, limit=ANGLE_LIMIT_DEG):
     sun elevation, and whether it is within the limit."""
     diff = float(abs(angle_degrees(sza_mean_raw) - (90.0 - sun_elevation)))
     return diff, diff <= limit
+
+
+def is_temporary(error):
+    """Whether a failed request is worth retrying: a timeout or dropped
+    connection, or one of Earth Engine's temporary errors by its wording."""
+    if isinstance(error, (TimeoutError, ConnectionError)):
+        return True
+    return any(w in str(error).lower() for w in hc.TEMPORARY_ERRORS)
 
 
 def part_name(satellite, summer):
@@ -235,11 +247,10 @@ def sample(task):
         try:
             result = features_from_columns(columns.getInfo()["list"])
             return rows_from_features(result, satellite, summer, event_id)
-        except ee.EEException as error:
-            temporary = any(w in str(error).lower() for w in hc.TEMPORARY_ERRORS)
-            if not temporary or attempt == RETRIES - 1:
+        except (ee.EEException, TimeoutError, ConnectionError) as error:
+            if not is_temporary(error) or attempt == RETRIES - 1:
                 raise
-            retries.append(f"{event_id} {satellite} {summer}: {str(error)[:60]}")
+            retries.append(f"{event_id} {satellite} {summer}: {type(error).__name__} {str(error)[:60]}")
             time.sleep(10 * (attempt + 1))
 
 
@@ -291,6 +302,7 @@ def main(argv=None):
         raise SystemExit("say --fire NAME or --all")
     import ee
     ee.Initialize(project=hz.EE_PROJECT)
+    ee.data.setDeadline(REQUEST_DEADLINE_S * 1000)
     points = pd.read_csv(POINTS_CSV)
     fires = points.drop_duplicates("event_id")[["event_id", "fire_name", "fire_group", "ignition_date"]]
     if args.fire:

@@ -218,9 +218,13 @@ def run_all(candidate, medians, result, con, info, rel, out_folder):
     duck.close()
 
     # MODIS tests and diagnostics for NBR and NDVI, both control sets.
+    # Stored values straight from raw_point_summer, so the result does not
+    # depend on which correction the warehouse's nbr and ndvi columns carry.
     summers = con.execute(f"""
-        SELECT point_id, summer_year AS summer, valid, is_natural, nbr_raw, ndvi AS ndvi_stored, n_l5, clear_scenes
-        FROM stg_point_summer WHERE summer_year BETWEEN {MODIS_SUMMERS.start} AND {MODIS_SUMMERS.stop - 1}
+        SELECT s.point_id, s.summer_year AS summer, s.valid, s.is_natural,
+               r.nbr AS nbr_raw, r.ndvi AS ndvi_stored, r.n_l5, r.clear_scenes
+        FROM stg_point_summer AS s JOIN raw_point_summer AS r USING (point_id, summer_year)
+        WHERE s.summer_year BETWEEN {MODIS_SUMMERS.start} AND {MODIS_SUMMERS.stop - 1}
     """).df()
     fires = con.execute("SELECT event_id, fire_name, fire_group, veg_group, cluster_id FROM stg_fires ORDER BY event_id").df()
     rain = con.execute("SELECT event_id, water_year, rain_pct_normal FROM stg_weather_water_year").df()
