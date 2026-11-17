@@ -48,6 +48,7 @@ H3's registered test is stage 2 (`analysis/stage2.py`): fire effects on rain in 
 2. **Rain counted from the ignition date** **(reading)**. Centre cell, as registered. Total precipitation from the ignition date through September 30 of summer 2's year, as a percent of normal for that same window: the mean of the totals over the same window shifted back by whole years, for every shift whose end date falls on September 30 of 1991 to 2020 (February 29 moves to February 28).
    - A second reading is reported beside it, labelled as such: the 24 months starting on the ignition date, normalized the same way with end dates in 1991 to 2020.
    - Added on Nov 16 before any result, when writing the tests: the weather record starts on 1990-10-01, so a shifted window that would start before that date cannot be computed and is left out of the normal (for a window of a little over two years, the shifts ending in 1991 and 1992).
+   - Clarified on Nov 17 before any result: the window is shifted by whole years in either direction, so the normal is the mean over every window that ends in 1991 to 2020 and lies inside the record, the fire's own window included when it ends in those years. This matches the registered water-year normal, which also includes the fire's own years. The 24-month reading follows the same rule, by the year in which its window ends.
 
 ## 6. Outputs
 
