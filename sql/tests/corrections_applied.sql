@@ -1,8 +1,10 @@
 -- The corrected columns of stg_point_summer (plan brief amendment 1, 5.5).
 -- raw_nbr_calibration and raw_correction_switches hold one row each; nbr_raw
 -- and ndvi_stored are raw_point_summer's values; nbr_indexmap is the Nov 10
--- line on nbr_raw through last_summer; when the band correction is in use its
--- values are present exactly where the stored ones are; and nbr and ndvi are
+-- line on nbr_raw through last_summer; nbr_bandmap is the band correction's
+-- value and ndvi_bandmap that value clipped to -1 to 1 (Christian's Q13 rule,
+-- Nov 16); when the band correction is in use its values are present exactly
+-- where the stored ones are; and nbr and ndvi are
 -- what the switches say, for the fires in groups (NULL: every fire), the
 -- stored values otherwise. Returns the rows that break any of this.
 WITH cal AS (SELECT * FROM raw_nbr_calibration),
@@ -24,6 +26,18 @@ WHERE (s.nbr_indexmap IS NULL) <> (s.nbr_raw IS NULL)
    OR abs(s.nbr_indexmap - CASE WHEN cal.switch_on AND s.summer_year <= cal.last_summer
                                 THEN cal.intercept + cal.slope * s.nbr_raw
                                 ELSE s.nbr_raw END) > 1e-12
+UNION ALL
+SELECT 'nbr_bandmap is not the corrected value', s.point_id, s.summer_year
+FROM stg_point_summer AS s
+LEFT JOIN raw_point_summer_corrected AS c ON c.point_id = s.point_id AND c.summer_year = s.summer_year
+WHERE s.nbr_bandmap IS DISTINCT FROM c.nbr_bandmap
+UNION ALL
+SELECT 'ndvi_bandmap is not the corrected value clipped to -1 to 1', s.point_id, s.summer_year
+FROM stg_point_summer AS s
+LEFT JOIN raw_point_summer_corrected AS c ON c.point_id = s.point_id AND c.summer_year = s.summer_year
+WHERE s.ndvi_bandmap IS DISTINCT FROM CASE WHEN c.ndvi_bandmap >  1 THEN  1.0
+                                           WHEN c.ndvi_bandmap < -1 THEN -1.0
+                                           ELSE c.ndvi_bandmap END
 UNION ALL
 SELECT 'band-corrected value missing where the stored one is present', s.point_id, s.summer_year
 FROM stg_point_summer AS s

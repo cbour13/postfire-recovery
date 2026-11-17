@@ -1,45 +1,47 @@
 # Data quality report
 
-Written by `sql/build_data_quality.py` from `data/warehouse.duckdb` on Nov 13, 2026; `run_sql.py` rebuilds it after every SQL test passes. Do not edit by hand. The last summer in the data is 2026. Shares of points are plain counts, not area-weighted.
+Written by `sql/build_data_quality.py` from `data/warehouse.duckdb` on Nov 16, 2026; `run_sql.py` rebuilds it after every SQL test passes. Do not edit by hand. The last summer in the data is 2026. Shares of points are plain counts, not area-weighted.
 
 ## Rows at each layer
 
 Every table in the warehouse.
 
-| layer        | table                     | rows      |
-|:-------------|:--------------------------|:----------|
-| Raw          | raw_class_areas           | 144       |
-| Raw          | raw_facts_codes           | 106       |
-| Raw          | raw_fires_list            | 36        |
-| Raw          | raw_fires_table           | 36        |
-| Raw          | raw_nbr_calibration       | 1         |
-| Raw          | raw_point_ownership       | 72,000    |
-| Raw          | raw_point_summer          | 1,528,000 |
-| Raw          | raw_points                | 72,000    |
-| Raw          | raw_sampling_area_summary | 36        |
-| Raw          | raw_weather               | 473,364   |
-| Staging      | stg_fires                 | 36        |
-| Staging      | stg_point_screen          | 72,000    |
-| Staging      | stg_point_summer          | 1,528,000 |
-| Staging      | stg_points                | 72,000    |
-| Staging      | stg_weather_daily         | 473,364   |
-| Staging      | stg_weather_water_year    | 1,296     |
-| Intermediate | int_balance               | 180       |
-| Intermediate | int_block_size            | 20        |
-| Intermediate | int_control_trend         | 1,384     |
-| Intermediate | int_control_weights       | 24,431    |
-| Intermediate | int_disturbance_flags     | 54,078    |
-| Intermediate | int_point_year_judged     | 1,404,088 |
-| Intermediate | int_point_year_ri         | 940,166   |
-| Intermediate | int_recovery              | 59,294    |
-| Intermediate | int_recovery_single       | 59,294    |
-| Intermediate | int_ri_nbr_change         | 940,166   |
-| Intermediate | int_thresholds            | 72        |
-| Intermediate | int_thresholds_binned     | 216       |
-| Intermediate | int_year_bins             | 4         |
-| Marts        | mart_fire_summary         | 36        |
-| Marts        | mart_point_recovery       | 29,647    |
-| Marts        | mart_point_year           | 1,026,512 |
+| layer        | table                      | rows      |
+|:-------------|:---------------------------|:----------|
+| Raw          | raw_class_areas            | 144       |
+| Raw          | raw_correction_switches    | 1         |
+| Raw          | raw_facts_codes            | 106       |
+| Raw          | raw_fires_list             | 36        |
+| Raw          | raw_fires_table            | 36        |
+| Raw          | raw_nbr_calibration        | 1         |
+| Raw          | raw_point_ownership        | 72,000    |
+| Raw          | raw_point_summer           | 1,528,000 |
+| Raw          | raw_point_summer_corrected | 2,303,320 |
+| Raw          | raw_points                 | 72,000    |
+| Raw          | raw_sampling_area_summary  | 36        |
+| Raw          | raw_weather                | 473,364   |
+| Staging      | stg_fires                  | 36        |
+| Staging      | stg_point_screen           | 72,000    |
+| Staging      | stg_point_summer           | 1,528,000 |
+| Staging      | stg_points                 | 72,000    |
+| Staging      | stg_weather_daily          | 473,364   |
+| Staging      | stg_weather_water_year     | 1,296     |
+| Intermediate | int_balance                | 180       |
+| Intermediate | int_block_size             | 20        |
+| Intermediate | int_control_trend          | 1,384     |
+| Intermediate | int_control_weights        | 24,431    |
+| Intermediate | int_disturbance_flags      | 54,078    |
+| Intermediate | int_point_year_judged      | 1,404,088 |
+| Intermediate | int_point_year_ri          | 940,166   |
+| Intermediate | int_recovery               | 59,294    |
+| Intermediate | int_recovery_single        | 59,294    |
+| Intermediate | int_ri_nbr_change          | 940,166   |
+| Intermediate | int_thresholds             | 72        |
+| Intermediate | int_thresholds_binned      | 216       |
+| Intermediate | int_year_bins              | 4         |
+| Marts        | mart_fire_summary          | 36        |
+| Marts        | mart_point_recovery        | 29,647    |
+| Marts        | mart_point_year            | 1,026,512 |
 
 ## Points dropped, and why
 
@@ -440,14 +442,14 @@ Per bin: each fire's weighted 10th percentile of control RI (tau_f), partially p
 | nbr   | 11-15 | shrubland   | 9       | 0.659          | 0.654               | 0.649      | 0.00358          | 0.200     | 0.854     | 172            | 0.709           |
 | nbr   | 16+   | forest      | 9       | 0.864          | 0.865               | 0.892      | 0.00645          | 0.309     | 0.997     | 226            | 0.901           |
 | nbr   | 16+   | shrubland   | 9       | 0.673          | 0.674               | 0.677      | 0.00645          | 0.349     | 0.945     | 105            | 0.709           |
-| ndvi  | 1-5   | forest      | 19      | 0.958          | 0.958               | 0.959      | 0.00016          | 0.316     | 0.982     | 248            | 0.954           |
-| ndvi  | 1-5   | shrubland   | 17      | 0.930          | 0.930               | 0.930      | 0.00016          | 0.591     | 0.960     | 242            | 0.916           |
-| ndvi  | 6-10  | forest      | 19      | 0.948          | 0.948               | 0.951      | 0.00023          | 0.600     | 0.996     | 245            | 0.954           |
-| ndvi  | 6-10  | shrubland   | 17      | 0.910          | 0.911               | 0.913      | 0.00023          | 0.445     | 0.967     | 242            | 0.916           |
-| ndvi  | 11-15 | forest      | 9       | 0.943          | 0.943               | 0.945      | 0.00012          | 0.045     | 0.952     | 245            | 0.954           |
-| ndvi  | 11-15 | shrubland   | 9       | 0.903          | 0.902               | 0.901      | 0.00012          | 0.163     | 0.789     | 172            | 0.916           |
-| ndvi  | 16+   | forest      | 9       | 0.940          | 0.941               | 0.944      | 0.00018          | 0.133     | 0.967     | 226            | 0.954           |
-| ndvi  | 16+   | shrubland   | 9       | 0.900          | 0.900               | 0.901      | 0.00018          | 0.117     | 0.862     | 105            | 0.916           |
+| ndvi  | 1-5   | forest      | 19      | 0.958          | 0.958               | 0.959      | 0.00015          | 0.304     | 0.976     | 248            | 0.954           |
+| ndvi  | 1-5   | shrubland   | 17      | 0.924          | 0.925               | 0.927      | 0.00015          | 0.549     | 0.962     | 242            | 0.914           |
+| ndvi  | 6-10  | forest      | 19      | 0.950          | 0.950               | 0.952      | 0.00020          | 0.576     | 0.988     | 245            | 0.954           |
+| ndvi  | 6-10  | shrubland   | 17      | 0.907          | 0.910               | 0.913      | 0.00020          | 0.523     | 0.964     | 242            | 0.914           |
+| ndvi  | 11-15 | forest      | 9       | 0.947          | 0.947               | 0.947      | 0.00000          | 0.000     | 0.000     | 245            | 0.954           |
+| ndvi  | 11-15 | shrubland   | 9       | 0.900          | 0.905               | 0.905      | 0.00000          | 0.000     | 0.000     | 172            | 0.914           |
+| ndvi  | 16+   | forest      | 9       | 0.934          | 0.939               | 0.945      | 0.00014          | 0.082     | 0.868     | 226            | 0.954           |
+| ndvi  | 16+   | shrubland   | 9       | 0.907          | 0.905               | 0.903      | 0.00014          | 0.096     | 0.852     | 105            | 0.914           |
 
 **Fire-bins with fewer than 30 controls**
 
@@ -465,10 +467,10 @@ Kept burned points. Recovery is ruled out in an observed summer below its thresh
 | nbr   | 2                | low              | 6,887    | 50.0%   | 0.1%       | 43.0%               | 4.5%           | 2.4%               | 0.0%        |
 | nbr   | 3                | moderate         | 8,021    | 42.7%   | 0.2%       | 49.5%               | 3.8%           | 3.7%               | 0.0%        |
 | nbr   | 4                | high             | 8,712    | 39.7%   | 0.4%       | 51.6%               | 2.8%           | 5.5%               | 0.0%        |
-| ndvi  | 1                | unburned to low  | 6,027    | 71.2%   | 0.2%       | 23.1%               | 4.1%           | 1.4%               | 0.0%        |
-| ndvi  | 2                | low              | 6,887    | 43.0%   | 0.1%       | 49.3%               | 5.1%           | 2.4%               | 0.0%        |
-| ndvi  | 3                | moderate         | 8,021    | 34.6%   | 0.2%       | 57.2%               | 4.1%           | 3.7%               | 0.1%        |
-| ndvi  | 4                | high             | 8,712    | 34.7%   | 0.3%       | 56.5%               | 3.0%           | 5.5%               | 0.0%        |
+| ndvi  | 1                | unburned to low  | 6,027    | 70.8%   | 0.2%       | 23.3%               | 4.2%           | 1.4%               | 0.0%        |
+| ndvi  | 2                | low              | 6,887    | 42.5%   | 0.2%       | 49.7%               | 5.2%           | 2.4%               | 0.0%        |
+| ndvi  | 3                | moderate         | 8,021    | 33.6%   | 0.3%       | 58.1%               | 4.1%           | 3.7%               | 0.1%        |
+| ndvi  | 4                | high             | 8,712    | 32.4%   | 0.4%       | 58.7%               | 3.0%           | 5.5%               | 0.0%        |
 
 **By index and fire group**
 
@@ -476,8 +478,8 @@ Kept burned points. Recovery is ruled out in an observed summer below its thresh
 |:------|:-------------|:---------|:--------|:-----------|:--------------------|:---------------|:-------------------|:------------|
 | nbr   | older        | 14,311   | 70.5%   | 0.4%       | 21.9%               | 1.6%           | 5.5%               | 0.0%        |
 | nbr   | recent       | 15,336   | 30.3%   | 0.0%       | 62.5%               | 5.6%           | 1.5%               | 0.0%        |
-| ndvi  | older        | 14,311   | 64.1%   | 0.4%       | 27.8%               | 2.1%           | 5.6%               | 0.0%        |
-| ndvi  | recent       | 15,336   | 25.2%   | 0.1%       | 67.4%               | 5.8%           | 1.5%               | 0.0%        |
+| ndvi  | older        | 14,311   | 61.8%   | 0.6%       | 29.8%               | 2.1%           | 5.6%               | 0.1%        |
+| ndvi  | recent       | 15,336   | 25.2%   | 0.1%       | 67.3%               | 5.8%           | 1.5%               | 0.0%        |
 
 **By fire (NBR)**, with the share of points with no observed year-3 summer
 
@@ -526,10 +528,10 @@ Points of recent fires are all `too_recent`. `spans_15`: the recovery interval [
 
 | year15_status       | nbr   | ndvi   |
 |:--------------------|:------|:-------|
-| censored_before_15  | 1,009 | 1,065  |
-| not_recovered_by_15 | 3,914 | 5,073  |
-| recovered_by_15     | 9,386 | 8,171  |
-| spans_15            | 2     | 2      |
+| censored_before_15  | 1,009 | 1,074  |
+| not_recovered_by_15 | 3,914 | 5,346  |
+| recovered_by_15     | 9,386 | 7,888  |
+| spans_15            | 2     | 3      |
 
 ## Burned points with no observed year-3 summer
 
@@ -567,6 +569,6 @@ The same 2-summer rule run against Part B's single pooled threshold per fire (in
 | nbr   | all          | 29,647          | 798                     | 147                     | 2,951             | 563                     | 945              | 3.2%            |
 | nbr   | older        | 14,311          | 602                     | 71                      | 2,569             | 563                     | 673              | 4.7%            |
 | nbr   | recent       | 15,336          | 196                     | 76                      | 382               | 0                       | 272              | 1.8%            |
-| ndvi  | all          | 29,647          | 695                     | 118                     | 2,741             | 553                     | 813              | 2.7%            |
-| ndvi  | older        | 14,311          | 527                     | 51                      | 2,424             | 553                     | 578              | 4.0%            |
-| ndvi  | recent       | 15,336          | 168                     | 67                      | 317               | 0                       | 235              | 1.5%            |
+| ndvi  | all          | 29,647          | 687                     | 129                     | 2,428             | 636                     | 816              | 2.8%            |
+| ndvi  | older        | 14,311          | 521                     | 65                      | 2,118             | 636                     | 586              | 4.1%            |
+| ndvi  | recent       | 15,336          | 166                     | 64                      | 310               | 0                       | 230              | 1.5%            |

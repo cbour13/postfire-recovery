@@ -11,7 +11,10 @@
 --                  (raw_point_summer_corrected, extract/band_calibration.py)
 --   ndvi_stored    the stored NDVI (Landsat 5 and 7 bands adjusted by the old
 --                  tutorial coefficients)
---   ndvi_bandmap   the band-level correction's NDVI median
+--   ndvi_bandmap   the band-level correction's NDVI median, clipped to -1 to 1
+--                  (Christian's Q13 rule of Nov 16: at very dark pixels a
+--                  mapped red can turn negative and push NDVI above 1; the
+--                  unclipped value stays in raw_point_summer_corrected)
 --   nbr, ndvi      what the analysis uses, chosen by raw_correction_switches
 --                  (run_sql.py --nbr-correction bandmap|indexmap|none,
 --                  --ndvi corrected|stored) for the fires whose vegetation
@@ -56,7 +59,10 @@ valued AS (
     SELECT
         c.*,
         cor.nbr_bandmap,
-        cor.ndvi_bandmap,
+        CASE WHEN cor.ndvi_bandmap >  1 THEN  1.0
+             WHEN cor.ndvi_bandmap < -1 THEN -1.0
+             ELSE cor.ndvi_bandmap
+        END AS ndvi_bandmap,
         CASE WHEN cal.switch_on AND c.summer_year <= cal.last_summer
              THEN cal.intercept + cal.slope * c.nbr
              ELSE c.nbr

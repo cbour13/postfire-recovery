@@ -40,6 +40,23 @@ BUILDS = {
 }
 
 
+NOTES = {"ndvi_stored_builds_6_and_10": "builds 6 and 10 are one build: with the index-level line as the main NBR, "
+                                        "stored NDVI is also the previous method for both indices (Christian, Nov 16)"}
+
+
+def clipped_ndvi(con):
+    """The stored point-summers whose corrected NDVI the clip rule changed."""
+    return con.execute("""
+        SELECT s.point_id, f.fire_name, p.is_control, s.summer_year, s.period, s.rel_year, k.keep, s.valid,
+               c.ndvi_bandmap AS ndvi_unclipped, s.ndvi_bandmap AS ndvi_clipped, s.ndvi_stored
+        FROM stg_point_summer AS s
+        JOIN raw_point_summer_corrected AS c ON c.point_id = s.point_id AND c.summer_year = s.summer_year
+        JOIN stg_points AS p ON p.point_id = s.point_id JOIN stg_fires AS f USING (event_id)
+        JOIN stg_point_screen AS k ON k.point_id = s.point_id
+        WHERE c.ndvi_bandmap > 1 OR c.ndvi_bandmap < -1
+        ORDER BY s.point_id, s.summer_year""").df()
+
+
 def summarize(name, stem, switches):
     path = ROOT / "data" / f"{stem}.duckdb"
     con = duckdb.connect(str(path), read_only=True)
@@ -49,6 +66,12 @@ def summarize(name, stem, switches):
     block = con.execute("SELECT DISTINCT block_size_m, block_size_rule_m, block_size_not_demeaned_m FROM int_block_size").fetchall()
     assert len(block) == 1, block
     corrections = con.execute("SELECT nbr_correction, ndvi, groups FROM raw_correction_switches").fetchone()
+    # Corrected NDVI values the build uses that the clip rule changed (Q13, Nov 16).
+    clipped = con.execute("""
+        SELECT count(*) FROM stg_point_summer AS s
+        JOIN raw_point_summer_corrected AS c ON c.point_id = s.point_id AND c.summer_year = s.summer_year
+        WHERE (c.ndvi_bandmap > 1 OR c.ndvi_bandmap < -1) AND s.ndvi IS NOT DISTINCT FROM s.ndvi_bandmap
+          AND s.ndvi IS DISTINCT FROM s.ndvi_stored""").fetchone()[0]
     bad = run_sql.kept_sample_mismatches(con)
     con.close()
     reports = ROOT / "data" / "interim" / ("" if stem == "warehouse" else f"{stem}_reports")
@@ -65,6 +88,7 @@ def summarize(name, stem, switches):
             "trend_fit_dropped_nbr": int(d_nbr["n_dropped_at_or_below_0"].sum()),
             "points_differing_from_archive": len(bad),
             "kept_here_not_in_archive": int(bad["keep"].fillna(False).sum()),
+            "ndvi_values_clipped": int(clipped), "note": NOTES.get(name, ""),
             "sha256": manifest.sha256_of(path)}
 
 
@@ -78,8 +102,13 @@ def main(builds=BUILDS, out=OUT, note="Builds of plan brief v13 5.4 and amendmen
     table.to_csv(out / "builds_summary.csv", index=False)
     show = table[["build", "kept_burned", "kept_controls", "kept_burned_shrubland", "kept_controls_shrubland",
                   "block_size_m", "block_size_rule_m", "trend_fit_dropped_nbr", "points_differing_from_archive",
-                  "kept_here_not_in_archive"]]
+                  "kept_here_not_in_archive", "ndvi_values_clipped"]]
     print(show.to_string(index=False))
+    con = duckdb.connect(str(ROOT / "data" / "warehouse.duckdb"), read_only=True)
+    clipped = clipped_ndvi(con)
+    con.close()
+    clipped.to_csv(out / "ndvi_clipped.csv", index=False)
+    print(clipped.round(4).to_string(index=False))
     if missing:
         print(f"not built: {missing}")
     m = manifest.build({name: ROOT / "data" / f"{stem}.duckdb" for name, (stem, _) in builds.items()}

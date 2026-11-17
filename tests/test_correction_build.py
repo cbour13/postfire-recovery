@@ -24,6 +24,12 @@ and 0.45 for NDVI):
     corrected NDVI is 0.15 in every pre-fire summer is kept (the screens read
     ndvi_stored), and its baseline_ndvi is the corrected geometric mean, 0.15;
     with the screens on the corrected scale it is dropped as low_ndvi.
+  Clip rule (Christian's Q13, Nov 16): the corrected NDVI is clipped to -1 to
+    1, one rule for every corrected point-summer value. Corrected values of
+    1.0170, -1.2, 0.45 and exactly 1.0 become 1.0, -1.0, 0.45 and 1.0 in
+    ndvi_bandmap and in ndvi; raw_point_summer_corrected keeps the unclipped
+    1.0170; a missing corrected value stays missing; the range test
+    (sql/tests/ndvi_in_range.sql, unchanged) then returns no row.
   Output names: warehouse (main: indexmap and corrected NDVI),
     warehouse_ndvistored (builds 6 and 10, the same build now), warehouse_rawnbr
     (build 4), warehouse_corrforest (build 7), warehouse_nbrbandmap (band
@@ -129,6 +135,28 @@ def test_screens_read_stored_ndvi_and_baselines_use_corrected():
                 screen_scale="corrected-registered")
     reasons = con.execute("SELECT drop_reason FROM stg_point_screen").fetchall()
     assert all(r[0] == "low_ndvi" for r in reasons)
+
+
+def test_corrected_ndvi_is_clipped_to_minus_one_and_one():
+    range_sql = (ROOT / "sql" / "tests" / "ndvi_in_range.sql").read_text()
+    con = new_db()
+    insert_switches(con, "indexmap", "corrected", None)
+    insert(con, "raw_nbr_calibration", [{"intercept": LINE[0], "slope": LINE[1], "last_summer": 2012, "switch_on": True}])
+    insert(con, "raw_points", [{"point_id": "P", "event_id": "F", "veg_group": "forest", "ignition_date": date(2015, 7, 1),
+                                "is_control": False, "severity_class": 3, "nlcd_class": 42}])
+    insert(con, "raw_point_summer", summer_rows("P", range(2009, 2014), changes={2009: {"ndvi": None, "nbr": None, "clear_scenes": 0}}))
+    corrected = {2010: 1.0170, 2011: -1.2, 2012: 0.45, 2013: 1.0}
+    insert(con, "raw_point_summer_corrected", [{"point_id": "P", "summer_year": y, "nbr_bandmap": 0.37, "ndvi_bandmap": v,
+                                                "clear_scenes_corrected": 5, "candidate": "test"} for y, v in corrected.items()])
+    run_staging(con, "stg_points", "stg_point_summer")
+    rows = {r[0]: r[1:] for r in con.execute("SELECT summer_year, ndvi, ndvi_bandmap FROM stg_point_summer").fetchall()}
+    assert rows == {2009: (None, None), 2010: (1.0, 1.0), 2011: (-1.0, -1.0), 2012: (0.45, 0.45), 2013: (1.0, 1.0)}
+    assert con.execute("SELECT ndvi_bandmap FROM raw_point_summer_corrected WHERE summer_year = 2010").fetchone()[0] == 1.0170
+    assert con.execute(TEST_SQL).fetchall() == []
+    assert con.execute(range_sql).fetchall() == []
+    con.execute("UPDATE stg_point_summer SET ndvi_bandmap = 1.0170, ndvi = 1.0170 WHERE summer_year = 2010")
+    assert "ndvi_bandmap is not the corrected value clipped to -1 to 1" in [p[0] for p in con.execute(TEST_SQL).fetchall()]
+    assert len(con.execute(range_sql).fetchall()) == 1
 
 
 def test_output_names_and_main_specification():

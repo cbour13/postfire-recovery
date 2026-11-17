@@ -32,6 +32,7 @@ Other checks of the adopted NDVI:
 - Other years, Landsat 7 mapped against 8: forest +0.0046, +0.0006, +0.0059 and shrubland -0.0073, -0.0076, -0.0022 in 2017, 2018, 2019.
 - MODIS end to end, with the trend term: all fires -0.0168 (fail), forest -0.0118 (fail), shrubland -0.0221 (fail). The stored NDVI it replaces: +0.0285 (fail), +0.0457 (fail), +0.0116 (inconclusive). Without the trend term: all fires -0.0046 (inconclusive), shrubland -0.0006 (pass), forest -0.0088 (inconclusive).
 - At very dark pixels the mapped red can turn negative (the chained Landsat 5 red line is negative below a raw red of 0.0112), which pushes a scene's NDVI above 1. Five point-summers have a corrected summer NDVI above 1 (1.0009 to 1.0170), at three deep-shadow burned points of the HONEYDEW fire.
+- Clip rule (Christian, Nov 16): every corrected NDVI value is clipped to the range -1 to 1 after the band correction. It changes those five point-summers and no other: point `b_0033` in 1996 (1.0031) and point `b_0737` in 1997 (1.0011), both before the pre-trend window; point `b_0085` in 1996 (1.0009, before the pre-trend window), 2001 (1.0066, a baseline summer) and 2011 (1.0170, post-fire year 8). One kept burned point therefore has a clipped baseline summer and a clipped post-fire summer in the NDVI robustness check.
 
 Stored NDVI (Landsat 5 and 7 bands adjusted with the Earth Engine tutorial's coefficients) remains available in the stored-NDVI build (builds 6 and 10).
 
