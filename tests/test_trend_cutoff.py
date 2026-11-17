@@ -77,7 +77,7 @@ def test_trend_inclusion_passes_the_cutoff_on_the_original_scale():
 def test_output_paths_for_a_trend_cutoff():
     assert run_sql.output_path(0.10, None, trend_cutoff=0.03) == ROOT / "data" / "warehouse_trend003.duckdb"
     assert run_sql.output_path(0.10, None, trend_cutoff=0.05) == ROOT / "data" / "warehouse_trend005.duckdb"
-    assert not run_sql.main_specification(0.10, "bandmap", "corrected", None, "original", trend_cutoff=0.03)
+    assert not run_sql.main_specification(0.10, "indexmap", "corrected", None, "original", trend_cutoff=0.03)
     with pytest.raises(SystemExit):
         run_sql.output_path(0.10, run_sql.WAREHOUSE, trend_cutoff=0.03)
     with pytest.raises(SystemExit):

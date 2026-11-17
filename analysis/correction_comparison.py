@@ -1,9 +1,14 @@
 """Current against new correction (plan brief amendment 1, section 8): mean
 NBR and NDVI by sensor era and vegetation group under the stored values, the
-Nov 10 index-level line and the band-level correction, over the kept points'
-valid natural summers; and the pooled thresholds by vegetation group and
-years-since-fire bin from the main warehouse (band correction) and build 10
-(index line, stored NDVI).
+Nov 10 index-level line and the band-level lines, over the kept points' valid
+natural summers; and the pooled thresholds by vegetation group and
+years-since-fire bin from the main warehouse and from the stored-NDVI build.
+
+Since Christian's Q12 decisions of Nov 16 the main build takes NBR from the
+index-level line (unchanged from Phase 3) and NDVI from the band lines of
+candidate 1; the stored-NDVI build (builds 6 and 10) holds the values the
+Phase 3 main build had. nbr_bandmap, the band lines' NBR, was not adopted
+and is shown for information.
 
 Run from the project folder:
     .venv/bin/python -I analysis/correction_comparison.py
@@ -18,9 +23,9 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = ROOT / "data" / "warehouse.duckdb"
-BUILD_10 = ROOT / "data" / "warehouse_indexmap_ndvistored.duckdb"
+STORED_NDVI_BUILD = ROOT / "data" / "warehouse_ndvistored.duckdb"
 OUT = ROOT / "data" / "results_v2" / "band_calibration"
-VALUE_COLUMNS = ["nbr_raw", "nbr_indexmap", "nbr", "ndvi_stored", "ndvi"]
+VALUE_COLUMNS = ["nbr_raw", "nbr_indexmap", "nbr_bandmap", "nbr", "ndvi_stored", "ndvi_bandmap", "ndvi"]
 
 
 def era_group_means(summers):
@@ -30,10 +35,9 @@ def era_group_means(summers):
     g = summers.groupby(["sensor_era", "veg_group", "is_control"], as_index=False)
     out = g[VALUE_COLUMNS].mean()
     out.insert(3, "n", g.size()["size"].to_numpy())
-    out["bandmap_minus_raw_nbr"] = out["nbr"] - out["nbr_raw"]
-    out["indexmap_minus_raw_nbr"] = out["nbr_indexmap"] - out["nbr_raw"]
-    out["bandmap_minus_indexmap_nbr"] = out["nbr"] - out["nbr_indexmap"]
-    out["bandmap_minus_stored_ndvi"] = out["ndvi"] - out["ndvi_stored"]
+    out["main_minus_raw_nbr"] = out["nbr"] - out["nbr_raw"]
+    out["bandmap_minus_indexmap_nbr"] = out["nbr_bandmap"] - out["nbr_indexmap"]
+    out["main_minus_stored_ndvi"] = out["ndvi"] - out["ndvi_stored"]
     return out
 
 
@@ -57,12 +61,12 @@ def main():
     OUT.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(MAIN), read_only=True)
     means = era_group_means(kept_summers(con))
-    t_main = thresholds(con, "main (band correction)")
+    t_main = thresholds(con, "main (index-line NBR, band-line NDVI)")
     con.close()
     parts = [t_main]
-    if BUILD_10.exists():
-        con = duckdb.connect(str(BUILD_10), read_only=True)
-        parts.append(thresholds(con, "build 10 (index line, stored NDVI)"))
+    if STORED_NDVI_BUILD.exists():
+        con = duckdb.connect(str(STORED_NDVI_BUILD), read_only=True)
+        parts.append(thresholds(con, "builds 6 and 10 (index-line NBR, stored NDVI)"))
         con.close()
     th = pd.concat(parts, ignore_index=True)
     wide = th.pivot_table(index=["idx", "veg_group", "bin"], columns="build", values="tau_pool").reset_index()

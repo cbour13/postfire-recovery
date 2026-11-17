@@ -10,17 +10,24 @@ and 0.45 for NDVI):
   indexmap, stored NDVI, forest fires only (the Phase 3 build 7 values): the
     forest point's nbr is 0.38 in 2012 and 0.4 in 2013, the shrubland point's
     0.4 in both; ndvi is 0.5 everywhere.
-  bandmap, corrected NDVI, every fire (the main build): nbr 0.37 and ndvi 0.45
-    for both points in every summer; nbr_raw 0.4, nbr_indexmap 0.38 in 2012
-    and 0.4 in 2013, ndvi_stored 0.5.
-  bandmap, corrected, forest only (build 7): the forest point 0.37 and 0.45,
-    the shrubland point 0.4 and 0.5.
+  indexmap, corrected NDVI, every fire (the main build since Christian's Q12
+    decisions of Nov 16): nbr 0.38 in 2012 and 0.4 in 2013, ndvi 0.45 in
+    every summer; nbr_raw 0.4, ndvi_stored 0.5.
+  indexmap, corrected, forest only (build 7): the forest point 0.38 in 2012
+    and ndvi 0.45; the shrubland point 0.4 and 0.5, its original values.
+  bandmap for both indices on every fire (not adopted for NBR; kept as an
+    option): nbr 0.37 and ndvi 0.45 for both points in every summer;
+    nbr_indexmap 0.38 in 2012 and 0.4 in 2013.
+  bandmap, corrected, forest only: the forest point 0.37 and 0.45, the
+    shrubland point 0.4 and 0.5.
   Screens on the original values: a point whose stored NDVI is 0.5 but whose
     corrected NDVI is 0.15 in every pre-fire summer is kept (the screens read
     ndvi_stored), and its baseline_ndvi is the corrected geometric mean, 0.15;
     with the screens on the corrected scale it is dropped as low_ndvi.
-  Output names: warehouse_indexmap_ndvistored (build 10), warehouse_rawnbr
-    (build 4), warehouse_ndvistored (build 6), warehouse_corrforest (build 7).
+  Output names: warehouse (main: indexmap and corrected NDVI),
+    warehouse_ndvistored (builds 6 and 10, the same build now), warehouse_rawnbr
+    (build 4), warehouse_corrforest (build 7), warehouse_nbrbandmap (band
+    lines for NBR too).
 """
 import sys
 from datetime import date
@@ -72,7 +79,21 @@ def test_indexmap_on_forest_fires_only_keeps_the_phase_3_values():
     assert con.execute(TEST_SQL).fetchall() == []
 
 
-def test_bandmap_for_every_fire_is_the_main_build():
+def test_main_build_is_indexmap_nbr_and_corrected_ndvi():
+    con = build("indexmap", "corrected", None)
+    v = values(con)
+    for (point, year), (nbr, ndvi, nbr_raw, nbr_indexmap, nbr_bandmap, ndvi_stored, ndvi_bandmap) in v.items():
+        assert nbr == pytest.approx(0.38 if year <= 2012 else 0.4) and ndvi == 0.45
+        assert nbr_raw == 0.4 and ndvi_stored == 0.5
+    assert con.execute(TEST_SQL).fetchall() == []
+    con = build("indexmap", "corrected", ("forest",))
+    v = values(con)
+    assert v[("PF", 2012)][0] == pytest.approx(0.38) and v[("PF", 2012)][1] == 0.45
+    assert v[("PS", 2012)][:2] == (0.4, 0.5)
+    assert con.execute(TEST_SQL).fetchall() == []
+
+
+def test_bandmap_for_both_indices_on_every_fire():
     con = build("bandmap", "corrected", None)
     v = values(con)
     for key, (nbr, ndvi, nbr_raw, nbr_indexmap, nbr_bandmap, ndvi_stored, ndvi_bandmap) in v.items():
@@ -82,7 +103,7 @@ def test_bandmap_for_every_fire_is_the_main_build():
     assert con.execute(TEST_SQL).fetchall() == []
 
 
-def test_bandmap_on_forest_fires_only_is_build_7():
+def test_bandmap_on_forest_fires_only():
     con = build("bandmap", "corrected", ("forest",))
     v = values(con)
     assert v[("PF", 2011)][:2] == (0.37, 0.45) and v[("PS", 2011)][:2] == (0.4, 0.5)
@@ -111,14 +132,17 @@ def test_screens_read_stored_ndvi_and_baselines_use_corrected():
 
 
 def test_output_names_and_main_specification():
+    assert (run_sql.DEFAULT_NBR_CORRECTION, run_sql.DEFAULT_NDVI) == ("indexmap", "corrected")
     assert run_sql.output_path(0.10, None) == run_sql.WAREHOUSE
-    assert run_sql.output_path(0.10, None, "indexmap", "stored") == ROOT / "data" / "warehouse_indexmap_ndvistored.duckdb"
+    assert run_sql.output_path(0.10, None, "indexmap", "corrected") == run_sql.WAREHOUSE
+    assert run_sql.output_path(0.10, None, "indexmap", "stored") == ROOT / "data" / "warehouse_ndvistored.duckdb"
     assert run_sql.output_path(0.10, None, "none", "corrected") == ROOT / "data" / "warehouse_rawnbr.duckdb"
-    assert run_sql.output_path(0.10, None, "bandmap", "stored") == ROOT / "data" / "warehouse_ndvistored.duckdb"
+    assert run_sql.output_path(0.10, None, "bandmap", "corrected") == ROOT / "data" / "warehouse_nbrbandmap.duckdb"
     assert run_sql.output_path(0.10, None, groups=("forest",)) == ROOT / "data" / "warehouse_corrforest.duckdb"
-    assert run_sql.main_specification(0.10, "bandmap", "corrected", None, "original")
-    assert not run_sql.main_specification(0.10, "bandmap", "corrected", None, "original", groups=("forest",))
+    assert run_sql.main_specification(0.10, "indexmap", "corrected", None, "original")
+    assert not run_sql.main_specification(0.10, "indexmap", "corrected", None, "original", groups=("forest",))
     assert not run_sql.main_specification(0.10, "indexmap", "stored", None, "original")
+    assert not run_sql.main_specification(0.10, "bandmap", "corrected", None, "original")
     with pytest.raises(SystemExit):
         run_sql.output_path(0.10, run_sql.WAREHOUSE, "indexmap", "stored")
     with pytest.raises(SystemExit):

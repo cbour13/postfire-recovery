@@ -1,0 +1,40 @@
+# Limits of the sensor corrections (working list for the findings draft)
+
+Facts recorded as they were decided, for the limits section of the Phase 7 findings. Christian approves the final text. Every number is reported against the tolerance pre-set in plan brief v13 (0.005 for a vegetation group's mean gap, 0.01 for a fifth of level, 0.01 for the MODIS step); nothing is re-scored. Dated entries with the full detail are in `docs/deviations.md`.
+
+## NBR: index-level map (decided Nov 10, kept on Nov 16)
+
+Landsat 8 = 0.02164 + 0.97795 x stored NBR for summers through 2012, one pooled line fitted on 260,551 Landsat 7 and 8 pairs from 2013 to 2016, with Landsat 5 treated as Landsat 7.
+
+- Passes: leave one cluster out, leave one year out, years since fire, fifths of level, freshly burned land, Landsat 8 against 9.
+- Fails: other years in 2019 (+0.0067 forest, +0.0053 shrubland; 2017 and 2018 within 0.005). The gap grows with the year as Landsat 7's orbit drifts (+0.014 to +0.038 in 2020 and 2021).
+- Fails: MODIS end to end for shrubland (corrected step -0.0176, 95% interval -0.0352 to -0.0003); forest passes (-0.0000); all fires inconclusive (-0.0089). Without the drought years 2013 to 2016, or with rain in the model, the shrubland step is about -0.008 and inconclusive.
+- The band-level alternative (four candidates, Nov 16) was not better: every candidate missed freshly burned forest (-0.011 to -0.016) and the lowest fifth of freshly burned land (-0.013 to -0.014), and left the MODIS shrubland step at -0.020 to -0.021.
+
+## NDVI: pooled band lines, adopted as an override (Nov 16)
+
+Each Landsat 5 and 7 scene's red and NIR are mapped to the Landsat 8 scale by lines fitted per band (Landsat 7 to 8 on 2013 to 2016, Landsat 5 to 7 on 1999 to 2011, Landsat 5 chained), NDVI is computed per scene and the summer median taken. No BRDF normalization. The selection rule did not select this candidate; Christian adopted it knowing the failures below.
+
+Cells failing the pre-set 0.005 tolerance (held-out gap, mapped older satellite minus reference):
+
+| Link | Cell | Gap |
+|---|---|---|
+| Landsat 5 to 7 | forest, leave one cluster out | +0.0061 |
+| Landsat 5 to 7 | forest, leave one year out | +0.0058 |
+| Landsat 5 to 7 | burned forest, years 1 to 3 after fire | +0.0179 (raw gap -0.0163) |
+| Landsat 7 to 8 | shrubland, leave one cluster out | -0.0067 |
+| Landsat 7 to 8 | shrubland, leave one year out | -0.0065 |
+| Landsat 7 to 8 | burned shrubland, 4 to 10 years after fire | -0.0088 |
+| Landsat 7 to 8 | burned shrubland, 11 years and over | -0.0066 |
+
+Other checks of the adopted NDVI:
+
+- Other years, Landsat 7 mapped against 8: forest +0.0046, +0.0006, +0.0059 and shrubland -0.0073, -0.0076, -0.0022 in 2017, 2018, 2019.
+- MODIS end to end, with the trend term: all fires -0.0168 (fail), forest -0.0118 (fail), shrubland -0.0221 (fail). The stored NDVI it replaces: +0.0285 (fail), +0.0457 (fail), +0.0116 (inconclusive). Without the trend term: all fires -0.0046 (inconclusive), shrubland -0.0006 (pass), forest -0.0088 (inconclusive).
+- At very dark pixels the mapped red can turn negative (the chained Landsat 5 red line is negative below a raw red of 0.0112), which pushes a scene's NDVI above 1. Five point-summers have a corrected summer NDVI above 1 (1.0009 to 1.0170), at three deep-shadow burned points of the HONEYDEW fire.
+
+Stored NDVI (Landsat 5 and 7 bands adjusted with the Earth Engine tutorial's coefficients) remains available in the stored-NDVI build (builds 6 and 10).
+
+## The tolerance itself (Christian, Nov 16)
+
+The 0.005 tolerance for sensor checks was set stricter than published practice, in error. It was based on a quarter of year-to-year noise, not on a published standard, and no such standard exists. All results remain reported against the pre-set 0.005 as they came out.

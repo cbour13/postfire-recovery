@@ -43,11 +43,14 @@ PATH), its Part B report files go to data/interim/<that file's name>_reports/,
 and docs/data_quality.md is not rewritten. --out with the main specification
 builds it into that file the same way (used to check that the default build
 is unchanged).
-  --nbr-correction bandmap|indexmap|none   what nbr is: the band-level
-      correction's median (default, amendment 1), the Nov 10 index-level line
-      (build 10, with --ndvi stored), or the stored value (build 4).
+  --nbr-correction indexmap|bandmap|none   what nbr is: the Nov 10 index-level
+      line (default; Christian's Q12 decision of Nov 16: the index-level map
+      stays the main NBR correction), the band-level correction's median (not
+      adopted for NBR; available for comparison), or the stored value (build 4).
   --ndvi corrected|stored   what ndvi is: the band-level correction's median
-      (default) or the stored value (build 6).
+      (default; candidate 1, pooled band lines, adopted for NDVI as a recorded
+      override on Nov 16) or the stored value (builds 6 and 10, which are the
+      same build now that the main NBR is the index-level line).
   --correction-groups forest   apply the chosen corrections only to fires in
       the listed vegetation groups, the others keeping stored values for both
       indices (build 7; the fire's label in stg_fires, APPLE is shrubland).
@@ -99,8 +102,11 @@ NONPOSITIVE_RULE = "pre.min_baseline_nbr  <= 0"   # the one place the nonpositiv
 # The screens' reads of the original values; corrected screen scales read the corrected columns instead.
 INCLUSION_READS = ("min(nbr_raw)", "avg(nbr_raw)", "min(ndvi_stored)", "avg(ndvi_stored)")
 SCREEN_SCALES = ("original", "corrected-registered", "corrected-translated")
-NBR_CORRECTIONS = ("bandmap", "indexmap", "none")
+NBR_CORRECTIONS = ("indexmap", "bandmap", "none")
 NDVI_OPTIONS = ("corrected", "stored")
+# The main build (Christian's Q12 decisions, Nov 16): NBR by the Nov 10 index-level
+# line, NDVI by the band-level correction (candidate 1, pooled lines, an override).
+DEFAULT_NBR_CORRECTION, DEFAULT_NDVI = "indexmap", "corrected"
 VEG_GROUPS = ("forest", "shrubland")   # stg_fires.veg_group values; the --correction-groups choices
 ARCHIVE_KEPT_CSV = ROOT / "data" / "interim" / "archive_kept_points.csv"   # point_id, keep (Nov 8 build)
 
@@ -188,7 +194,7 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
 
 def main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups=None,
                        trend_cutoff=0.0):
-    return (nbr_screen == DEFAULT_NBR_SCREEN and nbr_correction == "bandmap" and ndvi == "corrected"
+    return (nbr_screen == DEFAULT_NBR_SCREEN and nbr_correction == DEFAULT_NBR_CORRECTION and ndvi == DEFAULT_NDVI
             and block_size is None and screen_scale == "original" and groups is None and not trend_cutoff)
 
 
@@ -203,12 +209,12 @@ def groups_sql(groups):
     return "[" + ", ".join(f"'{g}'" for g in groups) + "]::VARCHAR[]"
 
 
-def output_path(nbr_screen, out, nbr_correction="bandmap", ndvi="corrected", block_size=None,
+def output_path(nbr_screen, out, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEFAULT_NDVI, block_size=None,
                 screen_scale="original", groups=None, trend_cutoff=0.0):
     """Where the build goes: the main warehouse only for the main specification
-    (default cutoff, band correction for both indices on every fire, block
-    size from the rule, screens on the original scale, trend cutoff 0) without
-    --out; anything else never replaces it."""
+    (default cutoff, index-level NBR line and band-corrected NDVI on every
+    fire, block size from the rule, screens on the original scale, trend
+    cutoff 0) without --out; anything else never replaces it."""
     if nbr_correction not in NBR_CORRECTIONS or ndvi not in NDVI_OPTIONS:
         raise SystemExit(f"--nbr-correction must be one of {NBR_CORRECTIONS} and --ndvi one of {NDVI_OPTIONS}")
     if trend_cutoff and screen_scale != "original":
@@ -220,8 +226,8 @@ def output_path(nbr_screen, out, nbr_correction="bandmap", ndvi="corrected", blo
         name = "warehouse"
         if nbr_screen != DEFAULT_NBR_SCREEN:
             name += f"_nbr{round(nbr_screen * 100):03d}"
-        if nbr_correction == "indexmap":
-            name += "_indexmap"
+        if nbr_correction == "bandmap":
+            name += "_nbrbandmap"
         elif nbr_correction == "none":
             name += "_rawnbr"
         if ndvi == "stored":
@@ -259,8 +265,8 @@ def kept_sample_mismatches(con, archive_csv=ARCHIVE_KEPT_CSV):
     """).df()
 
 
-def start_build(build=BUILD, interim_build=INTERIM_BUILD, nbr_correction="bandmap", ndvi="corrected",
-                groups=None):
+def start_build(build=BUILD, interim_build=INTERIM_BUILD, nbr_correction=DEFAULT_NBR_CORRECTION,
+                ndvi=DEFAULT_NDVI, groups=None):
     """A fresh build file holding the raw tables; returns a connection to it."""
     if not WAREHOUSE.exists():
         raise SystemExit(f"{WAREHOUSE.relative_to(ROOT)} not found: run extract/load_raw.py "
@@ -329,8 +335,8 @@ def load_corrected_medians(con, path=CORRECTED_PARQUET, required=True):
             FROM read_parquet('{path}')
         """)
     elif required:
-        raise SystemExit(f"{Path(path).relative_to(ROOT)} missing: run extract/band_calibration.py first, or build "
-                         "with --nbr-correction indexmap|none --ndvi stored")
+        raise SystemExit(f"{Path(path).relative_to(ROOT)} missing: run extract/band_calibration.py --adopt first, "
+                         "or build with --ndvi stored")
     else:
         con.execute("""
             CREATE OR REPLACE TABLE raw_point_summer_corrected (
@@ -379,7 +385,7 @@ def run_tests(con):
 
 
 def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN,
-          nbr_correction="bandmap", ndvi="corrected", block_size=None, screen_scale="original",
+          nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEFAULT_NDVI, block_size=None, screen_scale="original",
           groups=None, trend_cutoff=0.0):
     """Steps 0 to 5, all in build_file; raises SystemExit on any failure."""
     con = start_build(build_file, interim_build, nbr_correction, ndvi, groups)
@@ -424,7 +430,7 @@ def describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups,
             f"{'from the rule' if block_size is None else f'fixed at {block_size:,.0f} m'}")
 
 
-def build_elsewhere(out, nbr_screen, nbr_correction="bandmap", ndvi="corrected", block_size=None,
+def build_elsewhere(out, nbr_screen, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEFAULT_NDVI, block_size=None,
                     screen_scale="original", groups=None, trend_cutoff=0.0):
     """Steps 0 to 5 into out (any build but the main one, or --out); the main
     warehouse, its report files and docs/data_quality.md are not touched."""
@@ -449,9 +455,9 @@ def build_elsewhere(out, nbr_screen, nbr_correction="bandmap", ndvi="corrected",
 def main(argv=None):
     import argparse
     parser = argparse.ArgumentParser()
-    parser.add_argument("--nbr-correction", choices=NBR_CORRECTIONS, default="bandmap",
-                        help="what nbr is: the band-level correction, the Nov 10 index line, or the stored value")
-    parser.add_argument("--ndvi", choices=NDVI_OPTIONS, default="corrected",
+    parser.add_argument("--nbr-correction", choices=NBR_CORRECTIONS, default=DEFAULT_NBR_CORRECTION,
+                        help="what nbr is: the Nov 10 index line (main), the band-level correction, or the stored value")
+    parser.add_argument("--ndvi", choices=NDVI_OPTIONS, default=DEFAULT_NDVI,
                         help="what ndvi is: the band-level correction or the stored value")
     parser.add_argument("--correction-groups", nargs="+", choices=VEG_GROUPS, default=None,
                         help="apply the corrections only to fires in these vegetation groups (build 7)")

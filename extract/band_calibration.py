@@ -33,8 +33,11 @@ middle values, Earth Engine's convention.
 
 Run from the project folder:
     .venv/bin/python -I extract/band_calibration.py [--candidates pooled ...]
-Writes data/results_v2/band_calibration/ and, for the selected candidate,
-calibration/band_maps.csv and data/raw/corrected/point_summer_corrected.parquet.
+    .venv/bin/python -I extract/band_calibration.py --adopt pooled --used-for ndvi --decided "..."
+Writes data/results_v2/band_calibration/ and, for the selected candidate (or
+the one adopted with --adopt, as Christian did for NDVI on Nov 16 after no
+candidate qualified), calibration/band_maps.csv and
+data/raw/corrected/point_summer_corrected.parquet.
 """
 import json
 import sys
@@ -367,6 +370,35 @@ def corrected_medians(scenes, points, maps):
     return out
 
 
+# ------------------------------------------------------------------ adoption
+def lines_from_coefficients(coef):
+    """{link: {group: {band: Line}}} from a saved coefficient table."""
+    lines = {}
+    for r in coef.itertuples():
+        lines.setdefault(r.link, {}).setdefault(r.group, {})[r.band] = Line(c=float(r.c), d=float(r.d), a=float(r.a), b=float(r.b))
+    return lines
+
+
+def adopt(candidate, used_for, decided, out=None, maps_csv=None, corrected_dir=None):
+    """Make a candidate the correction the build reads: its band lines go to
+    calibration/band_maps.csv and its point-summer medians to
+    data/raw/corrected/point_summer_corrected.parquet, both taken from the
+    tables the calibration run saved. used_for: the indices the build takes
+    from it; decided: who decided, when and on what basis (a candidate can be
+    adopted as a recorded override although it did not qualify)."""
+    out = Path(out or OUT)
+    maps_csv, corrected_dir = Path(maps_csv or MAPS_CSV), Path(corrected_dir or CORRECTED_DIR)
+    coef = pd.read_csv(out / f"{candidate}_coefficients.csv")
+    medians = pd.read_parquet(out / f"{candidate}_point_summer_medians.parquet")
+    maps = coef[["link", "group", "band", "a", "b", "c", "d", "n_pairs", "clusters"]].assign(
+        candidate=candidate, normalized=is_normalized(candidate), used_for="+".join(used_for), decided=decided)
+    maps_csv.parent.mkdir(parents=True, exist_ok=True)
+    maps.to_csv(maps_csv, index=False)
+    corrected_dir.mkdir(parents=True, exist_ok=True)
+    medians.assign(candidate=candidate).to_parquet(corrected_dir / "point_summer_corrected.parquet", index=False)
+    return maps, medians
+
+
 # ------------------------------------------------------------------ selection
 def select(evaluations):
     """The first candidate in CANDIDATES order meeting the tolerance and the
@@ -524,11 +556,31 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--candidates", nargs="+", default=list(CANDIDATES))
     parser.add_argument("--no-apply", action="store_true", help="evaluate and select only")
+    parser.add_argument("--adopt", default=None, metavar="CANDIDATE",
+                        help="write an already evaluated candidate as the correction the build reads, and stop")
+    parser.add_argument("--used-for", nargs="+", default=list(INDICES), choices=INDICES)
+    parser.add_argument("--decided", default="", help="who decided, when and on what basis")
     args = parser.parse_args(argv)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", None)
     OUT.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
+    if args.adopt:
+        maps, medians = adopt(args.adopt, args.used_for, args.decided)
+        # The saved medians must be what the saved lines give on the scenes.
+        lines = lines_from_coefficients(pd.read_csv(OUT / f"{args.adopt}_coefficients.csv"))
+        again = corrected_medians(scene_source(is_normalized(args.adopt)), point_info(con),
+                                  satellite_maps(lines["l5_to_l7"], lines["l7_to_l8"], by_group(args.adopt)))
+        con.close()
+        both = medians.merge(again, on=["point_id", "summer"], suffixes=("", "_again"), validate="one_to_one")
+        worst = max(float((both[f"{v}_bandmap"] - both[f"{v}_bandmap_again"]).abs().max()) for v in INDICES)
+        if len(both) != len(medians) or len(again) != len(medians) or not worst < 1e-9:
+            raise SystemExit(f"the saved medians do not match the saved lines (rows {len(medians)}, {len(again)}; worst {worst})")
+        print(maps.round(5).to_string(index=False))
+        print(f"adopted {args.adopt} for {' and '.join(args.used_for)}: {len(medians):,} point-summer medians, recomputed "
+              f"from the saved lines with a largest difference of {worst:.1e}; wrote {MAPS_CSV.relative_to(ROOT)} and "
+              f"{CORRECTED_DIR.relative_to(ROOT)}/point_summer_corrected.parquet")
+        return
     info, rel = point_info(con), rel_years(con)
     if any(is_normalized(c) for c in args.candidates):
         print("normalizing scenes:", normalize_scenes(info), flush=True)

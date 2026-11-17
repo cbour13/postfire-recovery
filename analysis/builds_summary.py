@@ -20,7 +20,7 @@ import manifest  # noqa: E402
 import run_sql  # noqa: E402
 
 OUT = ROOT / "data" / "results_v2" / "builds"
-DEFAULTS = {"nbr_correction": "bandmap", "ndvi": "corrected", "correction_groups": "all", "nbr_screen": 0.10,
+DEFAULTS = {"nbr_correction": "indexmap", "ndvi": "corrected", "correction_groups": "all", "nbr_screen": 0.10,
             "screen_scale": "original", "trend_cutoff": 0.0, "block_size": "rule"}
 # name -> (warehouse stem, switches that differ from the main build)
 BUILDS = {
@@ -31,11 +31,12 @@ BUILDS = {
     "nbr_screen_015": ("warehouse_nbr015", {"nbr_screen": 0.15}),
     "nbr_uncorrected": ("warehouse_rawnbr", {"nbr_correction": "none"}),
     "block_2500": ("warehouse_block2500", {"block_size": 2500}),
-    "ndvi_stored": ("warehouse_ndvistored", {"ndvi": "stored"}),
+    # Builds 6 and 10 are one build since Nov 16: with the index-level line as the
+    # main NBR, "stored NDVI" and "the old method for both indices" coincide.
+    "ndvi_stored_builds_6_and_10": ("warehouse_ndvistored", {"ndvi": "stored"}),
     "correction_forest_only": ("warehouse_corrforest", {"correction_groups": ["forest"]}),
     "trend_cutoff_003": ("warehouse_trend003", {"trend_cutoff": 0.03}),
     "trend_cutoff_005": ("warehouse_trend005", {"trend_cutoff": 0.05}),
-    "indexmap_ndvi_stored": ("warehouse_indexmap_ndvistored", {"nbr_correction": "indexmap", "ndvi": "stored"}),
 }
 
 

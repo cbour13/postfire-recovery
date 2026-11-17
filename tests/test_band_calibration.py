@@ -155,6 +155,27 @@ def test_candidate_order_and_selection():
     assert bc.select({c: {"tolerance": False, "list_passes": True} for c in bc.CANDIDATES}) is None
 
 
+def test_adopt_writes_the_lines_and_medians_the_build_reads(tmp_path):
+    out = tmp_path / "results"; out.mkdir()
+    coef = pd.DataFrame({"link": ["l7_to_l8", "l5_to_l7"], "group": ["pooled"] * 2, "band": ["red"] * 2,
+                         "n_pairs": [10, 20], "clusters": [3, 3], "a": [-0.021, 0.0], "b": [0.105, 0.0],
+                         "c": [0.02, 0.01], "d": [0.9, 0.95]})
+    coef.to_csv(out / "pooled_coefficients.csv", index=False)
+    medians = pd.DataFrame({"point_id": ["P", "P"], "summer": [2010, 2013], "clear_scenes": [3, 2],
+                            "nbr_bandmap": [0.31, 0.30], "ndvi_bandmap": [0.55, 0.62]})
+    medians.to_parquet(out / "pooled_point_summer_medians.parquet", index=False)
+    maps, _ = bc.adopt("pooled", ("ndvi",), "Christian, 2026-11-16, override", out=out,
+                       maps_csv=tmp_path / "calibration" / "band_maps.csv", corrected_dir=tmp_path / "corrected")
+    saved = pd.read_csv(tmp_path / "calibration" / "band_maps.csv")
+    assert saved["c"].tolist() == [0.02, 0.01] and saved["d"].tolist() == [0.9, 0.95]
+    assert set(saved["used_for"]) == {"ndvi"} and set(saved["candidate"]) == {"pooled"} and not saved["normalized"].any()
+    assert set(saved["decided"]) == {"Christian, 2026-11-16, override"}
+    written = pd.read_parquet(tmp_path / "corrected" / "point_summer_corrected.parquet")
+    assert written["ndvi_bandmap"].tolist() == [0.55, 0.62] and set(written["candidate"]) == {"pooled"}
+    lines = bc.lines_from_coefficients(coef)
+    assert lines["l7_to_l8"]["pooled"]["red"].c == 0.02 and lines["l5_to_l7"]["pooled"]["red"].d == 0.95
+
+
 def test_corrected_medians_sql_by_hand():
     scenes = pd.DataFrame({"point_id": ["P"] * 5, "summer": [2010, 2010, 2010, 2013, 2013],
                            "satellite": ["L5", "L7", "L7", "L8", "L8"],
