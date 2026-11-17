@@ -11,6 +11,14 @@ Landsat 8 = 0.02164 + 0.97795 x stored NBR for summers through 2012, one pooled 
 - Fails: MODIS end to end for shrubland (corrected step -0.0176, 95% interval -0.0352 to -0.0003); forest passes (-0.0000); all fires inconclusive (-0.0089). Without the drought years 2013 to 2016, or with rain in the model, the shrubland step is about -0.008 and inconclusive.
 - The band-level alternative (four candidates, Nov 16) was not better: every candidate missed freshly burned forest (-0.011 to -0.016) and the lowest fifth of freshly burned land (-0.013 to -0.014), and left the MODIS shrubland step at -0.020 to -0.021.
 
+## The 2012 to 2013 switch after the correction (Phase 5 rerun, Nov 16)
+
+The sensor-switch check compares the change in the recovery index across the 2012 to 2013 switch with its change in a typical year, in older fires.
+
+- Forest: the jump is now -0.019 (p 0.038); it was -0.003 (p 0.84) on uncorrected NBR.
+- Older shrubland: the drop is unchanged by the correction, -0.272 (p 0.006) against -0.267 (p 0.013) before, so it is not a sensor artifact.
+- All older fires: -0.161 (p 0.001) against -0.150 (p 0.009). The era term of the hazard models is unchanged (shrubland 1.85, p 0.060).
+
 ## NDVI: pooled band lines, adopted as an override (Nov 16)
 
 Each Landsat 5 and 7 scene's red and NIR are mapped to the Landsat 8 scale by lines fitted per band (Landsat 7 to 8 on 2013 to 2016, Landsat 5 to 7 on 1999 to 2011, Landsat 5 chained), NDVI is computed per scene and the summer median taken. No BRDF normalization. The selection rule did not select this candidate; Christian adopted it knowing the failures below.
