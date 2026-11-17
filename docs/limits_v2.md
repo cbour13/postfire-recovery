@@ -53,3 +53,10 @@ Stored NDVI (Landsat 5 and 7 bands adjusted with the Earth Engine tutorial's coe
 ## The tolerance itself (Christian, Nov 16)
 
 The 0.005 tolerance for sensor checks was set stricter than published practice, in error. It was based on a quarter of year-to-year noise, not on a published standard, and no such standard exists. All results remain reported against the pre-set 0.005 as they came out.
+
+## Weather (Phase 6, Nov 17)
+
+Found while building the fire-wide weather for the rain model (`data/results_v2/rain/weather_centre_check.csv`):
+
+- For five fires (THOMAS, ALAMO, EL DORADO, POWER, COYOTE) the stored centre-cell series is the gridMET cell next to the one that holds the fire's centroid, one cell to the north or east. The Nov 8 download asked for the centroid at gridMET's nominal scale without naming gridMET's own grid. At the centroid's own cell the registered rain measure would be 122.0 instead of 127.8 for COYOTE, 53.3 instead of 48.2 for EL DORADO, 88.2 instead of 84.2 for THOMAS, 135.4 instead of 134.5 for POWER and 90.0 instead of 90.3 for ALAMO. H3 as registered keeps the stored series; a robustness row with the centroid's own cell gives +0.0050 per 10 points (p 0.62) against +0.0055 (p 0.58).
+- For the other 31 fires the stored series equals the centroid's cell on every day but one: gridMET marks September 12 to 30, 2026 as provisional and has revised the temperatures of September 30 since Nov 8 at 29 of them (minimum by up to 1.9 deg C, maximum by up to 2.8 deg C; precipitation unchanged). The stored series is kept, so the centre-cell and fire-wide series are of two download dates for that one day.
