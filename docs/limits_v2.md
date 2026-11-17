@@ -34,6 +34,12 @@ Other checks of the adopted NDVI:
 - At very dark pixels the mapped red can turn negative (the chained Landsat 5 red line is negative below a raw red of 0.0112), which pushes a scene's NDVI above 1. Five point-summers have a corrected summer NDVI above 1 (1.0009 to 1.0170), at three deep-shadow burned points of the HONEYDEW fire.
 - Clip rule (Christian, Nov 16): every corrected NDVI value is clipped to the range -1 to 1 after the band correction. It changes those five point-summers and no other: point `b_0033` in 1996 (1.0031) and point `b_0737` in 1997 (1.0011), both before the pre-trend window; point `b_0085` in 1996 (1.0009, before the pre-trend window), 2001 (1.0066, a baseline summer) and 2011 (1.0170, post-fire year 8). One kept burned point therefore has a clipped baseline summer and a clipped post-fire summer in the NDVI robustness check.
 
+How far the corrected NDVI moves from the stored NDVI (a check added on Nov 16 after the build; kept points, summers through 2012; `data/results_v2/ndvi_change_check/`):
+
+- Typical change +0.042 (median; +0.056 in forest, +0.022 in shrubland); 1st to 99th percentile -0.039 to +0.109; extremes -0.197 and +0.293.
+- 8,062 point-summers (2.1%) at 3,003 points change by more than 0.10, almost all upward, and 322 at 154 points by more than 0.15. They concentrate in forest, in summers seen by Landsat 5 only, in the HONEYDEW fire (43% of them) and at dark pixels: 44% of point-summers with a median raw red under 0.015 change by more than 0.10, against 0.1% where red is 0.03 or more.
+- 1,169 kept points (764 burned, 405 controls) have a change over 0.10 in a baseline summer or in a summer that decides a burned point's year-3 or year-15 NDVI status. A robustness row added after the build reports the NDVI results with those points left out.
+
 Stored NDVI (Landsat 5 and 7 bands adjusted with the Earth Engine tutorial's coefficients) remains available in the stored-NDVI build (builds 6 and 10).
 
 ## The tolerance itself (Christian, Nov 16)
