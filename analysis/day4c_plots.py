@@ -18,8 +18,9 @@ from pretrend_plots import (FOREST, GRID, INK, INK_2, NEUTRAL, RAMP, SHADE, SHRU
 from curves_plots import _axes_common, _band
 
 REPO = Path(__file__).resolve().parents[1]
-RESULTS = REPO / "data" / "results"
-FIGURES = REPO / "docs" / "figures"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
+FIGURES = result_paths.FIGURES
 VEG_COLOR = {"forest": FOREST, "shrubland": SHRUB}
 EQUAL_MIX = "older_recent_equal_mix"
 

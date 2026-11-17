@@ -52,8 +52,9 @@ import survival as sv  # noqa: E402
 from points4c import Points, VEG_GROUPS, warehouse_outcomes  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
-FIGURES = ROOT / "docs" / "figures"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
+FIGURES = result_paths.FIGURES
 SEVERITIES = (1, 2, 3, 4)
 REPORT_YEARS = (5, 10, 15)
 BOUNDS = ("upper", "lower")

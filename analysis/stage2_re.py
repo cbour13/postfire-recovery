@@ -30,7 +30,8 @@ sys.path.insert(0, str(ROOT / "analysis"))
 import cr2  # noqa: E402
 import stage2  # noqa: E402
 
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 R_SCRIPT = Path(__file__).resolve().parent / "metafor_check.R"
 TERMS = ["rain_per10", "forest", "recent"]
 

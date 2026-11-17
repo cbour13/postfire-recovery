@@ -13,6 +13,7 @@ import pandas as pd
 
 from pretrend_plots import FOREST, GRID, INK, INK_2, RAMP, SHADE, SHRUB, _figure, _save
 
+import result_paths  # noqa: E402
 REPO = Path(__file__).resolve().parents[1]
 PLOT_LAST_YEAR = 16
 BINS = [("1-5", 1, 5), ("6-10", 6, 10), ("11-15", 11, 15), ("16+", 16, PLOT_LAST_YEAR)]
@@ -88,6 +89,6 @@ def plot_all(table, steps, figures):
 
 
 if __name__ == "__main__":
-    results = REPO / "data" / "results"
+    results = result_paths.RESULTS
     plot_all(pd.read_csv(results / "curves.csv", dtype={"group": str}),
-             pd.read_csv(results / "curves_thresholds.csv"), REPO / "docs" / "figures")
+             pd.read_csv(results / "curves_thresholds.csv"), result_paths.FIGURES)

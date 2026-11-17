@@ -45,7 +45,8 @@ from scipy.special import expit
 
 ROOT = Path(__file__).resolve().parents[1]
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 INDICES = ("nbr", "ndvi")
 EVENTS = ("reburn", "management")
 YEAR_BINS = [("1-2", 1, 2), ("3-5", 3, 5), ("6-10", 6, 10), ("11-15", 11, 15), ("16+", 16, None)]

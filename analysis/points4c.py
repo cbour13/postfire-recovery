@@ -18,7 +18,8 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 VEG_GROUPS = ("forest", "shrubland")
 
 

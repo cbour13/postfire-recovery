@@ -48,8 +48,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
-FIGURES = ROOT / "docs" / "figures"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
+FIGURES = result_paths.FIGURES
 R_CHECK = Path(__file__).resolve().parent / "cloglog_check.R"
 LEVEL = 0.95
 PERIODS = (("1-5", 1, 5), ("6-10", 6, 10), ("11+", 11, None))

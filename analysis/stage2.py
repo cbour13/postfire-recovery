@@ -39,7 +39,8 @@ sys.path.insert(0, str(ROOT / "analysis"))
 import cr2  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 LEVEL = 0.95
 PRE_YEARS = (-6, -5, -4, -3, -2, -1)
 FAMILY = {"rain_per10": "H3", "recent": "H5"}

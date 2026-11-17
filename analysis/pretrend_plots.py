@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
+import result_paths  # noqa: E402
 REPO = Path(__file__).resolve().parents[1]
 SURFACE = "#fcfcfb"
 INK = "#0b0b0b"
@@ -217,9 +218,9 @@ def plot_all(es, pt, bounds, breakdown, cases, m_grid, m_multiples, figures):
 
 if __name__ == "__main__":
     from pretrend import M_GRID, M_MULTIPLES
-    results = REPO / "data" / "results"
+    results = result_paths.RESULTS
     plot_all(pd.read_csv(results / "event_study.csv"), pd.read_csv(results / "pretrend_test.csv"),
              pd.read_csv(results / "honestdid_bounds.csv"),
              pd.read_csv(results / "honestdid_breakdown.csv"),
              json.loads((results / "honestdid_cases.json").read_text()), M_GRID, M_MULTIPLES,
-             REPO / "docs" / "figures")
+             result_paths.FIGURES)

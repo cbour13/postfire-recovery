@@ -34,7 +34,8 @@ import km  # noqa: E402
 import robustness as rb  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 INDICES = ("nbr", "ndvi")
 
 

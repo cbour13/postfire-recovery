@@ -44,7 +44,8 @@ import hazard  # noqa: E402
 import wild_bootstrap as wb  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 SWITCH_SUMMER = 2013          # first Landsat 8 summer (extract/ndvi_annual.py); main() reads
                               # the build's own value, last_summer + 1 of raw_nbr_calibration
 SEED = 42

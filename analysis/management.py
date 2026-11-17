@@ -53,8 +53,9 @@ import wild_bootstrap as wb  # noqa: E402
 import config  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
-FIGURES = ROOT / "docs" / "figures"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
+FIGURES = result_paths.FIGURES
 SEED = config.SEED
 HORIZON = config.HORIZON
 ALPHA = config.ALPHA

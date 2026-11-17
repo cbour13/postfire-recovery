@@ -23,7 +23,8 @@ from pretrend_plots import FOREST, GRID, INK, INK_2, SHRUB, SURFACE, _style  # n
 
 REPO = Path(__file__).resolve().parents[1]
 WAREHOUSE = REPO / "data" / "warehouse.duckdb"
-FIGURE = REPO / "docs" / "figures" / "day4_control_comparison.png"
+import result_paths  # noqa: E402
+FIGURE = result_paths.FIGURES / "day4_control_comparison.png"
 BURNED, CONTROL = SHRUB, FOREST    # orange for burned land, blue for unburned controls
 
 

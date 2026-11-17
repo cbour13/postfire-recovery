@@ -46,7 +46,8 @@ import wild_bootstrap as wb  # noqa: E402
 import config  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 SEED = config.SEED
 LEVEL = config.LEVEL
 N_DRAWS_FAMILY = config.N_DRAWS_WILD

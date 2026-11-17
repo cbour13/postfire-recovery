@@ -91,7 +91,8 @@ import wild_bootstrap as wb  # noqa: E402
 from points4c import Points  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 SAMPLING_AREAS = ROOT / "data" / "interim" / "sampling_areas.gpkg"
 SEED = 42
 N_DRAWS = 999

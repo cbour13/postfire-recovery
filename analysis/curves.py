@@ -42,8 +42,9 @@ from intermediate_models import _quantile_sorted  # noqa: E402
 import bootstrap as bs  # noqa: E402
 
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
-FIGURES = ROOT / "docs" / "figures"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
+FIGURES = result_paths.FIGURES
 VEG_GROUPS = ("forest", "shrubland")
 FIRE_GROUPS = ("older", "recent")
 SEVERITIES = (1, 2, 3, 4)

@@ -64,7 +64,8 @@ from scipy import stats
 
 ROOT = Path(__file__).resolve().parents[1]
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
 FIRES_FILE = RESULTS / "landtrendr_fires.txt"
 EE_PROJECT = "postfire-recovery-512320"        # extract/ndvi_annual.py
 SEED = 42

@@ -38,8 +38,9 @@ import bootstrap as bs  # noqa: E402
 
 REPO = ROOT.parent
 WAREHOUSE = REPO / "data" / "warehouse.duckdb"
-RESULTS = REPO / "data" / "results"
-FIGURES = REPO / "docs" / "figures"
+import result_paths  # noqa: E402
+RESULTS = result_paths.RESULTS
+FIGURES = result_paths.FIGURES
 INDICES = ("nbr", "ndvi")
 WEIGHTINGS = ("ipcw", "area")
 PRE_YEARS = [-6, -5, -4, -3, -2, -1]
