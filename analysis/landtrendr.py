@@ -303,7 +303,10 @@ def summer_nbr(ee, summer, region, line=None):
     n = ee.Image(ee.Algorithms.If(merged.size().gt(0), merged.count(), ee.Image.constant(0)))
     if line is not None and summer <= line[2]:
         med = med.multiply(line[1]).add(line[0])
-    seg = med.multiply(-1).updateMask(n.gte(MIN_CLEAR)).rename("neg_nbr")
+    # toFloat: Earth Engine's LandTrendr wants every image of the series to carry
+    # the same band type; the line narrows the declared value range of the
+    # summers it touches, which a cast to plain float undoes (values unchanged).
+    seg = med.multiply(-1).toFloat().updateMask(n.gte(MIN_CLEAR)).rename("neg_nbr")
     return seg.set("system:time_start", ee.Date.fromYMD(summer, 7, 15).millis())
 
 
