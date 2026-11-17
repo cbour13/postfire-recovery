@@ -63,6 +63,25 @@ Checks (letters as in the 4D brief):
      vegetation-blind
   f  (sensor switch) is in analysis/sensor_switch.py.
 
+Rows added for the Phase 5 rerun (plan brief v13, 5.4; amendment 1, 5.6):
+  one row per robustness build, the main set on that build's own warehouse
+  with the censoring weights refitted and its own block size: era-consistent
+  cutoffs on the corrected scale (build 1), registered cutoffs on the
+  corrected scale (2), the NBR screen at 0.05 and 0.15 (3, the h rows),
+  uncorrected NBR (4), block size held at 2,500 m (5), stored NDVI, which is
+  builds 6 and 10 in one since the main NBR is the index-level line (the NDVI
+  index on that build), the corrections on forest fires only (7, NBR and
+  NDVI rows), and the trend-fit cutoffs 0.03 and 0.05 (8, 9).
+  ndvi_without_large_changes (added by Christian on Nov 16 after the build):
+  the NDVI index with the kept points left out that have a corrected-minus-
+  stored NDVI change over 0.10 in a baseline or status-deciding summer
+  (analysis/ndvi_change_check.py lists them); burned ones leave the sample,
+  controls leave the weights, trends, recovery indexes and thresholds (Day 3
+  Part B rerun on the remaining points).
+Every row also reports the kept burned and control points of its warehouse,
+and, for older fires, the share recovered by year 15 and the share not
+recovered by 2026 by vegetation group and severity (M2_*, notrec2026_*).
+
 Writes data/results/robustness.csv (one row per check),
 robustness_controls_2_5km.csv and robustness_reburn_targeting.csv.
 Usage: .venv/bin/python analysis/robustness.py
@@ -94,6 +113,7 @@ WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 import result_paths  # noqa: E402
 RESULTS = result_paths.RESULTS
 SAMPLING_AREAS = ROOT / "data" / "interim" / "sampling_areas.gpkg"
+NDVI_POINTS_CSV = ROOT / "data" / "results_v2" / "ndvi_change_check" / "points_large_change.csv"
 SEED = 42
 N_DRAWS = 999
 ALL_PARTS = ("M1", "M2", "M3", "M4")
@@ -313,23 +333,12 @@ def own_baseline(inp, con):
     return replace(inp, summers=swap(inp.summers), control_ri=swap(inp.control_ri))
 
 
-def controls_2_5km(inp, con):
-    """c: Day 3 Part B (sql/intermediate_models.py) on burned points and the
-    controls at least INNER_KM from their fire's perimeter."""
-    import geopandas as gpd
-    pts = im.load_kept_points(con)
-    ctrl = pts[pts["is_control"]]
-    xy = im.to_albers(ctrl).set_index(ctrl.index)
-    dist = distance_to_perimeter(xy, gpd.read_file(SAMPLING_AREAS, layer="perimeter"))
-    keep = set(ctrl.loc[far_controls(dist).to_numpy(), "point_id"])
-    sub = pts[~pts["is_control"] | pts["point_id"].isin(keep)].reset_index(drop=True)
+def part_b_on(inp, con, pts, sub):
+    """Day 3 Part B (sql/intermediate_models.py: control weights, trends,
+    recovery indexes) rerun on a subset of the kept points; returns the
+    variant's post-fire summers, the control-summers behind the thresholds
+    and the balance table. pts: every kept point; sub: the rows of it to use."""
     weights, _, balance = im.fit_control_weights(sub)
-    per_fire = (balance.groupby(["event_id", "fire_name"], as_index=False)
-                .agg(n_controls=("n_controls", "first"), effective_n=("effective_n", "first"),
-                     share_to_target=("share_to_target", "first"),
-                     converged=("converged", "all"),
-                     worst_std_diff=("std_diff_after", lambda s: s.abs().max())))
-    per_fire["n_controls_all"] = per_fire["event_id"].map(ctrl.groupby("event_id").size())
     summers = im.load_point_summers(con)
     summers = summers[summers["point_id"].isin(set(sub["point_id"]))]
     trends, _ = im.fit_control_trends(summers, weights)
@@ -345,9 +354,52 @@ def controls_2_5km(inp, con):
     c["block"] = im.block_ids(cxy["x"], cxy["y"], inp.block_size)
     cols = ["event_id", "veg_group", "point_id", "rel_year", "ri_nbr", "ri_ndvi", "weight",
             "longitude", "latitude", "block"]
-    return replace(inp, summers=s, control_ri=c[cols].sort_values(["event_id", "point_id",
-                                                                    "rel_year"])
-                   .reset_index(drop=True), info={"controls_2_5km": per_fire})
+    return s, c[cols].sort_values(["event_id", "point_id", "rel_year"]).reset_index(drop=True), balance
+
+
+def controls_2_5km(inp, con):
+    """c: Day 3 Part B (sql/intermediate_models.py) on burned points and the
+    controls at least INNER_KM from their fire's perimeter."""
+    import geopandas as gpd
+    pts = im.load_kept_points(con)
+    ctrl = pts[pts["is_control"]]
+    xy = im.to_albers(ctrl).set_index(ctrl.index)
+    dist = distance_to_perimeter(xy, gpd.read_file(SAMPLING_AREAS, layer="perimeter"))
+    keep = set(ctrl.loc[far_controls(dist).to_numpy(), "point_id"])
+    sub = pts[~pts["is_control"] | pts["point_id"].isin(keep)].reset_index(drop=True)
+    s, c, balance = part_b_on(inp, con, pts, sub)
+    per_fire = (balance.groupby(["event_id", "fire_name"], as_index=False)
+                .agg(n_controls=("n_controls", "first"), effective_n=("effective_n", "first"),
+                     share_to_target=("share_to_target", "first"),
+                     converged=("converged", "all"),
+                     worst_std_diff=("std_diff_after", lambda s: s.abs().max())))
+    per_fire["n_controls_all"] = per_fire["event_id"].map(ctrl.groupby("event_id").size())
+    return replace(inp, summers=s, control_ri=c, info={"controls_2_5km": per_fire})
+
+
+def read_listed_points(path=NDVI_POINTS_CSV):
+    """The kept points analysis/ndvi_change_check.py lists (a corrected-minus-
+    stored NDVI change over 0.10 in a baseline or status-deciding summer)."""
+    if not Path(path).exists():
+        raise SystemExit(f"{path} missing: run analysis/ndvi_change_check.py first")
+    return set(pd.read_csv(path)["point_id"])
+
+
+def without_listed_points(inp, con):
+    """The listed points left out everywhere (Christian's row of Nov 16, added
+    after the build): burned ones leave the sample, controls leave the
+    weights, trends, recovery indexes and thresholds."""
+    listed = read_listed_points()
+    pts = im.load_kept_points(con)
+    sub = pts[~pts["point_id"].isin(listed)].reset_index(drop=True)
+    s, c, balance = part_b_on(inp, con, pts, sub)
+    left = pts[pts["point_id"].isin(listed)]
+    info = pd.DataFrame([{"listed_points": len(listed), "kept_points_left_out": len(left),
+                          "burned_left_out": int((~left["is_control"]).sum()),
+                          "controls_left_out": int(left["is_control"].sum()),
+                          "smallest_effective_n": float(balance["effective_n"].min())}])
+    out = replace(inp, summers=s, control_ri=c, info={"ndvi_points_left_out": info})
+    return keep_points(out, ~out.points["point_id"].isin(listed).to_numpy())
 
 
 def disturbance(inp, con):
@@ -368,9 +420,11 @@ def disturbance(inp, con):
 
 def six_summer(inp, con):
     """j: RI6 for burned and control summers (module docstring)."""
+    # Inclusion (a value above 0) reads the original values, nbr_raw and the
+    # stored NDVI (plan brief v13, D8; ndvi is a corrected column since Nov 16).
     pre = con.execute("""
         SELECT s.point_id, s.rel_year, s.valid AND s.is_natural AS valid, s.nbr, s.nbr_raw, s.ndvi,
-               k.baseline_nbr, k.baseline_ndvi
+               s.ndvi_stored AS ndvi_raw, k.baseline_nbr, k.baseline_ndvi
         FROM stg_point_summer AS s JOIN stg_point_screen AS k USING (point_id)
         WHERE k.keep AND s.rel_year BETWEEN -6 AND -1
     """).df()
@@ -510,6 +564,25 @@ def stage2_part(inp, effects):
     return res
 
 
+def km_headline(stat):
+    """From a Kaplan-Meier statistic, for older fires and the upper bound: the
+    share recovered by year 15 (M2_*) and the share not recovered by 2026
+    (notrec2026_*), by vegetation group and severity 1 to 4 and all."""
+    res = {}
+    for veg in km.VEG_GROUPS:
+        for sev in ("1", "2", "3", "4", "all"):
+            res[f"M2_{veg}_{sev}"] = stat[f"F|older|upper|{veg}|{sev}|15"]
+            res[f"notrec2026_{veg}_{sev}"] = stat[f"notrec2026|older|upper|{veg}|{sev}"]
+    return res
+
+
+def kept_counts(con):
+    """Kept burned and control points of a warehouse."""
+    rows = dict(con.execute("SELECT p.is_control, count(*) FROM stg_points AS p JOIN stg_point_screen AS k "
+                            "USING (point_id) WHERE k.keep GROUP BY 1").fetchall())
+    return {"n_kept_burned": int(rows.get(False, 0)), "n_kept_controls": int(rows.get(True, 0))}
+
+
 def run_variant(v, n_draws=N_DRAWS, family_draws=None, intervals=True, return_inputs=False):
     """The main set for one variant (module docstring). family_draws: Webb
     draws for M1 and M3 (default n_draws)."""
@@ -517,6 +590,7 @@ def run_variant(v, n_draws=N_DRAWS, family_draws=None, intervals=True, return_in
     start = time.perf_counter()
     con = duckdb.connect(str(v.warehouse), read_only=True)
     inp = load_inputs(con)
+    kept = kept_counts(con)
     if v.prepare is not None:
         inp = v.prepare(inp, con)
     con.close()
@@ -528,17 +602,14 @@ def run_variant(v, n_draws=N_DRAWS, family_draws=None, intervals=True, return_in
            "parts": " ".join(v.parts), "n_points": pts.n,
            "n_fires": inp.points["event_id"].nunique(),
            "n_clusters": inp.points["cluster_id"].nunique(),
-           "n_draws": family_draws, "block_size_m": inp.block_size}
+           "n_draws": family_draws, "block_size_m": inp.block_size, **kept}
     if "M1" in v.parts or "M4" in v.parts:
         s1, effects = stage1_part(inp, pts, n_draws, family_draws, intervals)
         res.update(s1)
         if "M4" in v.parts:
             res.update(stage2_part(inp, effects))
     if "M2" in v.parts:
-        stat = km.KMStatistic(pts)(out)
-        for veg in km.VEG_GROUPS:
-            for sev in ("4", "all"):
-                res[f"M2_{veg}_{sev}"] = stat[f"F|older|upper|{veg}|{sev}|15"]
+        res.update(km_headline(km.KMStatistic(pts)(out)))
     if "M3" in v.parts:
         d = IndexH4(pts, v.idx).build(out, thresholds, pts.ipcw, "upper")
         r = h4.test_h4(d, n_draws=family_draws, seed=SEED, interval=intervals)
@@ -584,6 +655,32 @@ VARIANTS = [
             weights="refit"),
     Variant("k", "common_threshold", "one common threshold per bin", thresholds="common",
             parts=("M2", "M3"), draws=9999),
+    # One row per robustness build (plan brief v13, 5.4; amendment 1, 5.6); the
+    # NBR screens of build 3 are the two h rows above.
+    Variant("build 1", "era_consistent_cutoffs", "era-consistent cutoffs on the corrected scale",
+            warehouse=ROOT / "data" / "warehouse_screens-translated.duckdb", weights="refit"),
+    Variant("build 2", "registered_cutoffs_corrected", "registered cutoffs on the corrected scale",
+            warehouse=ROOT / "data" / "warehouse_screens-registered.duckdb", weights="refit"),
+    Variant("build 4", "nbr_uncorrected", "uncorrected NBR (NDVI corrected)",
+            warehouse=ROOT / "data" / "warehouse_rawnbr.duckdb", weights="refit"),
+    Variant("build 5", "block_2500", "block size held at 2,500 m",
+            warehouse=ROOT / "data" / "warehouse_block2500.duckdb", weights="refit"),
+    Variant("builds 6 and 10", "ndvi_stored",
+            "NDVI index on stored NDVI (builds 6 and 10 are one build: with the index-level line as the "
+            "main NBR, stored NDVI is also the previous method for both indices)", idx="ndvi",
+            warehouse=ROOT / "data" / "warehouse_ndvistored.duckdb", weights="refit"),
+    Variant("build 7", "corrections_forest_only", "corrections on forest fires only (NBR)",
+            warehouse=ROOT / "data" / "warehouse_corrforest.duckdb", weights="refit"),
+    Variant("build 7", "corrections_forest_only_ndvi", "corrections on forest fires only (NDVI index)",
+            idx="ndvi", warehouse=ROOT / "data" / "warehouse_corrforest.duckdb", weights="refit"),
+    Variant("build 8", "trend_cutoff_003", "control summers with raw NBR at or below 0.03 out of the trend fit",
+            warehouse=ROOT / "data" / "warehouse_trend003.duckdb", weights="refit"),
+    Variant("build 9", "trend_cutoff_005", "control summers with raw NBR at or below 0.05 out of the trend fit",
+            warehouse=ROOT / "data" / "warehouse_trend005.duckdb", weights="refit"),
+    Variant("a", "ndvi_without_large_changes",
+            "NDVI index without the kept points whose corrected NDVI moved by more than 0.10 in a baseline or "
+            "status-deciding summer (added Nov 16 after the build)", idx="ndvi",
+            prepare=without_listed_points, weights="refit"),
 ]
 
 
@@ -693,6 +790,8 @@ def main():
         extra["controls_2_5km"].to_csv(RESULTS / "robustness_controls_2_5km.csv", index=False)
     if "disturbance_flags" in extra:
         extra["disturbance_flags"].to_csv(RESULTS / "robustness_disturbance_flags.csv", index=False)
+    if "ndvi_points_left_out" in extra:
+        extra["ndvi_points_left_out"].to_csv(RESULTS / "robustness_ndvi_points_left_out.csv", index=False)
 
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
     inp = load_inputs(con)

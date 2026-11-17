@@ -48,6 +48,16 @@ in year 1 that we call recovered later, and their share at severity 1 or 2
 from the saved LandTrendr values in landtrendr_points.csv against the current
 warehouse (refresh_ours) and rewrites both files; the source check is left
 empty, since it needs LandTrendr's input series.
+
+Corrected inputs (Christian's Q2 answer, option a; Phase 5): the series takes
+the warehouse's own NBR correction. With the index-level line as the main NBR
+(raw_correction_switches), each summer's median through 2012 becomes
+intercept + slope x median before segmentation, and the source check compares
+with the warehouse's corrected nbr. The frozen pick of fires and the saved
+raw-input run stay in the archive (data/results); when the results folder is
+another one (RESULTS_DIR), --from-saved writes the raw-input comparison
+beside the corrected run as landtrendr_points_rawinput.csv and
+landtrendr_agreement_rawinput.csv.
 Usage: .venv/bin/python -I analysis/landtrendr.py --pick   (once, first)
        .venv/bin/python -I analysis/landtrendr.py
        .venv/bin/python -I analysis/landtrendr.py --summaries
@@ -66,7 +76,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 import result_paths  # noqa: E402
 RESULTS = result_paths.RESULTS
-FIRES_FILE = RESULTS / "landtrendr_fires.txt"
+FIRES_FILE = result_paths.ARCHIVE / "landtrendr_fires.txt"   # the frozen pick of Nov 9
 EE_PROJECT = "postfire-recovery-512320"        # extract/ndvi_annual.py
 SEED = 42
 YEARS_BEFORE = 7
@@ -196,7 +206,8 @@ def write_from_saved():
     check (LandTrendr's input against stored NBR) needs Earth Engine, so
     source_vs_stored_max_gap and seconds are left empty."""
     import duckdb
-    saved = pd.read_csv(RESULTS / "landtrendr_points.csv")
+    saved = pd.read_csv(result_paths.ARCHIVE / "landtrendr_points.csv").drop(columns="inputs", errors="ignore")
+    points_path, agreement_path = saved_run_targets(RESULTS, result_paths.ARCHIVE)
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
     ours = con.execute("""
         SELECT m.point_id, m.event_id, m.recovered_nbr, m.recovery_upper_nbr, m.year15_status_nbr
@@ -217,8 +228,38 @@ def write_from_saved():
                         "source_vs_stored_max_gap": np.nan, "seconds": np.nan,
                         "n_no_longer_compared": dropped[(event_id, run)]})
         print(summary[-1])
-    points.to_csv(RESULTS / "landtrendr_points.csv", index=False)
-    pd.DataFrame(summary).to_csv(RESULTS / "landtrendr_agreement.csv", index=False)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    points.assign(inputs="raw (saved run of Nov 9)").to_csv(points_path, index=False)
+    pd.DataFrame(summary).assign(inputs="raw (saved run of Nov 9)").to_csv(agreement_path, index=False)
+
+
+def line_value(nbr, summer, line):
+    """A summer's NBR under the index-level line (intercept, slope, last
+    summer), or unchanged when there is no line or the summer is later."""
+    if line is None or summer > line[2]:
+        return nbr
+    return line[0] + line[1] * nbr
+
+
+def series_line(con):
+    """The line the LandTrendr series takes so that it follows the warehouse's
+    NBR: (intercept, slope, last_summer) when the warehouse's NBR is the
+    index-level line, None when it is the stored value."""
+    correction = con.execute("SELECT nbr_correction FROM raw_correction_switches").fetchone()[0]
+    if correction == "none":
+        return None
+    if correction != "indexmap":
+        raise SystemExit("the warehouse's NBR is the band correction; the LandTrendr series cannot follow it")
+    intercept, slope, last, on = con.execute("SELECT intercept, slope, last_summer, switch_on FROM raw_nbr_calibration").fetchone()
+    return (float(intercept), float(slope), int(last)) if on else None
+
+
+def saved_run_targets(results, archive):
+    """Where --from-saved writes: in place when the results folder is the
+    archive (the Nov 11 behaviour), under _rawinput names beside a new run."""
+    if Path(results) == Path(archive):
+        return Path(results) / "landtrendr_points.csv", Path(results) / "landtrendr_agreement.csv"
+    return Path(results) / "landtrendr_points_rawinput.csv", Path(results) / "landtrendr_agreement_rawinput.csv"
 
 
 def fill_years(years, fitted, all_years):
@@ -237,8 +278,10 @@ def sensors_for(summer):
     return ["L8", "L9"] if summer >= 2022 else ["L8"]
 
 
-def summer_nbr(ee, summer, region):
-    """Day 2's summer median NBR (unadjusted), masked below MIN_CLEAR clear scenes.
+def summer_nbr(ee, summer, region, line=None):
+    """Day 2's summer median NBR (unadjusted bands; with a line, the median
+    through its last summer becomes intercept + slope x median, the
+    warehouse's index-level correction), masked below MIN_CLEAR clear scenes.
     Dated July 15: LandTrendr labels an image dated January 1 00:00 UTC with the
     year before (seen on a test point), so the date sits mid-summer."""
     def scene(image, nir, swir2):
@@ -258,15 +301,17 @@ def summer_nbr(ee, summer, region):
     empty = ee.Image.constant(0).rename("nbr").updateMask(0)
     med = ee.Image(ee.Algorithms.If(merged.size().gt(0), merged.median(), empty)).select("nbr")
     n = ee.Image(ee.Algorithms.If(merged.size().gt(0), merged.count(), ee.Image.constant(0)))
+    if line is not None and summer <= line[2]:
+        med = med.multiply(line[1]).add(line[0])
     seg = med.multiply(-1).updateMask(n.gte(MIN_CLEAR)).rename("neg_nbr")
     return seg.set("system:time_start", ee.Date.fromYMD(summer, 7, 15).millis())
 
 
-def run_fire(ee, points, first_summer, settings):
+def run_fire(ee, points, first_summer, settings, line=None):
     """LandTrendr on one fire's points; long table point_id, summer_year,
     source_nbr, fitted_nbr (observed summers only)."""
     region = ee.Geometry.MultiPoint(points[["longitude", "latitude"]].to_numpy().tolist())
-    series = ee.ImageCollection([summer_nbr(ee, y, region)
+    series = ee.ImageCollection([summer_nbr(ee, y, region, line)
                                  for y in range(first_summer, LAST_SUMMER + 1)])
     result = ee.Algorithms.TemporalSegmentation.LandTrendr(timeSeries=series, **settings)
     image = result.select("LandTrendr")
@@ -349,6 +394,10 @@ def main():
     written = FIRES_FILE.read_text()
     if not all(e in written for e in fires["event_id"]):
         raise SystemExit(f"{FIRES_FILE.name} does not list the drawn fires")
+    line = series_line(con)
+    inputs = "raw" if line is None else f"index-level line through {line[2]}"
+    stored_column = "nbr_raw" if line is None else "nbr"
+    print(f"LandTrendr inputs: {inputs}")
 
     point_rows, summary = [], []
     for fire in fires.itertuples():
@@ -363,10 +412,11 @@ def main():
             SELECT DISTINCT y.summer_year, y.rel_year FROM mart_point_year AS y
             WHERE y.event_id = ? AND NOT y.is_control
         """, [fire.event_id]).df().set_index("summer_year")["rel_year"]
-        # LandTrendr's series is unadjusted NBR, so the source check compares it
-        # with the raw column, not the harmonized nbr (Landsat 8 scale through 2012).
-        stored = con.execute("""
-            SELECT y.point_id, s.summer_year, s.nbr_raw AS nbr FROM mart_point_year AS y
+        # The source check compares LandTrendr's series with the column it is
+        # built to match: the raw NBR, or the warehouse's corrected nbr when the
+        # series takes the index-level line.
+        stored = con.execute(f"""
+            SELECT y.point_id, s.summer_year, s.{stored_column} AS nbr FROM mart_point_year AS y
             JOIN stg_point_summer AS s USING (point_id, summer_year)
             WHERE y.event_id = ? AND NOT y.is_control AND y.valid
         """, [fire.event_id]).df()
@@ -375,7 +425,7 @@ def main():
             runs.append(("recovery_threshold_1", {**SETTINGS, **SENSITIVITY}))
         for run, settings in runs:
             start = time.perf_counter()
-            lt_rows = run_fire(ee, pts, int(fire.ignition_year) - YEARS_BEFORE, settings)
+            lt_rows = run_fire(ee, pts, int(fire.ignition_year) - YEARS_BEFORE, settings, line)
             src = lt_rows.merge(stored, on=["point_id", "summer_year"], how="inner")
             gap = float((src["source_nbr"] - src["nbr"]).abs().max())
             all_years = np.arange(int(fire.ignition_year) - YEARS_BEFORE, LAST_SUMMER + 1)
@@ -405,8 +455,9 @@ def main():
                                    "lt_year"]])
             print(summary[-1])
     con.close()
-    pd.concat(point_rows, ignore_index=True).to_csv(RESULTS / "landtrendr_points.csv", index=False)
-    pd.DataFrame(summary).to_csv(RESULTS / "landtrendr_agreement.csv", index=False)
+    RESULTS.mkdir(parents=True, exist_ok=True)
+    pd.concat(point_rows, ignore_index=True).assign(inputs=inputs).to_csv(RESULTS / "landtrendr_points.csv", index=False)
+    pd.DataFrame(summary).assign(inputs=inputs).to_csv(RESULTS / "landtrendr_agreement.csv", index=False)
 
 
 if __name__ == "__main__":
