@@ -131,6 +131,21 @@ def plot_hazard(hrs, tests, path):
           bottom=0.07)
 
 
+def tipping_footnote(grid, flips):
+    """The result sentence under the tipping-point figure, from the tables:
+    which conclusion flips and where (flips: conclusion -> delta, NaN for
+    none), and whether the Holm-adjusted p is constant over the grid."""
+    lo, hi = grid["delta"].min(), grid["delta"].max()
+    names = {"h4": "H4's significance flips at delta {d:.2f}",
+             "forest_sev4": "the forest severity-4 share crosses 0.5 at delta {d:.2f}"}
+    found = [names[k].format(d=d) for k, d in flips.items() if k in names and d is not None and np.isfinite(d)]
+    text = (f"Neither conclusion flips for delta in [{lo:g}, {hi:g}]." if not found
+            else "Within delta in [{:g}, {:g}]: {}.".format(lo, hi, "; ".join(found)))
+    if grid["h4_p_holm"].nunique() == 1:
+        text += " The Holm-adjusted p is flat because another hypothesis's bound sets Holm's running maximum."
+    return text
+
+
 def plot_tipping(grid, flips, path):
     fig, axes = _figure(1, 3, (15, 4.6))
     ax = axes[0][0]
@@ -172,9 +187,8 @@ def plot_tipping(grid, flips, path):
     fig.text(0.01, 0.005, "Points censored by management before year 15 are imputed at their "
              "severity x vegetation group's Kaplan-Meier rate of recovering by 15, given no "
              "recovery by their censor year, times (1 - delta); other censored points at that rate. "
-             "delta < 0: managed land would have recovered faster than similar land.\nNeither "
-             "conclusion flips for delta in [-1, 1]. The Holm-adjusted p is flat because H1's "
-             "bound (5 x 1/9,999) sets Holm's running maximum.", fontsize=7, color=INK_2)
+             "delta < 0: managed land would have recovered faster than similar land.\n"
+             + tipping_footnote(grid, flips), fontsize=7, color=INK_2)
     _save(fig, "Tipping point: how differently managed land would have to recover to change "
                "the conclusions", path)
 
