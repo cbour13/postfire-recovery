@@ -22,6 +22,9 @@ Versions (all reported):
   d  a plus the previous water year's measure
   e  a fitted on forest fires and on shrubland fires separately
   f  a with centre-cell weather
+  g  a with a rain by vegetation-group interaction: one fit, the forest
+     slope, the shrubland slope and their difference. Added on Nov 17 after
+     the results of a to f were seen (docs/rain_model_spec.md, section 4)
 
 Inference: the wild cluster restricted bootstrap by inference cluster (Webb
 weights, null imposed, 9,999 draws, seed 42) with the 95% interval by test
@@ -82,7 +85,10 @@ VERSIONS = [
     ("e", "forest fires only", {"measures": ["pct"], "group": "forest"}),
     ("e", "shrubland fires only", {"measures": ["pct"], "group": "shrubland"}),
     ("f", "centre-cell weather", {"measures": ["pct"], "weather": "centre"}),
+    ("g", "rain by vegetation group (added Nov 17 after the results were seen)",
+     {"measures": ["pct"], "by_group": True}),
 ]
+REFERENCE_GROUP = "forest"
 
 
 # ------------------------------------------------------------------ the sample
@@ -167,11 +173,26 @@ def measure_column(f, name):
     return name, f[name].astype(float)
 
 
-def design(f, measures, calendar=False):
+def unit_of(term):
+    """The unit of a term; "pct_per10|forest" is that measure's slope in
+    forest fires, "pct_per10|shrubland_minus_forest" the gap between slopes."""
+    name, _, part = term.partition("|")
+    return UNITS[name] + (f", {part.replace('_', ' ')}" + ("" if "_minus_" in part else " fires") if part else "")
+
+
+def design(f, measures, calendar=False, by_group=None):
     """Fire indicators; years since fire by vegetation group (year 2 left
     out); severity by group (class 1 left out); calendar-year indicators if
     asked (the first year left out); dependent indicators dropped; then the
-    measures and the temperature anomaly."""
+    measures and the temperature anomaly.
+
+    by_group writes each measure's interaction with the vegetation group, in
+    one of two forms of the same model:
+      "difference": the measure, then the measure times an indicator for each
+        group other than forest. The first coefficient is the forest slope,
+        the second the other group's slope minus the forest slope.
+      "slopes": the measure times an indicator for each group, so each
+        coefficient is that group's own slope."""
     cols = {f"fire|{e}": f["event_id"] == e for e in sorted(f["event_id"].unique())}
     groups = sorted(f["veg_group"].unique())
     for g in groups:
@@ -188,9 +209,17 @@ def design(f, measures, calendar=False):
         for year in sorted(f["summer_year"].unique())[1:]:
             cols[f"cal|{year}"] = f["summer_year"] == year
     X = drop_dependent(pd.DataFrame(cols, index=f.index).astype(float))
+    if by_group not in (None, "difference", "slopes"):
+        raise ValueError(f"unknown by_group: {by_group}")
     for m in measures:
         name, values = measure_column(f, m)
-        X[name] = values
+        if by_group != "slopes":
+            X[name] = values
+        for g in groups:
+            if by_group == "slopes":
+                X[f"{name}|{g}"] = values * (f["veg_group"] == g)
+            elif by_group == "difference" and g != REFERENCE_GROUP:
+                X[f"{name}|{g}_minus_{REFERENCE_GROUP}"] = values * (f["veg_group"] == g)
     X["temp_anomaly"] = f["temp_anomaly"].astype(float)
     return X
 
@@ -319,12 +348,38 @@ def wcr_test_and_interval(y, X, cluster, j, weights, n_draws=N_DRAWS, seed=SEED,
 
 # ------------------------------------------------------------------ the fits
 
-def fit_version(f, version, label, measures, calendar=False, outcome="d_ri", group=None, weather="firewide"):
+def fit_version(f, version, label, measures, calendar=False, outcome="d_ri", group=None, weather="firewide",
+                by_group=False):
     """One version's rows: every measure and the temperature anomaly with
-    its estimate, both standard errors, the bootstrap p and interval."""
+    its estimate, both standard errors, the bootstrap p and interval.
+
+    by_group (version g) fits the rain by vegetation-group model in its two
+    forms: each group's slope and the temperature anomaly come from the
+    "slopes" form, the difference between slopes from the "difference" form.
+    The two forms are one model, which is checked."""
     if group is not None:
         f = f[f["veg_group"] == group].reset_index(drop=True)
-    X = design(f, measures, calendar=calendar)
+    if not by_group:
+        X = design(f, measures, calendar=calendar)
+        terms = [measure_column(f, m)[0] for m in measures] + ["temp_anomaly"]
+        return _rows(f, X, terms, version, label, outcome, group, weather)
+    slopes = design(f, measures, calendar=calendar, by_group="slopes")
+    gaps = design(f, measures, calendar=calendar, by_group="difference")
+    slope_terms = [c for c in slopes.columns if "|" in c and c.split("|")[0] not in ("fire", "ysf", "sev", "cal")]
+    gap_terms = [c for c in gaps.columns if "_minus_" in c]
+    rows = _rows(f, slopes, slope_terms + ["temp_anomaly"], version, label, outcome, group, weather)
+    rows[len(slope_terms):len(slope_terms)] = _rows(f, gaps, gap_terms, version, label, outcome, group, weather)
+    est = {r["term"]: r["estimate"] for r in rows}
+    for term in gap_terms:
+        name, part = term.split("|")
+        other = part.split("_minus_")[0]
+        if not np.isclose(est[f"{name}|{other}"] - est[f"{name}|{REFERENCE_GROUP}"], est[term], rtol=0, atol=1e-9):
+            raise ValueError("the two forms of the rain by group model disagree")
+    return rows
+
+
+def _rows(f, X, terms, version, label, outcome, group, weather):
+    """Fit y on X and report the listed terms."""
     cols = list(X.columns)
     Xn, y, w = X.to_numpy(), f[outcome].to_numpy(dtype=float), f["w"].to_numpy(dtype=float)
     if np.linalg.matrix_rank(Xn) < Xn.shape[1]:
@@ -335,13 +390,13 @@ def fit_version(f, version, label, measures, calendar=False, outcome="d_ri", gro
     two_way = twoway_variance(y, Xn, w, cluster, year)
     indicators = sum(c.split("|")[0] in ("fire", "ysf", "sev", "cal") for c in cols)
     rows = []
-    for term in [measure_column(f, m)[0] for m in measures] + ["temp_anomaly"]:
+    for term in terms:
         j = cols.index(term)
         boot = wcr_test_and_interval(y, Xn, cluster, j, w)
         if not np.isclose(boot["beta"], beta[j]) or not np.isclose(boot["se"], np.sqrt(one_way[j, j])):
             raise ValueError("the bootstrap's estimate or standard error disagrees with the fit")
         rows.append({"version": version, "label": label, "weather": weather, "outcome": outcome,
-                     "sample": group or "all", "term": term, "unit": UNITS[term], "estimate": beta[j],
+                     "sample": group or "all", "term": term, "unit": unit_of(term), "estimate": beta[j],
                      "se_cluster": np.sqrt(one_way[j, j]),
                      "se_twoway": np.sqrt(two_way[j, j]) if two_way[j, j] > 0 else np.nan,
                      "p_wcr": boot["p"], "ci_lo": boot["ci_lo"], "ci_hi": boot["ci_hi"], "n_draws": N_DRAWS,

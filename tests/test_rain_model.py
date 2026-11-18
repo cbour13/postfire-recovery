@@ -186,3 +186,80 @@ def test_h3_rows_by_construction():
     assert rows.loc["from_ignition_24_months", "beta_per10"] == pytest.approx(own["beta"])
     assert rows.loc["from_ignition", "beta_per10"] == pytest.approx(own["beta"])      # a shift moves the intercept only
     assert rows.loc["centroid_cell", "beta_per10"] == pytest.approx(own["beta"])
+
+
+# ---- version (g): rain by vegetation group (docs/rain_model_spec.md, section
+# 4, added Nov 17 after the results of (a) to (f) were seen). Written before
+# the code.
+# Hand-worked:
+#   Columns. A forest row with 85% of normal and a shrubland row with 120%:
+#     "difference" form: rain 8.5 and 12.0; rain x shrubland 0.0 and 12.0.
+#     "slopes" form: forest rain 8.5 and 0.0; shrubland rain 0.0 and 12.0.
+#   Planted slopes: change = fire effect + 0.002 x rain per 10 points in
+#     forest fires, + 0.007 x rain per 10 points in shrubland fires, + 0.01 x
+#     temperature anomaly. The fit returns forest 0.002, shrubland 0.007 and
+#     their difference 0.007 - 0.002 = 0.005, in both forms.
+#   Reported rows: the two slopes, the difference and the temperature
+#     anomaly; shrubland slope - forest slope = the difference, because the
+#     two forms are the same model.
+
+def test_interaction_columns_by_hand():
+    f = pd.DataFrame({"point_id": ["p", "q"], "event_id": ["F", "S"], "cluster_id": ["F", "S"],
+                      "veg_group": ["forest", "shrubland"], "rel_year": [2, 2], "summer_year": [2010, 2010],
+                      "severity_class": [1, 1], "pct": [85.0, 120.0], "temp_anomaly": [0.3, -0.2], "w": [1.0, 1.0]})
+    D = rmod.design(f, ["pct"], by_group="difference")
+    assert list(D.columns) == ["fire|F", "fire|S", "pct_per10", "pct_per10|shrubland_minus_forest", "temp_anomaly"]
+    assert D["pct_per10"].tolist() == pytest.approx([8.5, 12.0])
+    assert D["pct_per10|shrubland_minus_forest"].tolist() == pytest.approx([0.0, 12.0])
+    S = rmod.design(f, ["pct"], by_group="slopes")
+    assert list(S.columns) == ["fire|F", "fire|S", "pct_per10|forest", "pct_per10|shrubland", "temp_anomaly"]
+    assert S["pct_per10|forest"].tolist() == pytest.approx([8.5, 0.0])
+    assert S["pct_per10|shrubland"].tolist() == pytest.approx([0.0, 12.0])
+    assert list(rmod.design(f, ["pct"]).columns) == ["fire|F", "fire|S", "pct_per10", "temp_anomaly"]   # (a) unchanged
+
+
+def planted_by_group(f):
+    slope = f["veg_group"].map({"forest": 0.002, "shrubland": 0.007})
+    return (f["event_id"].map({"A": 0.02, "B": -0.01, "C": 0.03, "D": 0.0}) + slope * f["pct"] / 10
+            + 0.01 * f["temp_anomaly"])
+
+
+def test_planted_slopes_by_group_are_recovered():
+    f = frame()
+    y = planted_by_group(f).to_numpy()
+    D = rmod.design(f, ["pct"], by_group="difference")
+    S = rmod.design(f, ["pct"], by_group="slopes")
+    assert np.linalg.matrix_rank(D.to_numpy()) == D.shape[1] and np.linalg.matrix_rank(S.to_numpy()) == S.shape[1]
+    d = dict(zip(D.columns, rmod.wls(y, D.to_numpy(), f["w"].to_numpy())))
+    s = dict(zip(S.columns, rmod.wls(y, S.to_numpy(), f["w"].to_numpy())))
+    assert d["pct_per10"] == pytest.approx(0.002, abs=1e-10)
+    assert d["pct_per10|shrubland_minus_forest"] == pytest.approx(0.005, abs=1e-10)
+    assert s["pct_per10|forest"] == pytest.approx(0.002, abs=1e-10)
+    assert s["pct_per10|shrubland"] == pytest.approx(0.007, abs=1e-10)
+    assert d["temp_anomaly"] == pytest.approx(0.01, abs=1e-10) and s["temp_anomaly"] == pytest.approx(0.01, abs=1e-10)
+
+
+def test_version_g_rows():
+    parts = []
+    for k in range(3):                      # 12 fires, each its own cluster: 6 forest, 6 shrubland
+        part = frame()
+        part["y0"] = planted_by_group(part)
+        for col in ("event_id", "cluster_id", "point_id"):
+            part[col] = part[col] + str(k)
+        part["pct"] = part["pct"] + 7.0 * k * (part["rel_year"] % 3)
+        parts.append(part)
+    f = pd.concat(parts, ignore_index=True)
+    slope = f["veg_group"].map({"forest": 0.002, "shrubland": 0.007})
+    f["d_ri"] = f["y0"] + slope * 7.0 * (f["event_id"].str[-1].astype(int)) * (f["rel_year"] % 3) / 10 \
+        + np.random.default_rng(11).normal(0, 0.0005, len(f))
+    rows = pd.DataFrame(rmod.fit_version(f, "g", "rain by vegetation group", ["pct"], by_group=True)).set_index("term")
+    assert list(rows.index) == ["pct_per10|forest", "pct_per10|shrubland", "pct_per10|shrubland_minus_forest",
+                                "temp_anomaly"]
+    est = rows["estimate"]
+    assert est["pct_per10|shrubland"] - est["pct_per10|forest"] == pytest.approx(est["pct_per10|shrubland_minus_forest"], abs=1e-10)
+    assert est["pct_per10|forest"] == pytest.approx(0.002, abs=5e-4)
+    assert est["pct_per10|shrubland"] == pytest.approx(0.007, abs=5e-4)
+    assert est["pct_per10|shrubland_minus_forest"] == pytest.approx(0.005, abs=5e-4)
+    assert ((rows["ci_lo"] < rows["estimate"]) & (rows["estimate"] < rows["ci_hi"])).all()
+    assert rows["p_wcr"].between(0, 1).all() and (rows["point_years"] == len(f)).all() and (rows["clusters"] == 12).all()
+    assert rows.loc["pct_per10|shrubland_minus_forest", "unit"] == "per 10 points of normal, shrubland minus forest"
