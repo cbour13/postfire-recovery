@@ -167,3 +167,62 @@ def test_random_fold_cutoffs_ignore_test_points():
     assert not np.array_equal(ctrl.cutoffs["nbr"]["forest"]["curve"],
                               base.cutoffs["nbr"]["forest"]["curve"])
     con.close()
+
+
+# ---- Phase 8 (docs/model_spec.md, section 9): the fold packs of
+# model/validate_v2.py. Changing everything the held-out fires carry leaves
+# every training-side array identical, for all four labels: the training
+# labels and weights, and each inner split's labels, fitting weights and
+# scoring weights (all on training fires). The held-out side does change. A
+# positive control changes a training fire the same way and the training side
+# moves. The fits read only these arrays and the design rows of the points
+# they are given (tests/test_model_v2.py), and never the outcome sample.
+
+@needs_warehouse
+def test_fold_pack_ignores_held_out_fires():
+    import duckdb
+    import compare_models as cm
+    import label_engine as le
+    import validate_v2 as v2
+    con = duckdb.connect(str(WAREHOUSE), read_only=True)
+    eng = le.LabelEngine(con, n_draws=49)
+    strata, F = cm.make_folds(eng)
+    test_fires = sorted(set(F[(F["repeat"] == 0) & (F["fold"] == 0)]["event_id"]))
+    base = v2.build_pack(eng, strata, 0, 0, test_fires)
+
+    con2 = duckdb.connect(str(WAREHOUSE), read_only=True)
+    eng2 = le.LabelEngine(con2, n_draws=49)
+    _perturb(eng2, test_fires, con2)
+    pert = v2.build_pack(eng2, strata, 0, 0, test_fires, with_outcome=False)
+
+    def training_side_equal(a, b):
+        same = True
+        for label in v2.LABELS:
+            x, y = a["labels"][label], b["labels"][label]
+            tr = x["train"]
+            same &= np.array_equal(x["train"], y["train"]) and np.array_equal(x["test"], y["test"])
+            same &= np.array_equal(x["y"][tr], y["y"][tr]) and np.array_equal(x["w_train"][tr], y["w_train"][tr])
+            for key in ("inner", "inner_registered"):
+                for s, t in zip(x[key], y[key]):
+                    same &= np.array_equal(s["tr"], t["tr"]) and np.array_equal(s["va"], t["va"])
+                    both = np.concatenate([s["tr"], s["va"]])
+                    same &= np.array_equal(s["y"][both], t["y"][both])
+                    same &= np.array_equal(s["w_fit"][s["tr"]], t["w_fit"][s["tr"]])
+                    same &= np.array_equal(s["w_score"][s["va"]], t["w_score"][s["va"]])
+        return bool(same)
+
+    assert training_side_equal(base, pert)
+    te = base["labels"]["main"]["test"]
+    assert not np.array_equal(base["labels"]["main"]["w_test"][te], pert["labels"]["main"]["w_test"][te])
+    assert not np.array_equal(base["labels"]["main"]["y"][te], pert["labels"]["main"]["y"][te])
+
+    # positive control: the same change to a training older forest fire moves the training side
+    fires = eng.fire_table
+    train_older_forest = [f for f in fires[(fires.fire_group == "older") & (fires.veg_group == "forest")].index
+                          if f not in test_fires]
+    con3 = duckdb.connect(str(WAREHOUSE), read_only=True)
+    eng3 = le.LabelEngine(con3, n_draws=49)
+    _perturb(eng3, train_older_forest[:1], con3)
+    assert not training_side_equal(base, v2.build_pack(eng3, strata, 0, 0, test_fires, with_outcome=False))
+    for c in (con, con2, con3):
+        c.close()
