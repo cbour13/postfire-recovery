@@ -39,6 +39,11 @@ A water year runs October 1 to September 30 and is named by the year it ends. No
 - (d) (a) with the previous water year's measure added (the water year ending in summer t - 1); both coefficients are reported.
 - (e) (a) by vegetation group **(reading)**: fitted separately on forest fires and on shrubland fires.
 - (f) (a) with centre-cell weather for the measure and the temperature anomaly.
+- (g) **Added on Nov 17, 2026, after the results of versions (a) to (f) and of the H3 rows had been seen**, on Christian's instruction, and written here before it was run. Version (a), primary measure, with a rain by vegetation-group interaction, to test the forest and shrubland difference directly.
+  - One fit on all point-years. The measure enters once, and once more multiplied by an indicator for shrubland fires. The first coefficient is the forest slope; the second is the shrubland slope minus the forest slope, and its test is the test of the difference.
+  - Everything else is as in (a): the same sample, outcome, fixed effects, weights and inference, and one temperature-anomaly coefficient common to both groups. Because that coefficient is shared, the two slopes need not equal the separate fits of (e) exactly.
+  - Reported: the difference, and each group's slope from the same fit (the same model written with one rain column per group, so each slope has its own bootstrap test and interval).
+  - Unlike (a) to (f), this version was specified knowing what (e) gave for each group. It is labelled "added after the results were seen" wherever it is reported.
 
 ## 5. Two robustness rows for H3
 
