@@ -88,7 +88,45 @@ def sources(meta, weather_manifest):
     return pd.DataFrame(rows, columns=["predictor", "product", "source_and_version", "access"])
 
 
+def build_soil():
+    """features_soil.parquet: point_id, soil_awc, soil_awc_missing for the kept
+    burned points, and the soil row of predictor_sources.csv."""
+    from pyproj import CRS
+    con = duckdb.connect(str(paths.WAREHOUSE), read_only=True)
+    f = con.execute("""SELECT r.point_id, p.event_id, p.fire_name, p.longitude, p.latitude
+                       FROM mart_point_recovery r JOIN stg_points p USING (point_id) ORDER BY r.point_id""").df()
+    con.close()
+    f["soil_water_storage"], f["soil_cells"] = np.nan, 0
+    for event_id, g in f.groupby("event_id"):
+        z = np.load(PREDICTORS / "soil" / f"{event_id}.npz")
+        x, y = Transformer.from_crs("EPSG:4326", CRS.from_wkt(str(z["wkt"])), always_xy=True).transform(
+            g["longitude"].to_numpy(), g["latitude"].to_numpy())
+        transform = tuple(float(v) for v in z["transform"])
+        f.loc[g.index, "soil_water_storage"] = ft.grid_value_at(x, y, z["soil"], transform)
+        f.loc[g.index, "soil_cells"] = ft.cells_sharing(x, y, transform)
+    out = pd.concat([f[["point_id"]], ft.soil_columns(f["soil_water_storage"]), f[["soil_cells"]]], axis=1)
+    out.to_parquet(paths.MODEL_OUT / "features_soil.parquet", index=False)
+    meta = json.loads((PREDICTORS / "manifest.json").read_text())
+    s = meta["sources"]["soil"]
+    src = pd.read_csv(paths.MODEL_OUT / "predictor_sources.csv")
+    src = src[~src["predictor"].str.startswith("soil")]
+    src.loc[len(src)] = ["soil_awc, soil_awc_missing", "California Soil Resource Lab (UC Davis and UC-ANR, with USDA-NRCS), "
+                         "Soil Properties 800m, 'Avail. Water Holding Capacity': SSURGO back-filled with STATSGO, aggregated "
+                         "within 800 m cells; catalog date Oct 1, 2020; no version number; units not stated",
+                         f"{s['asset']} in the Earth Engine community catalog, band {s['band']}, {s['grid']}, updated {s['update_time']}",
+                         f"read {s.get('date_of_access', meta['date_of_access'])} as windows on the layer's grid; "
+                         f"{int((out['soil_cells'] > 1).sum())} kept burned points lie on a line between cells and take the mean "
+                         f"of the cells meeting there; no value at {int(out['soil_awc_missing'].sum())} (value 0 and an indicator)"]
+    src.to_csv(paths.MODEL_OUT / "predictor_sources.csv", index=False)
+    missing = f.loc[out["soil_awc_missing"] == 1, "fire_name"].value_counts().to_dict()
+    print(f"soil: {len(out):,} points; cells sharing a point: {out['soil_cells'].value_counts().sort_index().to_dict()}; "
+          f"{int(out['soil_awc_missing'].sum())} without a value {missing}; "
+          f"values {out['soil_awc'].min():.2f} to {out['soil_awc'].max():.2f}")
+
+
 def main():
+    if "--soil" in sys.argv:
+        return build_soil()
     con = duckdb.connect(str(paths.WAREHOUSE), read_only=True)
     burned = con.execute("""SELECT p.point_id, p.event_id, p.fire_name, p.longitude, p.latitude, p.severity_class,
                                    p.aspect_deg, p.slope_deg, p.nlcd_class, k.keep, k.baseline_nbr

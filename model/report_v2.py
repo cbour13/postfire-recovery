@@ -19,6 +19,24 @@ Tables written into the model's output folder:
   feature_auc.csv       each single feature's within-fire AUC against both
   report.txt            what ran and the rule's pick
 
+Three checks added on Nov 18, defined in docs/model_spec.md (section 11)
+before any result. They use only the saved held-out predictions:
+  by_fire.csv           each fire's primary score averaged over the repeats,
+                        for severity and for each model on its chosen set
+  lead_by_fire.csv      the mean difference from severity over fires, and
+                        again with each fire left out in turn (smallest and
+                        largest value and the fire behind each)
+  without_three_fires.csv  the model table without BOBCAT, WALKER and THOMAS
+  calibration_by_fire.csv  intercept and slope of the label on the logit of
+                        the predicted risk, per held-out fire and repeat
+  calibration.csv       the spread of those across fires and the pooled values
+  reliability.csv       the pooled reliability table in ten bins
+  older_recent.csv      the primary score and its difference from severity
+                        over older fires and over recent fires separately
+
+Set names: "C" is C with soil; "C0" is C without soil, a secondary set that
+stays outside Holm's adjustment and outside the choice.
+
 Every difference is taken from unrounded fold scores (mean_difference).
 """
 import json
@@ -33,31 +51,62 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "model"))
 sys.path.insert(0, str(ROOT / "analysis"))
 import compare as cp  # noqa: E402
+import explain as ex  # noqa: E402
 import fit_v2 as f2  # noqa: E402
 import model_select as ms  # noqa: E402
 import scores as sc  # noqa: E402
 from holm import holm  # noqa: E402
 
 BUDGET_COLS = [sc.recall_col(b) for b in sc.BUDGETS]
+MAIN_COL = sc.recall_col(sc.MAIN_BUDGET)
+ALL_SETS = ("-",) + tuple(ms.SET_ORDER) + ("C0",)      # C0, C without soil, is the secondary set
+NAMED_FIRES = ("BOBCAT", "WALKER", "THOMAS")           # the three fires the Nov 9 to 10 run named
 
 
-def task_scores(p, y, w, fire, veg_of_fire):
+def _mean_over(col, keep):
+    part = col[np.asarray(keep, dtype=bool)]
+    return float(np.nanmean(part)) if part.notna().any() else np.nan
+
+
+def task_scores(p, y, w, fire, veg_of_fire, group_of_fire=None):
     """Fold scores of one set of held-out predictions: the 20%-budget recall
     averaged over fires (main), the same over forest and over shrubland
-    fires, recall at every budget and the within-fire AUC."""
+    fires, recall at every budget and the within-fire AUC. With
+    group_of_fire (fire -> "older" or "recent"), also the main score over
+    the older and over the recent fires."""
+    groups = ("older", "recent") if group_of_fire is not None else ()
     if len(p) == 0:
         return {"main": np.nan, "main_forest": np.nan, "main_shrubland": np.nan, "auc_within": np.nan,
-                **{c: np.nan for c in BUDGET_COLS}, "n_fires": 0}
+                **{c: np.nan for c in BUDGET_COLS}, "n_fires": 0, **{f"main_{g}": np.nan for g in groups}}
     t = sc.fire_table(p, y, w, fire)
     s = sc.summarize(t, p, y, w)
     veg = t.index.map(veg_of_fire)
-    col = t[sc.recall_col(sc.MAIN_BUDGET)]
+    col = t[MAIN_COL]
     out = {"main": s["main"], "auc_within": s["auc_within"], "n_fires": s["n_fires"],
            **{c: s[c] for c in BUDGET_COLS}}
     for g in ("forest", "shrubland"):
-        part = col[veg == g]
-        out[f"main_{g}"] = float(np.nanmean(part)) if part.notna().any() else np.nan
+        out[f"main_{g}"] = _mean_over(col, veg == g)
+    for g in groups:
+        out[f"main_{g}"] = _mean_over(col, t.index.map(group_of_fire) == g)
     return out
+
+
+def leave_one_fire_out(d):
+    """d: fire -> a model's score minus severity's. The mean over fires, and
+    the smallest and largest mean with one fire left out, with that fire."""
+    d = pd.Series(d, dtype=float).dropna()
+    without = (d.sum() - d) / (len(d) - 1)
+    return {"mean": float(d.mean()), "smallest": float(without.min()), "smallest_without": without.idxmin(),
+            "largest": float(without.max()), "largest_without": without.idxmax()}
+
+
+def holm_in_family(out):
+    """Holm's adjustment over the rows of sets A, B and C that carry a
+    p-value. The secondary set C0 and severity stay outside (NaN)."""
+    adj = pd.Series(np.nan, index=out.index)
+    tested = out["set"].isin(ms.SET_ORDER) & out["p"].notna()
+    adj[tested] = holm(out.loc[tested, "p"].to_numpy())
+    return adj
 
 
 def mean_difference(a, b):
@@ -89,10 +138,17 @@ test_to_train_ratio.__test__ = False       # a function of the report, not a tes
 
 # ------------------------------------------------------------ fold scores
 
-def fold_scores(out):
+def fold_scores(out, extra=None):
+    """Every task's scores in its fold. With extra (a dict), the main label's
+    held-out predictions are also kept for the three added checks:
+    extra["fires"] gets one row per task and held-out fire (score at the 20%
+    budget, calibration intercept and slope), extra["pooled"] gets the
+    predictions, labels and weights of every fold per (model, set)."""
     common = pickle.load(open(out / "common.pkl", "rb"))
     fire, veg = common["fire"], common["veg"]
     veg_of_fire = dict(zip(fire, veg))
+    group_of_fire = {f: "older" if o else "recent" for f, o in zip(fire, common["older"])}
+    name_of_fire = dict(zip(fire, common["fire_name"]))
     rows = []
     by_fold = {}
     for path in sorted((out / "tasks").glob("*.pkl")):
@@ -111,6 +167,21 @@ def fold_scores(out):
             row.update(best=res["best"], seconds=res["seconds"], n_test=len(te))
             row.update(task_scores(p, y, w, f, veg_of_fire))
             if res["label"] == "main" and res["scoring"] == "corrected":
+                row.update({k2: v for k2, v in task_scores(p, y, w, f, veg_of_fire, group_of_fire).items()
+                            if k2 in ("main_older", "main_recent")})
+                t = sc.fire_table(p, y, w, f)
+                names = t.index.map(name_of_fire)
+                row["main_without3"] = _mean_over(t[MAIN_COL], ~names.isin(NAMED_FIRES))
+                if extra is not None:
+                    for ev, tr in t.iterrows():
+                        m = f == ev
+                        cal = ex.calibration(p[m], y[m], w[m])
+                        extra.setdefault("fires", []).append(
+                            {"repeat": res["repeat"], "fold": res["fold"], "model": res["model"], "set": res["set"],
+                             "event_id": ev, "fire_name": name_of_fire[ev], "veg_group": veg_of_fire[ev],
+                             "fire_group": group_of_fire[ev], "score": tr[MAIN_COL], "points": int(tr["n"]),
+                             "slow_share": tr["slow_share"], "cal_intercept": cal["intercept"], "cal_slope": cal["slope"]})
+                    extra.setdefault("pooled", {}).setdefault((res["model"], res["set"]), []).append((p, y, w))
                 row["main_registered_weights"] = task_scores(p, y, w_reg, f, veg_of_fire)["main"]
                 st = ~common["unstable"][te]
                 row["main_stable"] = task_scores(p[st], y[st], w[st], f[st], veg_of_fire)["main"]
@@ -132,23 +203,80 @@ def wide(F, value, label="main", scoring="corrected"):
 
 def versus_severity(W, ratio):
     """One row per (model, set): mean, SD, the unrounded mean difference from
-    severity only, the corrected resampled t-test and Holm over the rows."""
+    severity only, the corrected resampled t-test and Holm over the rows of
+    sets A, B and C. Folds where a score is undefined are left out of that
+    row (only the older or recent split can have such folds)."""
     sev = W[("severity", "-")]
     rows = []
     for model in f2.MODEL_ORDER:
-        for s in ("-", "A", "B", "C"):
+        for s in ALL_SETS:
             if (model, s) not in W.columns:
                 continue
             col = W[(model, s)]
-            row = {"model": model, "set": s, "mean": float(col.mean()), "sd": float(col.std(ddof=1)), "folds": int(col.notna().sum())}
+            row = {"model": model, "set": s, "secondary": s == "C0", "mean": float(col.mean()), "sd": float(col.std(ddof=1)),
+                   "folds": int(col.notna().sum())}
             if model != "severity":
-                t = cp.corrected_ttest((col - sev).to_numpy(), ratio)
-                row.update(diff=mean_difference(col, sev), se=t["se"], t=t["t"], p=t["p"], ci_low=t["ci_low"], ci_high=t["ci_high"])
+                d = (col - sev).dropna()
+                t = cp.corrected_ttest(d.to_numpy(), ratio)
+                row.update(diff=mean_difference(d, 0.0), se=t["se"], t=t["t"], p=t["p"], ci_low=t["ci_low"], ci_high=t["ci_high"])
             rows.append(row)
     out = pd.DataFrame(rows)
-    tested = out["p"].notna()
-    out.loc[tested, "p_holm"] = holm(out.loc[tested, "p"].to_numpy())
+    out["p_holm"] = holm_in_family(out)
     return out
+
+
+def lead_by_fire(B, chosen):
+    """Do a few fires carry the lead? B: one row per task and held-out fire.
+    Returns (by_fire, lead): each fire's score averaged over the repeats for
+    severity and for each model on its chosen set, and per model the mean
+    difference over fires with each fire left out in turn."""
+    cols = {"severity": ("severity", "-"), **{m: (m, chosen[m]) for m in f2.MODEL_ORDER[1:]}}
+    per = B.groupby(["event_id", "model", "set"])["score"].mean().unstack(["model", "set"])
+    info = B.drop_duplicates("event_id").set_index("event_id")[["fire_name", "veg_group", "fire_group"]]
+    by_fire = info.join(pd.DataFrame({m: per[c] for m, c in cols.items()}))
+    rows = []
+    for m in f2.MODEL_ORDER[1:]:
+        d = by_fire[m] - by_fire["severity"]
+        by_fire[f"{m}_minus_severity"] = d
+        r = leave_one_fire_out(pd.Series(d.to_numpy(), index=by_fire["fire_name"].to_numpy()))
+        rows.append({"model": m, "set": chosen[m], "fires": int(d.notna().sum()), "fires_ahead_of_severity": int((d > 0).sum()),
+                     "mean_over_fires": r["mean"], "smallest_without_one": r["smallest"], "fire_left_out_smallest": r["smallest_without"],
+                     "largest_without_one": r["largest"], "fire_left_out_largest": r["largest_without"]})
+    return by_fire.reset_index().sort_values(["veg_group", "fire_group", "fire_name"]), pd.DataFrame(rows)
+
+
+def calibration_tables(B, pooled):
+    """Calibration fire by fire. Per (model, set): each fire's intercept and
+    slope (its median over the repeats), their spread across fires, and the
+    intercept and slope of all held-out predictions pooled. Also the pooled
+    reliability table in ten bins."""
+    rows, bins = [], []
+    for (model, s), g in B.groupby(["model", "set"], sort=False):
+        per_fire = g.groupby("event_id")[["cal_intercept", "cal_slope"]].median()
+        p, y, w = (np.concatenate([part[i] for part in pooled[(model, s)]]) for i in range(3))
+        cal = ex.calibration(p, y, w)
+        row = {"model": model, "set": s, "fires": len(per_fire), "pooled_intercept": cal["intercept"], "pooled_slope": cal["slope"]}
+        for name in ("intercept", "slope"):
+            v = per_fire[f"cal_{name}"].dropna()
+            q = v.quantile([0, 0.25, 0.5, 0.75, 1]).to_numpy() if len(v) else [np.nan] * 5
+            row.update({f"{name}_fires_defined": len(v), f"{name}_min": q[0], f"{name}_q25": q[1], f"{name}_median": q[2],
+                        f"{name}_q75": q[3], f"{name}_max": q[4]})
+        rows.append(row)
+        bins.append(ex.reliability_bins(p, y, w, 10).assign(model=model, set=s))
+    order = {m: i for i, m in enumerate(f2.MODEL_ORDER)}
+    table = pd.DataFrame(rows)
+    table = table.sort_values(["model", "set"], key=lambda c: c.map(order) if c.name == "model" else c.map(ALL_SETS.index))
+    return table.reset_index(drop=True), pd.concat(bins, ignore_index=True)[["model", "set", "bin", "mean_risk", "observed", "weight"]]
+
+
+def older_recent(F, ratio):
+    """The model table over older fires and over recent fires separately."""
+    parts = []
+    for g in ("older", "recent"):
+        t = versus_severity(wide(F, f"main_{g}"), ratio).drop(columns="p_holm")
+        t.insert(0, "fire_group", g)
+        parts.append(t)
+    return pd.concat(parts, ignore_index=True)
 
 
 def choice(W, ratio):
@@ -168,7 +296,8 @@ def choice(W, ratio):
 
 def main(out):
     out = Path(out)
-    F, common = fold_scores(out)
+    extra = {}
+    F, common = fold_scores(out, extra)
     F.to_csv(out / "fold_scores.csv", index=False)
     folds = pd.read_csv(out / "model_folds.csv")
     done = F.groupby(["repeat", "fold"]).ngroups
@@ -266,11 +395,41 @@ def main(out):
         rows.append(row)
     pd.DataFrame(rows).to_csv(out / "feature_auc.csv", index=False)
 
+    # the three checks added on Nov 18, from the saved held-out predictions
+    B = pd.DataFrame(extra["fires"])
+    B.to_csv(out / "calibration_by_fire.csv", index=False)
+    by_fire, lead = lead_by_fire(B, sets_primary)
+    by_fire.to_csv(out / "by_fire.csv", index=False)
+    lead.to_csv(out / "lead_by_fire.csv", index=False)
+    without3 = versus_severity(wide(F, "main_without3"), ratio).drop(columns="p_holm")
+    without3.to_csv(out / "without_three_fires.csv", index=False)
+    cal, rel = calibration_tables(B, extra["pooled"])
+    cal.to_csv(out / "calibration.csv", index=False)
+    rel.to_csv(out / "reliability.csv", index=False)
+    split = older_recent(F, ratio)
+    split.to_csv(out / "older_recent.csv", index=False)
+    secondary = "C0" in meta["sets"]
+    lines.append("feature set C " + ("includes soil; C0 (C without soil) is a secondary row, outside Holm's adjustment and the choice"
+                                     if secondary else "has no soil yet: the soil batch has not been added"))
+
     agree = "agree" if pick == pick_outcome and sets_primary == sets_outcome else "DISAGREE"
     lines += [f"primary score, chosen feature set per model: {sets_primary}",
               f"primary score, the rule picks: {pick} on set {sets_primary.get(pick, '-')}",
               f"outcome score, the same rule would pick: {pick_outcome} on set {sets_outcome.get(pick_outcome, '-')}; the two scores {agree}",
               f"processor time of the fits: {F['seconds'].sum() / 3600:.1f} hours"]
+    if pick != "severity":
+        r = lead[lead["model"] == pick].iloc[0]
+        c = cal[(cal["model"] == pick) & (cal["set"] == sets_primary[pick])].iloc[0]
+        s = split[(split["model"] == pick) & (split["set"] == sets_primary[pick])].set_index("fire_group")
+        w3 = without3[(without3["model"] == pick) & (without3["set"] == sets_primary[pick])].iloc[0]
+        lines += [f"the pick against severity, fire by fire: ahead in {r['fires_ahead_of_severity']} of {r['fires']} fires; mean over fires "
+                  f"{r['mean_over_fires']:+.4f}; with one fire left out between {r['smallest_without_one']:+.4f} (without "
+                  f"{r['fire_left_out_smallest']}) and {r['largest_without_one']:+.4f} (without {r['fire_left_out_largest']})",
+                  f"the pick without {', '.join(NAMED_FIRES)}: {w3['diff']:+.4f} over severity (p {w3['p']:.4f})",
+                  f"the pick's calibration: pooled intercept {c['pooled_intercept']:+.3f}, slope {c['pooled_slope']:.3f}; across fires "
+                  f"the slope's quartiles are {c['slope_q25']:.2f}, {c['slope_median']:.2f}, {c['slope_q75']:.2f}",
+                  f"the pick over older fires: {s.loc['older', 'diff']:+.4f} over severity (p {s.loc['older', 'p']:.4f}); over recent "
+                  f"fires: {s.loc['recent', 'diff']:+.4f} (p {s.loc['recent', 'p']:.4f})"]
     (out / "report.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return F

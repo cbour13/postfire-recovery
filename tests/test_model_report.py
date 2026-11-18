@@ -82,3 +82,37 @@ def test_ratio_by_hand():
     folds = pd.DataFrame({"repeat": 0, "fold": np.repeat(np.arange(6), [5, 6, 5, 6, 5, 6]),
                           "cluster_id": [f"c{i}" for i in range(33)]})
     assert rp.test_to_train_ratio(folds, 33) == pytest.approx(0.2)
+
+
+# ---- Added on Nov 18 (docs/model_spec.md, section 11). Written before the code.
+# Hand-worked:
+#   Older against recent. In the two-fire example, F is an older fire and G a
+#     recent one: the score over older fires is 0.5 and over recent fires 0.
+#   Leaving one fire out. Per-fire differences from severity of 0.10, 0.02,
+#     -0.01 and 0.30: mean 0.1025. Without the fourth fire the mean of the
+#     other three is 0.036667, the smallest; without the third it is 0.14, the
+#     largest.
+#   Holm's family. Tests of sets A, B and C are adjusted together; a test of
+#     "C0" (C without soil, a secondary row) is reported unadjusted and does
+#     not enter the family. With one model and p-values 0.01 (A), 0.04 (B),
+#     0.03 (C): adjusted 0.03, 0.06 (the larger of 2 x 0.03 and 0.04), 0.06.
+
+def test_scores_by_fire_group():
+    s = rp.task_scores(P, Y, np.ones(10), FIRE, VEG, {"F": "older", "G": "recent"})
+    assert s["main_older"] == pytest.approx(0.5) and s["main_recent"] == 0.0
+
+
+def test_leave_one_fire_out_by_hand():
+    d = pd.Series({"F1": 0.10, "F2": 0.02, "F3": -0.01, "F4": 0.30})
+    r = rp.leave_one_fire_out(d)
+    assert r["mean"] == pytest.approx(0.1025)
+    assert r["smallest"] == pytest.approx(0.036667, abs=1e-6) and r["smallest_without"] == "F4"
+    assert r["largest"] == pytest.approx(0.14) and r["largest_without"] == "F3"
+
+
+def test_holm_family_leaves_out_the_secondary_set():
+    out = pd.DataFrame({"model": ["severity", "logistic", "logistic", "logistic", "logistic"],
+                        "set": ["-", "A", "B", "C", "C0"], "p": [np.nan, 0.01, 0.04, 0.03, 0.001]})
+    adj = rp.holm_in_family(out)
+    assert adj.iloc[1:4].tolist() == pytest.approx([0.03, 0.06, 0.06])
+    assert np.isnan(adj.iloc[0]) and np.isnan(adj.iloc[4])

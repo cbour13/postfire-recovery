@@ -14,6 +14,15 @@ not hold (docs/model_spec.md, sections 3 and 11; plan brief v13, 5.6).
       to 202012): annual precipitation (the twelve monthly ppt summed) and
       mean temperature (the twelve monthly tmean averaged), read at the
       product's own grid cell.
+  soil/<event_id>.npz   the window of the California Soil Resource Lab's 800 m
+      water storage layer in the community catalog (projects/sat-io/
+      open-datasets/CSRL_soil_properties/physical/water_storage, band b1)
+      that covers the fire's burned sample points plus one cell on every
+      side, on the layer's own grid (no resampling), NaN where the layer has
+      no value, with the grid's transform and projection. The value at a
+      point is looked up locally (model/features.grid_value_at), because 1 in
+      40 sample points lies exactly on a line between two cells
+      (docs/model_spec.md, section 11).
   manifest.json         each source with its asset ID, version or update
       time, and the date of access.
 
@@ -21,7 +30,7 @@ One request per fire and product, saved as it arrives, so a rerun skips what
 is on disk. A temporary error is retried a few times with a pause; after
 that the script stops and says what is missing. Nothing is filled in.
 
-Run from the project folder:  .venv/bin/python extract/model_predictors.py [--fire NAME] [--only mtbs|prism]
+Run from the project folder:  .venv/bin/python extract/model_predictors.py [--fire NAME] [--only mtbs|prism|soil]
 """
 import argparse
 import json
@@ -42,6 +51,8 @@ EE_PROJECT = "postfire-recovery-512320"
 MTBS = "USFS/GTAC/MTBS/annual_burn_severity_mosaics/v1"
 PRISM = "OREGONSTATE/PRISM/Norm91m"
 PRISM_IMAGES = [f"2020{m:02d}" for m in range(1, 13)]
+SOIL = "projects/sat-io/open-datasets/CSRL_soil_properties/physical/water_storage"
+SOIL_NO_VALUE = -9999.0     # written where the layer is masked, then turned into NaN; the layer's values are 0 or above
 MARGIN_M = 3000.0
 MAX_PIXELS = 16_000_000
 RETRIES = 4
@@ -128,13 +139,36 @@ def read_prism(ee, points):
     return out
 
 
+def read_soil(ee, points):
+    """The soil layer's window around one fire's points: (array with NaN
+    where there is no value, window, projection as WKT)."""
+    from pyproj import CRS, Transformer
+    image = ee.Image(SOIL).select("b1")
+    band = image.getInfo()["bands"][0]
+    wkt, grid = band["crs"], tuple(float(v) for v in band["crs_transform"])
+    x, y = Transformer.from_crs("EPSG:4326", CRS.from_wkt(wkt), always_xy=True).transform(
+        points["longitude"].to_numpy(), points["latitude"].to_numpy())
+    w = window_for((x.min(), y.min(), x.max(), y.max()), grid, margin=abs(grid[0]))
+    a, _, x_left, _, e, y_top = w["transform"]
+    request = {"dimensions": {"width": w["width"], "height": w["height"]},
+               "affineTransform": {"scaleX": a, "shearX": 0, "translateX": x_left, "shearY": 0, "scaleY": e, "translateY": y_top},
+               "crsWkt": wkt}
+    part = with_retries(lambda: ee.data.computePixels(
+        {"expression": image.unmask(SOIL_NO_VALUE), "fileFormat": "NUMPY_NDARRAY", "grid": request}), "soil water storage")
+    arr = np.asarray(part["b1"], dtype=float)
+    if arr.shape != (w["height"], w["width"]):
+        raise SystemExit(f"soil window came back as {arr.shape}, expected {(w['height'], w['width'])}")
+    arr[arr == SOIL_NO_VALUE] = np.nan
+    return arr, w, wkt
+
+
 def main(argv=None):
     import duckdb
     import ee
     import geopandas as gpd
     parser = argparse.ArgumentParser()
     parser.add_argument("--fire", default=None)
-    parser.add_argument("--only", choices=("mtbs", "prism"), default=None)
+    parser.add_argument("--only", choices=("mtbs", "prism", "soil"), default=None)
     args = parser.parse_args(argv)
     ee.Initialize(project=EE_PROJECT)
     ee.data.setDeadline(REQUEST_DEADLINE_S * 1000)
@@ -147,24 +181,42 @@ def main(argv=None):
         fires = fires[fires["fire_name"] == args.fire]
     (OUT / "mtbs").mkdir(parents=True, exist_ok=True)
     (OUT / "prism").mkdir(parents=True, exist_ok=True)
+    (OUT / "soil").mkdir(parents=True, exist_ok=True)
     sources = {}
     for fire in fires.itertuples():
         start = time.perf_counter()
         f_mtbs, f_prism = OUT / "mtbs" / f"{fire.event_id}.npz", OUT / "prism" / f"{fire.event_id}.csv"
-        if args.only != "prism" and not f_mtbs.exists():
+        f_soil = OUT / "soil" / f"{fire.event_id}.npz"
+        if args.only in (None, "soil") and not f_soil.exists():
+            arr, w, wkt = read_soil(ee, points[points["event_id"] == fire.event_id])
+            np.savez_compressed(f_soil, soil=arr, transform=np.array(w["transform"]), wkt=wkt)
+        if args.only in (None, "mtbs") and not f_mtbs.exists():
             arr, w, meta = read_mtbs(ee, fire, tuple(perimeters.loc[fire.event_id].geometry.bounds))
             np.savez_compressed(f_mtbs, severity=arr, transform=np.array(w["transform"]), year=fire.year,
                                 meta=json.dumps(meta))
-        if args.only != "mtbs" and not f_prism.exists():
+        if args.only in (None, "prism") and not f_prism.exists():
             read_prism(ee, points[points["event_id"] == fire.event_id]).to_csv(f_prism, index=False)
         print(f"{fire.fire_name}: {time.perf_counter() - start:.0f} s", flush=True)
     if args.fire is None:
-        sources["mtbs"] = {"asset": MTBS, "update_time": ee.data.getAsset(MTBS).get("updateTime"), "band": "Severity",
-                           "grid": "EPSG:5070, 30 m", "margin_m": MARGIN_M}
-        sources["prism"] = {"asset": PRISM, "update_time": ee.data.getAsset(PRISM).get("updateTime"), "images": PRISM_IMAGES,
-                            "bands": ["ppt", "tmean"]}
-        (OUT / "manifest.json").write_text(json.dumps({"date_of_access": date.today().isoformat(), "sources": sources,
-                                                      "fires": int(len(fires))}, indent=1))
+        # A source's entry is written by the call that read it and left alone
+        # afterwards, so each keeps the date it was read on.
+        f_manifest = OUT / "manifest.json"
+        manifest = json.loads(f_manifest.read_text()) if f_manifest.exists() else {"sources": {}}
+        today = date.today().isoformat()
+        if args.only in (None, "mtbs") and "mtbs" not in manifest["sources"]:
+            sources["mtbs"] = {"asset": MTBS, "update_time": ee.data.getAsset(MTBS).get("updateTime"), "band": "Severity",
+                               "grid": "EPSG:5070, 30 m", "margin_m": MARGIN_M, "date_of_access": today}
+        if args.only in (None, "prism") and "prism" not in manifest["sources"]:
+            sources["prism"] = {"asset": PRISM, "update_time": ee.data.getAsset(PRISM).get("updateTime"),
+                                "images": PRISM_IMAGES, "bands": ["ppt", "tmean"], "date_of_access": today}
+        if args.only in (None, "soil") and "soil" not in manifest["sources"]:
+            sources["soil"] = {"asset": SOIL, "update_time": ee.data.getAsset(SOIL).get("updateTime"), "band": "b1",
+                               "grid": "800 m, Albers equal-area", "read_as": "windows on the layer's own grid",
+                               "date_of_access": today}
+        manifest["sources"].update(sources)
+        manifest.setdefault("date_of_access", today)
+        manifest["fires"] = int(len(fires))
+        f_manifest.write_text(json.dumps(manifest, indent=1))
 
 
 if __name__ == "__main__":

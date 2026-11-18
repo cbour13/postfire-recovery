@@ -171,3 +171,35 @@ def test_outcome_sample_by_hand():
                                                np.full(n, 0.9), obs_code, obs_year, area, C, older, test, labeled)
     assert keep.tolist() == [True, True, True, False, False, False]
     assert positive[keep].tolist() == [0, 1, 1] and weight[keep].tolist() == [2.0, 4.0, 6.0]
+
+
+# ---- Soil (docs/model_spec.md, section 11): the two soil columns are
+# point-level and enter the interaction model multiplied by forest; and, as
+# for every feature, changing the held-out rows' soil values leaves the
+# tuning identical while changing the training rows' values moves it.
+
+def test_soil_columns_in_the_models():
+    base = ["sev2", "sev3", "sev4", "soil_awc", "soil_awc_missing", "log_acres", "forest"]
+    cols = f2.columns("logistic_x", base)
+    assert "soil_awc|x|forest" in cols and "soil_awc_missing|x|forest" in cols
+    assert f2.columns("hgb_mono", base) == ["severity_ord", "soil_awc", "soil_awc_missing", "log_acres", "forest"]
+
+
+@pytest.mark.parametrize("model", ["logistic_l2", "hgb_mono"])
+def test_tuning_ignores_held_out_soil_values(model):
+    X, y, w, fire, train, test, inner = toy(seed=4)
+    cols = ["severity_ord", "soil_awc", "soil_awc_missing", "c"]
+    X[:, 2] = (X[:, 2] > 1.2).astype(float)              # the indicator column
+    cand = (f2.candidates(model)[:3] if model == "logistic_l2" else
+            [c for c in f2.candidates(model) if c["min_samples_leaf"] == 50 and c["max_iter"] == 200][:3])
+    base = f2.run_fold(model, cols, cand, X, y, w, fire, train, test, inner)
+    X2 = X.copy()
+    X2[test, 1] = X2[test, 1] * 5 + 2
+    X2[test, 2] = 1 - X2[test, 2]
+    other = f2.run_fold(model, cols, cand, X2, y, w, fire, train, test, inner)
+    pd.testing.assert_frame_equal(base["tuning"], other["tuning"])
+    assert base["best"] == other["best"]
+    X3 = X.copy()
+    X3[train, 1] = X3[train, 1] + 3 * y[train]           # positive control: the training rows' soil values matter
+    moved = f2.run_fold(model, cols, cand, X3, y, w, fire, train, test, inner)
+    assert not np.allclose(base["tuning"]["inner_score"], moved["tuning"]["inner_score"])

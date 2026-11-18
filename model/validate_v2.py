@@ -20,6 +20,10 @@ Three steps, each resumable:
               its held-out fires, in a worker process on one thread, and
               saves its result as soon as it finishes. A rerun skips saved
               tasks, so an interruption loses at most the tasks in flight.
+  --add-soil  Once, after the first batch of fits: relabel the fits of C
+              without soil as "C0" and add the soil columns to the design
+              (Christian's ruling of Nov 18). A following --run then fits
+              the five models on the new set C, the extra batch.
   --report    Scores, tests and the choice, from the saved tasks
               (model/report_v2.py).
 
@@ -240,7 +244,7 @@ def task_list(out, smoke=False):
                           "key": f"{label}__{scoring}__{model}__{set_name}__{r}_{k}", "smoke": smoke})
         add("main", "corrected", "severity", "-")
         for model in f2.MODEL_ORDER[1:]:
-            for set_name in ("A", "B", "C"):
+            for set_name in [s for s in ("A", "B", "C0", "C") if s in sets]:
                 add("main", "corrected", model, set_name)
         for model in ("logistic_l2", "hgb"):
             add("main", "registered", model, "A")
@@ -252,6 +256,44 @@ def task_list(out, smoke=False):
             add("ndvi", "corrected", model, "A")
     heavy = {"hgb": 0, "hgb_mono": 0, "logistic_x": 1, "logistic_l2": 2, "logistic": 3, "severity": 3}
     return sorted(tasks, key=lambda t: (heavy[t["model"]], -len(t["set_columns"]), t["repeat"], t["fold"]))
+
+
+def add_soil(out, soil):
+    """The soil step (docs/model_spec.md, section 11), run once after the
+    first batch of fits is complete. The fits made for C without soil are
+    relabelled "C0" (file name, key and set field; nothing else). The two
+    soil columns and their products with the forest indicator are added at
+    the end of the design, so every existing column keeps its place. Set C
+    becomes the old C plus soil. A second call changes nothing."""
+    out = Path(out)
+    meta = json.loads((out / "design_columns.json").read_text())
+    if "soil_awc" in meta["columns"]:
+        return
+    missing = [t["key"] for t in task_list(out) if not (out / "tasks" / f"{t['key']}.pkl").exists()]
+    if missing:
+        raise SystemExit(f"the first batch is not complete: {len(missing)} fit(s) missing, for example {missing[0]}")
+    with open(out / "common.pkl", "rb") as f:
+        point_id = pickle.load(f)["point_id"]
+    if not np.array_equal(soil["point_id"].to_numpy(), np.asarray(point_id)):
+        raise SystemExit("the soil table's points differ from the design's")
+    for path in sorted((out / "tasks").glob("*__C__*.pkl")):
+        with open(path, "rb") as f:
+            res = pickle.load(f)
+        res["set"], res["key"] = "C0", res["key"].replace("__C__", "__C0__")
+        with open(path.with_name(path.name.replace("__C__", "__C0__")), "wb") as f:
+            pickle.dump(res, f, protocol=5)
+        path.unlink()
+    design = np.load(out / "design.npy")
+    forest = design[:, meta["columns"].index("forest")]
+    a, m = soil["soil_awc"].to_numpy(dtype=float), soil["soil_awc_missing"].to_numpy(dtype=float)
+    design = np.column_stack([design, a, m, a * forest, m * forest])
+    tmp = out / "design.tmp.npy"
+    np.save(tmp, design)
+    os.replace(tmp, out / "design.npy")
+    meta["columns"] += ft.SOIL + [f"{c}|x|forest" for c in ft.SOIL]
+    old_c = meta["sets"]["C"]
+    meta["sets"] = {"A": meta["sets"]["A"], "B": meta["sets"]["B"], "C0": old_c, "C": old_c + ft.SOIL}
+    (out / "design_columns.json").write_text(json.dumps(meta, indent=1))
 
 
 def candidates_for(task):
@@ -312,11 +354,14 @@ def main(argv=None):
     parser.add_argument("--prepare", action="store_true")
     parser.add_argument("--run", action="store_true")
     parser.add_argument("--report", action="store_true")
+    parser.add_argument("--add-soil", action="store_true")
     parser.add_argument("--smoke", action="store_true")
     parser.add_argument("--jobs", type=int, default=N_JOBS)
     args = parser.parse_args(argv)
     if args.prepare:
         prepare(args.smoke)
+    if args.add_soil:
+        add_soil(out_dir(args.smoke), pd.read_parquet(paths.MODEL_OUT / "features_soil.parquet"))
     if args.run:
         run(args.smoke, args.jobs)
     if args.report:

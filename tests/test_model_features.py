@@ -142,3 +142,90 @@ def test_feature_sets_nest():
                        "dist_unburned_low_m", "high_sev_patch_ha", "fire_precip_mm", "fire_tmean_c"]
     assert [c for c in sets["C"] if c not in sets["B"]] == ["prism_ppt_mm", "prism_tmean_c"]
     assert ft.FIRE_LEVEL == ["log_acres", "forest", "fire_precip_mm", "fire_tmean_c"]
+
+
+# ---- Soil water storage (docs/model_spec.md, section 11, Nov 18, 2026;
+# Christian's ruling before any model result). Written before the code.
+# Hand-worked: soil values 5.0, none, 0.0, 12.5 give soil_awc 5.0, 0.0, 0.0,
+# 12.5 and soil_awc_missing 0, 1, 0, 0: no value is filled in and no point is
+# dropped. With soil, set C is B plus the two PRISM normals plus the two soil
+# columns, and "C0" is C without soil. Both soil columns are point-level, so
+# the interaction model multiplies each by the forest indicator.
+
+def test_soil_columns_by_hand():
+    out = ft.soil_columns(pd.Series([5.0, np.nan, 0.0, 12.5]))
+    assert out["soil_awc"].tolist() == [5.0, 0.0, 0.0, 12.5]
+    assert out["soil_awc_missing"].tolist() == [0.0, 1.0, 0.0, 0.0]
+
+
+def test_feature_sets_with_soil():
+    sets = ft.feature_sets(["nlcd_43"], soil=True)
+    assert list(sets) == ["A", "B", "C0", "C"]
+    assert sets["C0"] == sets["B"] + ["prism_ppt_mm", "prism_tmean_c"]
+    assert sets["C"] == sets["C0"] + ["soil_awc", "soil_awc_missing"]
+    assert "C0" not in ft.feature_sets(["nlcd_43"], soil=False)
+    assert "soil_awc" not in ft.FIRE_LEVEL and "soil_awc_missing" not in ft.FIRE_LEVEL
+
+
+# ---------------------------------------------------------------------------
+# Reading a coarse grid at the sample points (added Nov 18 for the soil layer,
+# docs/model_spec.md, section 11). The sample points sit at the centres of
+# 30 m pixels, and about 1 in 40 of them falls exactly on the line between
+# two 800 m soil cells, where no single cell holds the point. Reading: a
+# point inside a cell takes that cell's value; a point on a line between
+# cells takes the mean of the cells that meet there (two on a line, four at a
+# corner), over those that have a value.
+#
+# Hand-worked grid: 800 m cells, left edge x = 0, top edge y = 1600.
+#     row 0 (y from 800 to 1600):  1   2
+#     row 1 (y from 0 to 800):     3   4
+# with a ring of cells around it so that every point's neighbours exist:
+# the window is 4 x 4 with left edge -800 and top edge 2400, the ring = 9.
+# ---------------------------------------------------------------------------
+
+SOIL_GRID = (800.0, 0.0, -800.0, 0.0, -800.0, 2400.0)
+SOIL_ARR = np.array([[9, 9, 9, 9],
+                     [9, 1, 2, 9],
+                     [9, 3, 4, 9],
+                     [9, 9, 9, 9]], dtype=float)
+
+
+def test_grid_value_inside_a_cell():
+    v = ft.grid_value_at([400.0, 1200.0, 1500.0], [1200.0, 1200.0, 100.0], SOIL_ARR, SOIL_GRID)
+    assert v.tolist() == [1.0, 2.0, 4.0]
+    assert ft.cells_sharing([400.0], [1200.0], SOIL_GRID).tolist() == [1]
+
+
+def test_grid_value_on_a_line_between_two_cells():
+    # x = 800 is the line between the two columns; y = 800 the line between the rows
+    v = ft.grid_value_at([800.0, 1200.0], [1200.0, 800.0], SOIL_ARR, SOIL_GRID)
+    assert v.tolist() == [1.5, 3.0]                     # (1 + 2) / 2 and (2 + 4) / 2
+    assert ft.cells_sharing([800.0, 1200.0], [1200.0, 800.0], SOIL_GRID).tolist() == [2, 2]
+
+
+def test_grid_value_at_a_corner_of_four_cells():
+    v = ft.grid_value_at([800.0], [800.0], SOIL_ARR, SOIL_GRID)
+    assert v.tolist() == [2.5]                          # (1 + 2 + 3 + 4) / 4
+    assert ft.cells_sharing([800.0], [800.0], SOIL_GRID).tolist() == [4]
+
+
+def test_grid_value_line_is_judged_within_a_centimetre():
+    # 4 mm from the line counts as on it (rounding noise); 2 cm away does not
+    v = ft.grid_value_at([800.004, 800.02], [1200.0, 1200.0], SOIL_ARR, SOIL_GRID)
+    assert v.tolist() == [1.5, 2.0]
+
+
+def test_grid_value_skips_cells_without_a_value():
+    arr = SOIL_ARR.copy()
+    arr[1, 2] = np.nan                                  # the cell holding 2 has no value
+    v = ft.grid_value_at([800.0, 1200.0, 800.0], [1200.0, 1200.0, 800.0], arr, SOIL_GRID)
+    assert v[0] == 1.0                                  # on the line: only the cell with a value
+    assert np.isnan(v[1])                               # inside the empty cell
+    assert v[2] == pytest.approx(8 / 3)                 # corner: (1 + 3 + 4) / 3
+
+
+def test_grid_value_refuses_a_point_whose_cells_leave_the_window():
+    with pytest.raises(ValueError):
+        ft.grid_value_at([-800.0], [1200.0], SOIL_ARR, SOIL_GRID)      # on the window's left edge
+    with pytest.raises(ValueError):
+        ft.grid_value_at([5000.0], [1200.0], SOIL_ARR, SOIL_GRID)

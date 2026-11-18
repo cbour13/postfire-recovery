@@ -14,8 +14,10 @@ B  A plus: land-cover class indicators (NLCD at the point, the most common
    precipitation and temperature over water years 1991 to the year before
    the fire).
 C  B plus the PRISM 1991 to 2020 normals at the point (annual precipitation
-   and mean temperature). Soil available water capacity is left out (spec,
-   section 11).
+   and mean temperature) and soil water storage from the California Soil
+   Resource Lab's 800 m layer, as its value and an indicator for the few
+   points where the layer has none (Christian's ruling of Nov 18; spec,
+   section 11). "C0" is C without soil, a secondary set.
 
 MTBS severity classes, as the product codes them: 0 outside every mapped burn
 of the year, 1 unburned to low, 2 low, 3 moderate, 4 high, 5 increased
@@ -31,7 +33,7 @@ SET_A = SEVERITY + ["elevation_m", "slope_deg", "northness", "dist_to_edge_m", "
 POINT_B = ["baseline_nbr", "prefire_nbr_slope", "eastness", "dist_unburned_low_m", "high_sev_patch_ha"]
 FIRE_B = ["fire_precip_mm", "fire_tmean_c"]
 POINT_C = ["prism_ppt_mm", "prism_tmean_c"]
-SOIL = ["soil_awc"]
+SOIL = ["soil_awc", "soil_awc_missing"]
 FIRE_LEVEL = ["log_acres", "forest"] + FIRE_B
 UNBURNED_OR_LOW = (0, 1, 2, 5)
 HIGH = 4
@@ -102,6 +104,46 @@ def pixel_of(x, y, transform):
             np.floor((np.asarray(y, dtype=float) - y0) / e).astype(int))
 
 
+EDGE_TOLERANCE_M = 0.01     # a point this close to a line between cells is on it (rounding noise is far smaller)
+
+
+def _cells(x, y, transform, tol):
+    """For each point the two candidate columns and rows of the cells that
+    hold or share it (equal when the point is inside one cell)."""
+    a, _, x0, _, e, y0 = transform
+    out = []
+    for value, origin, size in ((np.asarray(x, dtype=float), x0, a), (np.asarray(y, dtype=float), y0, e)):
+        f = (value - origin) / size
+        line = np.round(f)
+        on_line = np.abs(f - line) * abs(size) <= tol
+        inside = np.floor(f)
+        out.append((np.where(on_line, line - 1, inside).astype(int), np.where(on_line, line, inside).astype(int)))
+    return out
+
+
+def cells_sharing(x, y, transform, tol=EDGE_TOLERANCE_M):
+    """How many grid cells hold or share each point: 1 inside a cell, 2 on a
+    line between two cells, 4 at a corner."""
+    (c0, c1), (r0, r1) = _cells(x, y, transform, tol)
+    return (1 + (c0 != c1)) * (1 + (r0 != r1))
+
+
+def grid_value_at(x, y, arr, transform, tol=EDGE_TOLERANCE_M):
+    """A coarse grid read at points (projected coordinates in the grid's own
+    projection; arr holds NaN where the grid has no value). A point inside a
+    cell takes that cell's value. A point on a line between cells takes the
+    mean of the cells that meet there, over those that have a value. NaN
+    when none has. Raises if one of a point's cells is outside the window."""
+    (c0, c1), (r0, r1) = _cells(x, y, transform, tol)
+    rows, cols = np.concatenate([r0, r0, r1, r1]), np.concatenate([c0, c1, c0, c1])
+    if len(rows) and (rows.min() < 0 or cols.min() < 0 or rows.max() >= arr.shape[0] or cols.max() >= arr.shape[1]):
+        raise ValueError("a point's grid cell lies outside the window")
+    values = np.asarray(arr, dtype=float)[rows, cols].reshape(4, -1)     # a cell listed twice does not change the mean
+    has = np.isfinite(values)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(has.any(axis=0), np.where(has, values, 0.0).sum(axis=0) / has.sum(axis=0), np.nan)
+
+
 def qualifies(arr):
     """True where a pixel is unburned or low severity (module docstring)."""
     return np.isin(arr, UNBURNED_OR_LOW)
@@ -142,11 +184,24 @@ def high_severity_patch_ha(arr, rows, cols, pixel=PIXEL_M, check_window=True):
 
 # --------------------------------------------------------------- the designs
 
+def soil_columns(values):
+    """The soil feature as two columns: the value, 0 where the layer has
+    none, and an indicator that it has none. Nothing is filled in and no
+    point is dropped (docs/model_spec.md, section 11)."""
+    v = pd.Series(values, dtype=float)
+    return pd.DataFrame({"soil_awc": v.fillna(0.0).to_numpy(), "soil_awc_missing": v.isna().astype(float).to_numpy()},
+                        index=v.index)
+
+
 def feature_sets(nlcd_cols, soil=False):
-    """Feature set name -> its columns, each set holding the one before it."""
+    """Feature set name -> its columns, each set holding the one before it.
+    With soil, C is B plus the PRISM normals plus the two soil columns, and
+    C0 is C without soil (a secondary set)."""
     b = SET_A + list(nlcd_cols) + POINT_B + FIRE_B
-    c = b + POINT_C + (SOIL if soil else [])
-    return {"A": list(SET_A), "B": b, "C": c}
+    c0 = b + POINT_C
+    if soil:
+        return {"A": list(SET_A), "B": b, "C0": c0, "C": c0 + SOIL}
+    return {"A": list(SET_A), "B": b, "C": c0}
 
 
 def with_interactions(df, features, fire_level=FIRE_LEVEL):
