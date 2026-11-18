@@ -432,18 +432,19 @@ def fit_control_trends(summers, weights, inclusion=None, cutoff=0.0):
 
     Control-summers with the index at or below the cutoff can't be logged;
     they are left out of that index's fit and counted. Whether a summer is
-    left out is a level rule that decides inclusion, so it reads the original
-    value (plan brief v13, D8): inclusion maps each index to that column,
-    nbr_raw for NBR when the frame has it (the default), else the index
-    itself. cutoff: 0, or per index (a dict); a build whose screens are
+    left out is a level rule that decides inclusion. For NBR it reads the
+    original value (plan brief v13, D8): nbr_raw when the frame has it (the
+    default), else the index itself. For NDVI it reads the build's ndvi, the
+    corrected NDVI in the main build (Christian's rule of Nov 17, 2026; until
+    then ndvi_stored). inclusion maps each index to its column. cutoff: 0, or
+    per index (a dict); a build whose screens are
     translated to the corrected scale passes the map's intercept for NBR, and
     run_sql.py --trend-cutoff raises the NBR cutoff for the robustness builds
     that leave near-zero control summers out. The dropped table carries the
     cutoff each count used.
     """
     if inclusion is None:
-        inclusion = {"nbr": "nbr_raw" if "nbr_raw" in summers else "nbr",
-                     "ndvi": "ndvi_stored" if "ndvi_stored" in summers else "ndvi"}
+        inclusion = {"nbr": "nbr_raw" if "nbr_raw" in summers else "nbr", "ndvi": "ndvi"}
     cutoffs = cutoff if isinstance(cutoff, dict) else {idx: cutoff for idx in INDICES}
     ctrl = summers[summers["is_control"]]
     with_w = ctrl.merge(weights[["point_id", "weight"]], on="point_id", validate="many_to_one")
@@ -607,7 +608,7 @@ def write_tables(con, tables):
 
 def trend_inclusion(con, screen_scale, trend_cutoff=0.0):
     """Which column and cutoff leave control-summers out of the log trend fit
-    (run_sql.py --screen-scale): the original value at 0 for the main build,
+    (run_sql.py --screen-scale): the original NBR at 0 for the main build,
     or at trend_cutoff for the robustness builds that leave near-zero control
     summers out (run_sql.py --trend-cutoff; Christian's Q1 answer of Nov 12:
     0.03 and 0.05, NBR only); the corrected value at 0 (corrected-registered)
@@ -616,7 +617,8 @@ def trend_inclusion(con, screen_scale, trend_cutoff=0.0):
     if trend_cutoff and screen_scale != "original":
         raise ValueError("a trend cutoff is only defined with the screens on the original scale")
     if screen_scale == "original":
-        return {"nbr": "nbr_raw", "ndvi": "ndvi_stored"}, {"nbr": float(trend_cutoff), "ndvi": 0.0}
+        # NDVI reads the build's ndvi on every scale (rule of Nov 17, 2026).
+        return {"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": float(trend_cutoff), "ndvi": 0.0}
     if screen_scale == "corrected-registered":
         return {"nbr": "nbr", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0}
     if screen_scale == "corrected-translated":

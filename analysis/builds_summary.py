@@ -111,11 +111,18 @@ def main(builds=BUILDS, out=OUT, note="Builds of plan brief v13 5.4 and amendmen
     print(clipped.round(4).to_string(index=False))
     if missing:
         print(f"not built: {missing}")
+    # The gate since the NDVI screens read the corrected NDVI (Nov 17, 2026): the main
+    # build's kept sample equals the archive's except for exactly the listed points.
+    con = duckdb.connect(str(ROOT / "data" / "warehouse.duckdb"), read_only=True)
+    expected = run_sql.expected_sample_changes()
+    problems = run_sql.sample_gate_problems(run_sql.kept_sample_mismatches(con), expected)
+    con.close()
     m = manifest.build({name: ROOT / "data" / f"{stem}.duckdb" for name, (stem, _) in builds.items()}
                        | {"archive_v1": ROOT / "data" / "archive_v1" / "warehouse.duckdb"},
                        {"builds": {name: {**DEFAULTS, **sw} for name, (_, sw) in builds.items()},
-                        "gate": "main build's kept sample equals data/archive_v1's point for point: "
-                                + ("PASS" if (table[table['build'] == 'main']['points_differing_from_archive'] == 0).all() else "FAIL")},
+                        "gate": f"main build's kept sample equals data/archive_v1's except for exactly the "
+                                f"{len(expected)} points of calibration/ndvi_screen_changes.csv: "
+                                + ("PASS" if problems.empty else f"FAIL ({len(problems)} problem(s))")},
                        note=note)
     manifest.write(out, m)
     return table

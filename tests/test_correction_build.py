@@ -20,10 +20,23 @@ and 0.45 for NDVI):
     nbr_indexmap 0.38 in 2012 and 0.4 in 2013.
   bandmap, corrected, forest only: the forest point 0.37 and 0.45, the
     shrubland point 0.4 and 0.5.
-  Screens on the original values: a point whose stored NDVI is 0.5 but whose
-    corrected NDVI is 0.15 in every pre-fire summer is kept (the screens read
-    ndvi_stored), and its baseline_ndvi is the corrected geometric mean, 0.15;
-    with the screens on the corrected scale it is dropped as low_ndvi.
+  Screens (rule of Nov 17, 2026, Christian's decision on entry B1; this
+    paragraph and its tests replace the earlier expectation that the NDVI
+    screens read ndvi_stored): the NDVI screens read the build's corrected
+    NDVI, the NBR screens the original NBR.
+    - Stored NDVI 0.5, corrected NDVI 0.15 in every pre-fire summer: dropped
+      as low_ndvi (0.15 < 0.20), with mean6_ndvi 0.15.
+    - Stored NDVI 0.15, corrected 0.45: kept, with mean6_ndvi 0.45.
+    - Stored NDVI 0.5 but corrected -0.05 in baseline summer 2013: dropped as
+      baseline_nonpositive_ndvi. Stored -0.05 in 2013 but corrected 0.45: kept.
+    - NBR is untouched by the rule: raw NBR 0.4 with a band-corrected NBR of
+      0.05 is kept (mean6_nbr 0.4, baseline_nbr 0.05); with the screens on the
+      corrected scale it is dropped as low_nbr.
+    - A build on stored NDVI (builds 6 and 10) reads the stored NDVI, because
+      that is its NDVI: stored 0.5, corrected 0.15, kept.
+    - Corrections on forest fires only (build 7): the forest point reads its
+      corrected NDVI 0.15 and is dropped; the shrubland point keeps its stored
+      0.5 and is kept.
   Clip rule (Christian's Q13, Nov 16): the corrected NDVI is clipped to -1 to
     1, one rule for every corrected point-summer value. Corrected values of
     1.0170, -1.2, 0.45 and exactly 1.0 become 1.0, -1.0, 0.45 and 1.0 in
@@ -52,7 +65,8 @@ TEST_SQL = (ROOT / "sql" / "tests" / "corrections_applied.sql").read_text()
 
 
 def build(nbr_correction, ndvi, groups, summers=range(2010, 2014), ignition=date(2015, 7, 1),
-          corrected=(0.37, 0.45), with_screen=False, screen_scale="original"):
+          corrected=(0.37, 0.45), with_screen=False, screen_scale="original", stored_changes=None,
+          corrected_ndvi_by_year=None):
     con = new_db()
     insert_switches(con, nbr_correction, ndvi, groups)
     insert(con, "raw_nbr_calibration", [{"intercept": LINE[0], "slope": LINE[1], "last_summer": 2012, "switch_on": True}])
@@ -60,10 +74,10 @@ def build(nbr_correction, ndvi, groups, summers=range(2010, 2014), ignition=date
         insert(con, "raw_points", [{"point_id": point_id, "event_id": event_id, "veg_group": group,
                                     "ignition_date": ignition, "is_control": False, "severity_class": 3,
                                     "nlcd_class": 42}])
-        insert(con, "raw_point_summer", summer_rows(point_id, summers))
+        insert(con, "raw_point_summer", summer_rows(point_id, summers, changes=stored_changes))
         insert(con, "raw_point_summer_corrected", [{"point_id": point_id, "summer_year": y, "nbr_bandmap": corrected[0],
-                                                    "ndvi_bandmap": corrected[1], "clear_scenes_corrected": 5,
-                                                    "candidate": "test"} for y in summers])
+                                                    "ndvi_bandmap": (corrected_ndvi_by_year or {}).get(y, corrected[1]),
+                                                    "clear_scenes_corrected": 5, "candidate": "test"} for y in summers])
     run_staging(con, "stg_points", "stg_point_summer")
     if with_screen:
         con.execute(run_sql.staging_sql("stg_point_screen.sql", screen_scale=screen_scale, calibration=LINE))
@@ -123,18 +137,61 @@ def test_sql_test_catches_a_wrong_choice():
     assert [p[0] for p in problems] == ["nbr is not what the switches say"]
 
 
-def test_screens_read_stored_ndvi_and_baselines_use_corrected():
-    con = build("bandmap", "corrected", None, summers=range(2009, 2015), corrected=(0.37, 0.15), with_screen=True)
-    rows = con.execute("SELECT point_id, keep, drop_reason, baseline_ndvi, baseline_nbr, mean6_ndvi FROM stg_point_screen "
-                       "ORDER BY 1").fetchall()
-    for point_id, keep, reason, baseline_ndvi, baseline_nbr, mean6_ndvi in rows:
+PRE = range(2009, 2015)          # ignition 2015: baseline 2012 to 2014, six pre-fire summers 2009 to 2014
+
+
+def screen_rows(con):
+    rows = con.execute("SELECT point_id, keep, drop_reason, baseline_ndvi, baseline_nbr, mean6_ndvi, mean6_nbr "
+                       "FROM stg_point_screen ORDER BY 1").fetchall()
+    return {r[0]: r[1:] for r in rows}
+
+
+def test_ndvi_screens_read_corrected_ndvi():
+    low = screen_rows(build("indexmap", "corrected", None, summers=PRE, corrected=(0.37, 0.15), with_screen=True))
+    for keep, reason, baseline_ndvi, baseline_nbr, mean6_ndvi, mean6_nbr in low.values():
+        assert (keep, reason) == (False, "low_ndvi")
+        assert mean6_ndvi == pytest.approx(0.15) and baseline_ndvi == pytest.approx(0.15)
+    stored_low = {y: {"ndvi": 0.15} for y in PRE}
+    high = screen_rows(build("indexmap", "corrected", None, summers=PRE, with_screen=True, stored_changes=stored_low))
+    for keep, reason, baseline_ndvi, baseline_nbr, mean6_ndvi, mean6_nbr in high.values():
         assert keep is True and reason is None
-        assert baseline_ndvi == pytest.approx(0.15) and baseline_nbr == pytest.approx(0.37)
-        assert mean6_ndvi == pytest.approx(0.5)
-    con = build("bandmap", "corrected", None, summers=range(2009, 2015), corrected=(0.37, 0.15), with_screen=True,
-                screen_scale="corrected-registered")
-    reasons = con.execute("SELECT drop_reason FROM stg_point_screen").fetchall()
-    assert all(r[0] == "low_ndvi" for r in reasons)
+        assert mean6_ndvi == pytest.approx(0.45) and baseline_ndvi == pytest.approx(0.45)
+
+
+def test_nonpositive_baseline_screen_reads_corrected_ndvi():
+    out = screen_rows(build("indexmap", "corrected", None, summers=PRE, with_screen=True,
+                            corrected_ndvi_by_year={2013: -0.05}))
+    assert all(r[:2] == (False, "baseline_nonpositive_ndvi") and r[2] is None for r in out.values())
+    kept = screen_rows(build("indexmap", "corrected", None, summers=PRE, with_screen=True,
+                             stored_changes={2013: {"ndvi": -0.05}}))
+    assert all(r[0] is True and r[1] is None for r in kept.values())
+
+
+def test_nbr_screens_still_read_original_nbr():
+    out = screen_rows(build("bandmap", "corrected", None, summers=PRE, corrected=(0.05, 0.45), with_screen=True))
+    for keep, reason, baseline_ndvi, baseline_nbr, mean6_ndvi, mean6_nbr in out.values():
+        assert keep is True and reason is None
+        assert mean6_nbr == pytest.approx(0.4) and baseline_nbr == pytest.approx(0.05)
+    out = screen_rows(build("bandmap", "corrected", None, summers=PRE, corrected=(0.05, 0.45), with_screen=True,
+                            screen_scale="corrected-registered"))
+    assert all(r[:2] == (False, "low_nbr") for r in out.values())
+
+
+def test_stored_ndvi_build_and_forest_only_build_read_their_own_ndvi():
+    stored = screen_rows(build("indexmap", "stored", None, summers=PRE, corrected=(0.37, 0.15), with_screen=True))
+    assert all(r[0] is True and r[4] == pytest.approx(0.5) for r in stored.values())
+    forest = screen_rows(build("indexmap", "corrected", ("forest",), summers=PRE, corrected=(0.37, 0.15),
+                               with_screen=True))
+    assert forest["PF"][:2] == (False, "low_ndvi") and forest["PF"][4] == pytest.approx(0.15)
+    assert forest["PS"][0] is True and forest["PS"][4] == pytest.approx(0.5)
+
+
+def test_the_screen_file_has_no_read_of_stored_ndvi():
+    sql = run_sql.staging_sql("stg_point_screen.sql")
+    code = "\n".join(line.split("--")[0] for line in sql.splitlines())
+    assert "ndvi_stored" not in code and "min(nbr_raw)" in code and "avg(nbr_raw)" in code
+    assert "min(ndvi)" in code and "avg(ndvi)" in code
+    assert run_sql.INCLUSION_READS == ("min(nbr_raw)", "avg(nbr_raw)")
 
 
 def test_corrected_ndvi_is_clipped_to_minus_one_and_one():

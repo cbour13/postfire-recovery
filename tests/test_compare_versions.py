@@ -68,3 +68,56 @@ def test_missing_file_is_reported_not_skipped(tmp_path):
     spec = cv.Spec("toy.csv", ["term"], Q)
     t = cv.compare_file(spec, tmp_path / "old", tmp_path / "new")
     assert set(t["status"]) == {"new file missing"}
+
+
+# ---- A second comparison beside the archive one (added Nov 17, 2026, for the
+# change of the NDVI-screen rule): main(old, new, prefix=...) writes
+# <prefix>.csv, <prefix>_flags.csv and <prefix>_headline.csv into the new
+# folder and leaves comparison.csv alone; the rain model's tables are compared
+# when the old folder has a rain folder. Written before the code.
+# Hand-worked: a hypothesis row, old -0.60 [-0.70, -0.50], new -0.59: change
+# +0.01, 0.1 of the old half-width 0.10, no flag. A rain row, old 0.014
+# [0.005, 0.022], new 0.030: change 0.016 against the old half-width 0.0085,
+# 1.882 half-widths, flagged as a move.
+
+def _write_pair(tmp_path, with_rain=True):
+    old, new = tmp_path / "old", tmp_path / "new"
+    for d in (old, new):
+        (d / "rain").mkdir(parents=True) if (with_rain or d == new) else d.mkdir(parents=True)
+
+    def hyp(est):
+        return pd.DataFrame({"hypothesis": ["H1"], "estimate": [est], "ci_lo": [est - 0.10], "ci_hi": [est + 0.10],
+                             "p_raw": [0.001], "p_holm": [0.001]})
+
+    def rain(est):
+        return pd.DataFrame({"version": ["a"], "label": ["main"], "term": ["pct_per10"], "estimate": [est],
+                             "ci_lo": [est - 0.009], "ci_hi": [est + 0.008], "p_wcr": [0.003]})
+    hyp(-0.60).to_csv(old / "hypotheses_results.csv", index=False)
+    hyp(-0.59).to_csv(new / "hypotheses_results.csv", index=False)
+    if with_rain:
+        rain(0.014).to_csv(old / "rain" / "rain_model_coefficients.csv", index=False)
+    rain(0.030).to_csv(new / "rain" / "rain_model_coefficients.csv", index=False)
+    (new / "comparison.csv").write_text("untouched\n")
+    return old, new
+
+
+def test_second_comparison_with_a_prefix_and_rain_tables(tmp_path):
+    old, new = _write_pair(tmp_path)
+    table = cv.main(old, new, prefix="comparison_registered_screens")
+    assert (new / "comparison.csv").read_text() == "untouched\n"
+    for suffix in ("", "_flags", "_headline"):
+        assert (new / f"comparison_registered_screens{suffix}.csv").exists()
+    h = table[(table["file"] == "hypotheses_results.csv") & (table["quantity"] == "estimate")].iloc[0]
+    assert h["change"] == pytest.approx(0.01) and h["change_in_old_half_widths"] == pytest.approx(0.1)
+    assert not bool(h["flagged"])
+    r = table[table["file"] == "rain/rain_model_coefficients.csv"].iloc[0]
+    assert r["change"] == pytest.approx(0.016) and r["change_in_old_half_widths"] == pytest.approx(0.016 / 0.0085)
+    assert bool(r["flag_move"]) and r["key"] == "version=a; label=main; term=pct_per10"
+    flags = pd.read_csv(new / "comparison_registered_screens_flags.csv")
+    assert flags["file"].tolist() == ["rain/rain_model_coefficients.csv"]
+
+
+def test_rain_tables_are_left_out_when_the_old_folder_has_none(tmp_path):
+    old, new = _write_pair(tmp_path, with_rain=False)
+    table = cv.main(old, new, prefix="x")
+    assert not table["file"].str.startswith("rain/").any()

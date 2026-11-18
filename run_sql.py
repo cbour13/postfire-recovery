@@ -56,12 +56,14 @@ is unchanged).
       indices (build 7; the fire's label in stg_fires, APPLE is shrubland).
   --nbr-screen X   the low_nbr cutoff instead of 0.10 (build 3).
   --screen-scale original|corrected-registered|corrected-translated   which
-      value the inclusion screens read (plan brief v13, D8 and 5.4): the
-      original values (nbr_raw, ndvi_stored; the main build, whose kept sample
-      must equal the archived warehouse's point for point, data/interim/
-      archive_kept_points.csv, or the build stops), the corrected values with
-      the registered cutoffs (build 2), or with the NBR cutoffs translated by
-      the Nov 10 line, c becomes intercept + slope x c (build 1).
+      NBR value the inclusion screens read (plan brief v13, D8 and 5.4): the
+      original value, nbr_raw (the main build), the corrected value with the
+      registered cutoffs (build 2), or with the NBR cutoffs translated by the
+      Nov 10 line, c becomes intercept + slope x c (build 1). The NDVI screens
+      read the build's ndvi on every scale (Christian's rule of Nov 17, 2026).
+      The main build's kept sample must equal the archived warehouse's
+      (data/interim/archive_kept_points.csv) except for exactly the points
+      listed in calibration/ndvi_screen_changes.csv, or the build stops.
   --trend-cutoff X   control summers with raw NBR at or below X leave the log
       trend fit instead of at or below 0 (builds 8 and 9, Christian's Q1).
   --block-size M   the bootstrap block size fixed at M metres instead of the
@@ -99,8 +101,9 @@ DEFAULT_NBR_SCREEN = 0.10
 SCREEN_FILE = "stg_point_screen.sql"
 SCREEN_RULE = "pre.mean6_nbr  < 0.10"             # the one place the low_nbr cutoff appears
 NONPOSITIVE_RULE = "pre.min_baseline_nbr  <= 0"   # the one place the nonpositive cutoff appears
-# The screens' reads of the original values; corrected screen scales read the corrected columns instead.
-INCLUSION_READS = ("min(nbr_raw)", "avg(nbr_raw)", "min(ndvi_stored)", "avg(ndvi_stored)")
+# The screens' reads of the original NBR; corrected screen scales read the corrected column instead.
+# The NDVI screens read the build's ndvi on every scale (rule of Nov 17, 2026).
+INCLUSION_READS = ("min(nbr_raw)", "avg(nbr_raw)")
 SCREEN_SCALES = ("original", "corrected-registered", "corrected-translated")
 NBR_CORRECTIONS = ("indexmap", "bandmap", "none")
 NDVI_OPTIONS = ("corrected", "stored")
@@ -109,6 +112,10 @@ NDVI_OPTIONS = ("corrected", "stored")
 DEFAULT_NBR_CORRECTION, DEFAULT_NDVI = "indexmap", "corrected"
 VEG_GROUPS = ("forest", "shrubland")   # stg_fires.veg_group values; the --correction-groups choices
 ARCHIVE_KEPT_CSV = ROOT / "data" / "interim" / "archive_kept_points.csv"   # point_id, keep (Nov 8 build)
+# The points whose keep differs from the archive's since the NDVI screens read the corrected
+# NDVI (Christian's rule of Nov 17, 2026): point_id and change (enters or leaves), frozen
+# before any rebuild from the read-only count (analysis/ndvi_screen_count.py).
+NDVI_SCREEN_CHANGES_CSV = ROOT / "calibration" / "ndvi_screen_changes.csv"
 
 # The raw tables extract/load_raw.py loaded on Day 2, copied unchanged.
 DAY2_RAW_TABLES = [
@@ -167,9 +174,9 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
     """A staging file's SQL. For every file but the screen, and for the screen
     at the default cutoff on the original scale, it is the file unchanged.
     Otherwise the low_nbr cutoff is replaced, and for a corrected screen scale
-    (plan brief v13, 5.4 robustness builds 1 and 2) the screens read the
-    corrected nbr and ndvi instead of nbr_raw and ndvi_stored, with the
-    registered cutoffs as they are (corrected-registered) or the NBR cutoffs
+    (plan brief v13, 5.4 robustness builds 1 and 2) the NBR screens read the
+    corrected nbr instead of nbr_raw (the NDVI screens read ndvi already), with
+    the registered cutoffs as they are (corrected-registered) or the NBR cutoffs
     translated to the corrected scale by the Nov 10 line, c becomes intercept
     + slope x c (corrected-translated). calibration: (intercept, slope); read
     from the tracked line file when not given."""
@@ -184,7 +191,7 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
     if screen_scale == "original":
         return text
     for read in INCLUSION_READS:
-        text = replace_once(text, read, read.replace("nbr_raw", "nbr").replace("ndvi_stored", "ndvi"))
+        text = replace_once(text, read, read.replace("nbr_raw", "nbr"))
     if screen_scale == "corrected-translated":
         intercept, slope = calibration or read_calibration()
         text = replace_once(text, low_rule, f"pre.mean6_nbr  < {intercept + slope * nbr_screen:.5f}")
@@ -263,6 +270,42 @@ def kept_sample_mismatches(con, archive_csv=ARCHIVE_KEPT_CSV):
         WHERE s.keep IS DISTINCT FROM a.keep
         ORDER BY point_id
     """).df()
+
+
+def expected_sample_changes(path=NDVI_SCREEN_CHANGES_CSV):
+    """point_id -> "enters" or "leaves": the points whose keep is allowed to
+    differ from the archive's, and in which direction (the frozen list of the
+    Nov 17 count)."""
+    import csv
+    with open(path) as f:
+        rows = list(csv.DictReader(f))
+    out = {r["point_id"]: r["change"] for r in rows}
+    if len(out) != len(rows) or set(out.values()) - {"enters", "leaves"}:
+        raise SystemExit(f"{path} should list each point once, as enters or leaves")
+    return out
+
+
+def sample_gate_problems(bad, expected):
+    """Every departure from the listed changes: point_id and what is wrong.
+    bad: kept_sample_mismatches' rows (the points whose keep differs from the
+    archive's). A point that changed without being listed, a listed point
+    that changed the other way and a listed point that did not change are all
+    problems; an empty table means the kept sample equals the archive's
+    except for exactly the listed points."""
+    import pandas as pd
+    rows, changed = [], set()
+    for point_id, keep, keep_archive in bad[["point_id", "keep", "keep_archive"]].itertuples(index=False):
+        here = (not pd.isna(keep)) and bool(keep)
+        there = (not pd.isna(keep_archive)) and bool(keep_archive)
+        actual = "enters" if here and not there else "leaves" if there and not here else "is missing on one side"
+        changed.add(point_id)
+        if point_id not in expected:
+            rows.append({"point_id": point_id, "problem": f"{actual} but is not listed"})
+        elif expected[point_id] != actual:
+            rows.append({"point_id": point_id, "problem": f"listed as {expected[point_id]} but {actual}"})
+    for point_id in sorted(set(expected) - changed):
+        rows.append({"point_id": point_id, "problem": f"listed as {expected[point_id]} but did not change"})
+    return pd.DataFrame(rows, columns=["point_id", "problem"])
 
 
 def start_build(build=BUILD, interim_build=INTERIM_BUILD, nbr_correction=DEFAULT_NBR_CORRECTION,
@@ -406,18 +449,23 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
     if failed:
         con.close()
         raise SystemExit(f"{len(failed)} SQL test(s) failed: {', '.join(failed)}")
-    # The main specification must keep the archived sample, point for point
-    # (plan brief v13, 5.4). Robustness builds that change a screen differ by
-    # design; the others should not, so every build reports the count.
+    # The main specification must keep the archived sample (plan brief v13,
+    # 5.4) except for exactly the points listed when the NDVI screens moved to
+    # the corrected NDVI (Christian's rule of Nov 17, 2026). Robustness builds
+    # that change a screen differ by design, so every build reports the count.
     bad = kept_sample_mismatches(con)
     con.close()
     if main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff):
-        if len(bad):
-            print(bad.head(FAILED_ROWS_SHOWN).to_string(index=False))
-            raise SystemExit(f"STOP: the kept sample differs from the archive's at {len(bad):,} "
-                             f"point(s) ({int(bad['keep'].fillna(False).sum()):,} kept here but not "
-                             "there); see plan brief v13, 5.4")
-        print(f"pass kept sample equals the archive's ({ARCHIVE_KEPT_CSV.name})")
+        expected = expected_sample_changes()
+        problems = sample_gate_problems(bad, expected)
+        if len(problems):
+            print(problems.head(FAILED_ROWS_SHOWN).to_string(index=False))
+            raise SystemExit(f"STOP: the kept sample departs from the archive's other than at the "
+                             f"{len(expected)} listed points ({len(problems):,} problem(s)); see "
+                             "docs/deviations.md, Nov 17, and plan brief v13, 5.4")
+        enters = sum(v == "enters" for v in expected.values())
+        print(f"pass kept sample equals the archive's ({ARCHIVE_KEPT_CSV.name}) except the {len(expected)} "
+              f"listed points ({enters} enter, {len(expected) - enters} leave; {NDVI_SCREEN_CHANGES_CSV.name})")
     else:
         print(f"kept sample differs from the archive's at {len(bad):,} point(s) "
               f"({int(bad['keep'].fillna(False).sum()):,} kept here but not there)")

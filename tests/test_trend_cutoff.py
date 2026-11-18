@@ -65,11 +65,12 @@ def test_cutoff_leaves_the_summer_out(cutoff):
 
 def test_trend_inclusion_passes_the_cutoff_on_the_original_scale():
     con = duckdb.connect()
-    # Inclusion reads the original values: nbr_raw and, since amendment 1 made
-    # ndvi a corrected column, ndvi_stored.
-    assert im.trend_inclusion(con, "original", 0.03) == ({"nbr": "nbr_raw", "ndvi": "ndvi_stored"},
+    # Inclusion reads the original NBR, nbr_raw, and for NDVI the corrected
+    # value (rule of Nov 17, 2026, Christian's decision on entry B1; before
+    # that this test expected ndvi_stored).
+    assert im.trend_inclusion(con, "original", 0.03) == ({"nbr": "nbr_raw", "ndvi": "ndvi"},
                                                          {"nbr": 0.03, "ndvi": 0.0})
-    assert im.trend_inclusion(con, "original") == ({"nbr": "nbr_raw", "ndvi": "ndvi_stored"}, {"nbr": 0.0, "ndvi": 0.0})
+    assert im.trend_inclusion(con, "original") == ({"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0})
     with pytest.raises(ValueError, match="original scale"):
         im.trend_inclusion(con, "corrected-registered", 0.03)
 

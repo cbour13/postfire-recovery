@@ -23,6 +23,12 @@ Run from the project folder (after analysis/run_all.py):
     RESULTS_DIR=data/results_v2 .venv/bin/python analysis/compare_versions.py
 Writes comparison.csv (every row), comparison_flags.csv (flagged rows) and
 comparison_headline.csv (H1 to H5 and the year-15 and 2026 shares).
+
+A second comparison against another results folder, written beside the first
+(added Nov 17, 2026, for the results under the registered NDVI screens):
+    RESULTS_DIR=data/results_v2 .venv/bin/python analysis/compare_versions.py \
+        --old data/results_v2_registered_screens_2026-11-17 --prefix comparison_registered_screens
+It also lines up the rain model's tables when the old folder has them.
 """
 from dataclasses import dataclass
 from pathlib import Path
@@ -87,6 +93,11 @@ SPECS = [
           q("M4_rain", p="M4_rain_p"), q("M4_recent", p="M4_recent_p"), q("M2_forest_4"), q("M2_forest_all"), q("M2_shrubland_4"),
           q("M2_shrubland_all"), q("recovered_share"), q("n_points"), q("block_size_m")]),
 ]
+# The rain model's tables (Phase 6), compared when the old folder has them.
+RAIN_SPECS = [
+    Spec("rain/rain_model_coefficients.csv", ["version", "label", "term"], [q("estimate", "ci_lo", "ci_hi", "p_wcr")]),
+    Spec("rain/h3_robustness.csv", ["row"], [q("beta_per10", "ci_lo", "ci_hi", "p")]),
+]
 HEADLINE = {"hypotheses_results.csv": None,
             "km_summary.csv": ("share_by_15", "not_recovered_2026"),
             "h4_results.csv": ("estimate",)}
@@ -138,16 +149,20 @@ def compare_file(spec, old_dir, new_dir):
     return compare(pd.read_csv(old_path), pd.read_csv(new_path), spec.keys, spec.quantities, label)
 
 
-def main(old_dir=None, new_dir=None):
+def main(old_dir=None, new_dir=None, prefix="comparison"):
+    """old_dir: the results compared against (default: the archive). prefix:
+    the name of the three files written into new_dir, so a second comparison
+    (--old DIR --prefix NAME) sits beside the archive one."""
     old_dir, new_dir = Path(old_dir or result_paths.ARCHIVE), Path(new_dir or result_paths.RESULTS)
-    if old_dir == new_dir:
+    if old_dir.resolve() == new_dir.resolve():
         raise SystemExit("old and new results are the same folder; set RESULTS_DIR to the rerun's folder")
-    table = pd.concat([compare_file(s, old_dir, new_dir) for s in SPECS], ignore_index=True)
-    table.to_csv(new_dir / "comparison.csv", index=False)
+    specs = SPECS + (RAIN_SPECS if (old_dir / "rain").is_dir() else [])
+    table = pd.concat([compare_file(s, old_dir, new_dir) for s in specs], ignore_index=True)
+    table.to_csv(new_dir / f"{prefix}.csv", index=False)
     flagged = table[table["flagged"].fillna(False).astype(bool)]
-    flagged.to_csv(new_dir / "comparison_flags.csv", index=False)
+    flagged.to_csv(new_dir / f"{prefix}_flags.csv", index=False)
     head = table[table.apply(lambda r: r["file"] in HEADLINE and (HEADLINE[r["file"]] is None or r["quantity"] in HEADLINE[r["file"]]), axis=1)]
-    head.to_csv(new_dir / "comparison_headline.csv", index=False)
+    head.to_csv(new_dir / f"{prefix}_headline.csv", index=False)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_columns", None)
     pd.set_option("display.max_rows", 400)
@@ -157,9 +172,15 @@ def main(old_dir=None, new_dir=None):
                                        move=("flag_move", lambda s: int(s.fillna(False).sum())),
                                        one_side=("status", lambda s: int((s != "both").sum())))
     print(counts.to_string())
-    print(f"{len(table):,} rows, {len(flagged):,} flagged; wrote {new_dir}/comparison*.csv")
+    print(f"{len(table):,} rows, {len(flagged):,} flagged; wrote {new_dir}/{prefix}*.csv")
     return table
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--old", default=None, help="the results folder compared against (default: the archive)")
+    parser.add_argument("--prefix", default="comparison", help="name of the three files written")
+    args = parser.parse_args()
+    old = None if args.old is None else result_paths.resolve(args.old, None)
+    main(old, prefix=args.prefix)

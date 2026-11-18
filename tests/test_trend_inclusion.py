@@ -59,3 +59,29 @@ def test_frames_without_a_raw_column_fall_back_to_the_index():
     s = summers().drop(columns="nbr_raw")
     trends, dropped = fit_control_trends(s, WEIGHTS)
     assert dropped.set_index("idx").loc["nbr", "n_dropped_at_or_below_0"] == 0
+
+
+# ---- NDVI (rule of Nov 17, 2026, Christian's decision on entry B1): a control
+# summer leaves the NDVI trend fit when its corrected NDVI is at or below 0;
+# the stored NDVI no longer decides. Written before the code change.
+# Hand-worked: NDVI 0.5 everywhere. Control C3 in 2008 has stored NDVI -0.01
+# and corrected 0.5: it stays in the fit. Control C2 in 2007 has corrected NDVI
+# -0.02 and stored 0.5: it is left out (1 dropped). Every remaining value is
+# 0.5, so the NDVI trend is 1 in every summer.
+
+def summers_with_stored_ndvi():
+    s = summers()
+    s["ndvi_stored"] = 0.5
+    s.loc[(s["point_id"] == "C3") & (s["summer_year"] == 2008), "ndvi_stored"] = -0.01
+    s.loc[(s["point_id"] == "C2") & (s["summer_year"] == 2007), "ndvi"] = -0.02
+    return s
+
+
+def test_ndvi_inclusion_reads_the_corrected_value_by_default():
+    trends, dropped = fit_control_trends(summers_with_stored_ndvi(), WEIGHTS)
+    d = dropped.set_index("idx")
+    assert d.loc["ndvi", "n_dropped_at_or_below_0"] == 1 and d.loc["ndvi", "n_control_summers"] == 24
+    ndvi = trends[trends["idx"] == "ndvi"].set_index("summer_year")["trend"]
+    assert ndvi.to_numpy() == pytest.approx(np.ones(len(REL)), abs=1e-12)
+    assert trends[(trends["idx"] == "ndvi") & (trends["summer_year"] == 2007)]["n_controls_in_year"].iloc[0] == 2
+    assert trends[(trends["idx"] == "ndvi") & (trends["summer_year"] == 2008)]["n_controls_in_year"].iloc[0] == 3
