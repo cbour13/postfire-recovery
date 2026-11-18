@@ -104,6 +104,7 @@ For each burned point and each post-fire year from year 2 on, the outcome is the
 | (e) Forest fires only | -0.001 | -0.003 to 0.001 | 0.55 |
 | (e) Shrubland fires only | +0.019 | 0.007 to 0.032 | 0.008 |
 | (f) Rain at the fire's centre cell | +0.013 | 0.005 to 0.020 | 0.004 |
+| (g) Rain by vegetation group, added after the results were seen: shrubland minus forest | +0.013 | 0.007 to 0.019 | 0.0002 |
 
 - **Wetter years go with faster yearly recovery.** The index rises by 0.014 more in a year with 10 more points of normal rain. A year one standard deviation wetter (41 points) goes with 0.057 more index, against an average yearly rise of 0.09.
 - **The response is in shrubland.** Shrubland fires give +0.019; forest fires give -0.001, with an interval that rules out anything beyond 0.003 in either direction.
