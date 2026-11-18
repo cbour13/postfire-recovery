@@ -106,7 +106,7 @@ For each burned point and each post-fire year from year 2 on, the outcome is the
 | (f) Rain at the fire's centre cell | +0.013 | 0.005 to 0.020 | 0.004 |
 | (g) Rain by vegetation group, added after the results were seen: shrubland minus forest | +0.013 | 0.007 to 0.019 | 0.0002 |
 
-- **Wetter years go with faster yearly recovery.** The index rises by 0.014 more in a year with 10 more points of normal rain. A year one standard deviation wetter (41 points) goes with 0.057 more index, against an average yearly rise of 0.09.
+- **Wetter years go with faster yearly recovery.** The index rises by 0.014 more in a year with 10 more points of normal rain. A year one standard deviation wetter (41 points) goes with 0.058 more index, against an average yearly rise of 0.09.
 - **The response is in shrubland.** Fitted separately, shrubland fires give +0.019 and forest fires -0.001, with an interval that rules out anything beyond 0.003 in either direction. Row (g) tests the difference directly, in one fit with a rain by vegetation-group interaction: the shrubland slope is higher than the forest slope by +0.013 (0.007 to 0.019, p = 0.0002). That fit was added after the separate fits had been seen.
 - **The controls absorb about two thirds of it.** On the index without the control adjustment the same model gives +0.039, so most of a wet year's effect on burned land is shared with the unburned land around it and removed by the index, as intended.
 - **Part of a wet year is given back.** Last year's rain enters with -0.007, about half of this year's +0.013: the index follows the current year's greenness more than lasting growth.
