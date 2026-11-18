@@ -166,3 +166,9 @@ Written before the code, with hand-worked answers: each new feature, the two new
   - *Calibration fire by fire:* each fire's intercept and slope are its medians over the 5 repeats; the spread across fires is given as the smallest value, the quartiles and the largest; the intercept and slope of all held-out predictions pooled are shown beside it. A fire where the fit does not exist (all points slow, none slow, or one risk value) is counted and left out of the spread.
   - *Older against recent, and the table without the three named fires:* differences from severity are tested with the same corrected resampled t-test, over the folds where the score exists for both; these rows are outside the Holm family of section 8.
 
+**Nov 18, 2026, 13:05, after the soil feature was rebuilt under the reading above. Still no score computed and no saved fit opened.**
+
+- **Counts under the reading.** Of the 29,648 kept burned points, 28,929 lie inside one soil cell, 716 on a line between two cells and 3 at a corner of four. At the 28,929 the values equal both earlier point reads exactly. **17 points have no value, not 18:** CASTLE 12, WITCH 3, COUNTY 1, HONEYDEW 1. The eighteenth, a WITCH point on a line, has one neighbouring cell with a value and takes it. The entries above that say 18 are superseded by this count.
+- **A correction of a time.** The superseded first build was made at 12:53, not at "about 12:57" as the entry above says.
+- **Code testing.** The soil step, the extra batch and the report's added tables were tried on a copy of the two-fold test run with small grids, in a scratch folder. That run exists to test code; its numbers are not results and are reported nowhere.
+
