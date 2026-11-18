@@ -143,6 +143,10 @@ def compare(old, new, keys, quantities, file):
 def compare_file(spec, old_dir, new_dir):
     old_path, new_path = Path(old_dir) / spec.file, Path(new_dir) / (spec.new_file or spec.file)
     label = spec.file if not spec.new_file else f"{spec.file} vs {spec.new_file}"
+    # Like with like: when the old folder has the renamed file too (a copy of
+    # an earlier rerun, not the archive), that file is compared with itself.
+    if spec.new_file and (Path(old_dir) / spec.new_file).exists():
+        old_path, label = Path(old_dir) / spec.new_file, spec.new_file
     if not old_path.exists() or not new_path.exists():
         status = "old file missing" if not old_path.exists() else "new file missing"
         return pd.DataFrame([{"file": label, "key": "", "quantity": "", "status": status, "flagged": False}])

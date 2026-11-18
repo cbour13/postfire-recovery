@@ -121,3 +121,24 @@ def test_rain_tables_are_left_out_when_the_old_folder_has_none(tmp_path):
     old, new = _write_pair(tmp_path, with_rain=False)
     table = cv.main(old, new, prefix="x")
     assert not table["file"].str.startswith("rain/").any()
+
+
+# ---- Like with like (Nov 17, 2026). A Spec with new_file was written for the
+# archive comparison, where the old folder has only the first file (the
+# archive's LandTrendr run against the rerun's raw-input run). When the old
+# folder has the second file too, as a copy of an earlier rerun does, the
+# second file is compared with itself across the two folders. Written before
+# the code. Hand-worked: old toy.csv says 1.0, old toy_raw.csv says 2.0, new
+# toy_raw.csv says 2.5: the change is 0.5 when the old folder has toy_raw.csv
+# and 1.5 when it has only toy.csv.
+
+def test_a_renamed_file_is_compared_with_itself_when_the_old_folder_has_it(tmp_path):
+    old, new = tmp_path / "old", tmp_path / "new"
+    old.mkdir(); new.mkdir()
+    pd.DataFrame({"term": ["A"], "estimate": [1.0]}).to_csv(old / "toy.csv", index=False)
+    pd.DataFrame({"term": ["A"], "estimate": [2.5]}).to_csv(new / "toy_raw.csv", index=False)
+    spec = cv.Spec("toy.csv", ["term"], [cv.Quantity("estimate")], new_file="toy_raw.csv")
+    assert cv.compare_file(spec, old, new)["change"].iloc[0] == pytest.approx(1.5)
+    pd.DataFrame({"term": ["A"], "estimate": [2.0]}).to_csv(old / "toy_raw.csv", index=False)
+    t = cv.compare_file(spec, old, new)
+    assert t["change"].iloc[0] == pytest.approx(0.5) and t["file"].iloc[0] == "toy_raw.csv"
