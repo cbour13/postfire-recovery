@@ -1,6 +1,6 @@
 # Findings: how burned land in California recovers on its own
 
-> **Version 2, draft for approval (Nov 17, 2026).** This file does not replace `docs/findings.md`. The main version is the rerun on sensor-corrected data (`data/results_v2/`, figures in `docs/figures_v2/`). The Nov 8 to 9 results (`data/results/`, called "archived" below) are shown beside it. Two parts are left for Christian and are marked **[PLACEHOLDER]**: the comparison of the NDVI results with published work, and the wording on Martín-Ortiz et al. (2026).
+> **Version 2, draft for approval (Nov 17, 2026).** This file does not replace `docs/findings.md`. The main version is the rerun on sensor-corrected data (`data/results_v2/`, figures in `docs/figures_v2/`). The Nov 8 to 9 results (`data/results/`, called "archived" below) are shown beside it. One part is left for Christian and is marked **[PLACEHOLDER]**: the comparison of the NDVI results with published work. The wording on Martín-Ortiz et al. (2026) was filled in on Nov 17 after the paper was read; it describes the paper's method only.
 
 ## Bottom line
 
@@ -143,9 +143,28 @@ The robustness table is `data/results_v2/robustness.csv`, one row per check. It 
 
 **[PLACEHOLDER: comparison of the NDVI results with published work. Christian writes this section.]**
 
-**[PLACEHOLDER: wording on Martín-Ortiz et al. (2026).]** The plan brief asks for corrected wording on this paper. I could not read it: the publisher's page refused the automated request and I did not try to get around that, and no copy is on disk. `docs/plan.md` cites it for the control-based recovery threshold, the rule that recovery must persist, and the check that reruns time to recovery on each point's own pre-fire baseline without the control adjustment. Nothing in this draft is attributed to the paper. The corrected wording, or the PDF, has to come from Christian.
+**Our recovery rule and Martín-Ortiz et al. (2026).** `docs/plan.md` says our rule "follows" this paper: "an empirical threshold from each fire's own unburned controls, and recovery counted only once it persists". The paper was read in full on Nov 17. That description holds only in part. What follows is the paper's method, in our words. None of its numbers or results is used anywhere in this project.
 
-No other comparison with published recovery results is drafted, because the papers it would rest on were not read in this run. The papers that were read are method sources, and what was taken from each is recorded in `docs/deviations.md`: Chen et al. (2024) for calibrating each band between satellites, Roy et al. (2016) for the BRDF normalization that was tested and not adopted, the HLS v2.0 user guide for the normalization target, and FAO Irrigation and Drainage Paper 56 for reference evapotranspiration (finding 6).
+What the paper does:
+
+- **Baseline.** It compares burned land with three baselines, one at a time. The first is the burned land's own NDVI in the years before the fire, summarized as a typical year. The second is unburned control land in a narrow strip beside the fire perimeter, compared date by date. The third is the same control land summarized as a typical year over the whole record. Burned and control land are the two sides of one pre-fire vegetation patch, drawn by image segmentation and cut by the perimeter. A second sample, drawn at random without patches, is analyzed beside it.
+- **Threshold.** A tolerance on the percent difference between burned and baseline NDVI. It is one value, set from the paper's own data: the range that held nearly all the periods in which a statistical test found no difference between burned and baseline pixels.
+- **Persistence.** Recovery must persist. The recovery year is the first year in which burned NDVI, relative to the baseline, stays above the threshold through an unbroken run of months. The series has one value per satellite revisit all year round, with gaps filled and the series smoothed.
+- **Not stated in the paper.** What happens if land meets the rule and later falls back below the threshold. How land that never meets the rule enters the summary of recovery times. The threshold also appears in two forms that do not agree exactly, a two-sided band and a lower bound; the recovery-year rule is written with the lower bound.
+
+How our rule differs:
+
+- **Baseline.** We use one baseline that combines the paper's first two: each point's own level in the 3 summers before the fire, adjusted by how the fire's unburned controls changed in the same summer. Our controls lie 1 to 5 km outside the perimeter and are weighted to resemble the burned points. They are not the other half of the same patch.
+- **Threshold.** Ours is a level of the recovery index, not a percent tolerance: the weighted 10th percentile of the same index among each fire's unburned controls, by years since fire, partially pooled. The paper has no percentile of control values and no threshold per fire, so this part of our rule does not come from it.
+- **Persistence.** We require a summer at or above the threshold with the next observed summer also at or above it. We use one median per summer and interpolate nothing.
+- **Unit and censoring.** The paper sets one recovery year per patch, from the median of sampled pixels. We set it per point, and a point not yet recovered when its record ends is treated as censored.
+- **Index.** The paper uses NDVI, beside a classifier's probability that a pixel is the pre-fire pine. We use NBR, with NDVI as a check.
+
+What we took from the paper is the approach: an empirical threshold in place of an exact return to the baseline, the requirement that recovery persist, and the comparison of baseline definitions. Our version of that comparison is the check that reruns H4 on each point's own pre-fire baseline without the control adjustment (-0.567 against -0.532).
+
+Reference: Martín-Ortiz, P., Iranzo, C., Borini Alves, D., Montorio, R., and Pérez-Cabello, F. (2026). Effect of baseline definition on post-fire resilience metrics derived from Landsat time series in *Pinus halepensis*. *Remote Sensing* 18(9), 1352. https://doi.org/10.3390/rs18091352
+
+No other comparison with published recovery results is drafted, because the papers it would rest on were not read in this run. The papers that were read are method sources, and what was taken from each is recorded in `docs/deviations.md`: Martín-Ortiz et al. (2026) for the recovery rule, as described above, Chen et al. (2024) for calibrating each band between satellites, Roy et al. (2016) for the BRDF normalization that was tested and not adopted, the HLS v2.0 user guide for the normalization target, and FAO Irrigation and Drainage Paper 56 for reference evapotranspiration (finding 6).
 
 ## Limits
 
