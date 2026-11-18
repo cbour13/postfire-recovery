@@ -2,7 +2,8 @@
 training fires, and in each draw of the re-pooling bootstrap.
 
 Full data: the warehouse's thresholds (int_thresholds_binned) and recovery
-outcome (int_recovery), censoring weights from ipcw_weights.parquet.
+outcome (int_recovery), censoring weights from the new results'
+ipcw_weights.parquet (model/paths.py; never the archived results).
 
 Outer fold (only the training fires enter):
   thresholds  re-pooled from the training fires (analysis/bootstrap.repool)
@@ -45,8 +46,8 @@ import ipcw  # noqa: E402
 from points4c import Points  # noqa: E402
 
 import labels as lb  # noqa: E402
+from paths import IPCW_WEIGHTS  # noqa: E402
 
-RESULTS = ROOT / "data" / "results"
 INDICES = ("nbr", "ndvi")
 VEG = ("forest", "shrubland")
 OBSERVED_SQL = """
@@ -93,7 +94,7 @@ class LabelEngine:
         self.n_draws, self.seed = n_draws, seed
         self.grid = np.asarray(grid, dtype=float)
         self.engine = bs.ClusterBootstrap(con)
-        weights = pd.read_parquet(RESULTS / "ipcw_weights.parquet")
+        weights = pd.read_parquet(IPCW_WEIGHTS)
         self.pts = {idx: index_points(con, idx, weights) for idx in indices}
         df = self.pts[indices[0]].df
         self.point_id = df["point_id"].to_numpy()

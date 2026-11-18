@@ -21,7 +21,7 @@ and the second model questions).
      importance by the main score and partial dependence (distance to edge,
      severity), for the chosen model and HGB, on held-out folds.
   6. A map of the older forest fire with the median held-out score.
-  7. data/results/model_predictions.csv for the dashboard.
+  7. model_predictions.csv for the dashboard.
 
 Every 30-fold check uses model_folds.csv (regenerated and checked identical
 to the first run's). Fits run in parallel processes in two batches (the
@@ -57,7 +57,12 @@ import scores as sc  # noqa: E402
 from holm import holm  # noqa: E402
 from label_engine import VEG, LabelEngine  # noqa: E402
 
-V1 = ROOT / "data" / "results"
+import paths  # noqa: E402
+
+# Superseded for Phase 8 by model/validate_v2.py. Its comparison with the first
+# run reads *_v1.csv files from V1; none exist in the new folder, so this
+# script stops there if run. No path here points at the archived results.
+V1 = paths.MODEL_OUT
 N_JOBS = 9
 ORDER = cp.ORDER
 SPLITS = ("all", "forest", "shrubland")
@@ -87,12 +92,12 @@ class Config:
 
 def config(smoke):
     if not smoke:
-        return Config(ROOT / "data" / "results", ROOT / "docs" / "figures", ROOT / "data" / "interim")
+        return Config(paths.MODEL_OUT, paths.FIGURES, ROOT / "data" / "interim")
     out = Path("/private/tmp/claude-501/-Users-christianbour-Documents-forest-project/"
                "95de3d84-e9b4-43d6-a7c1-03aa6052996a/scratchpad/smoke")
-    for d in ("results", "figures", "interim"):
+    for d in ("out_tables", "out_figures", "interim"):
         (out / d).mkdir(parents=True, exist_ok=True)
-    return Config(out / "results", out / "figures", out / "interim", repeats=(0,),
+    return Config(out / "out_tables", out / "out_figures", out / "interim", repeats=(0,),
                   hgb=fit.SPECS["hgb"].candidates[:4], n_stability=5, n_draws=49, n_perm=2)
 
 
@@ -238,7 +243,7 @@ def build_labels(S):
     stab_seconds = time.perf_counter() - t
     by, cut = cm.stability_tables(lab, res, full)
     strata, F = cm.make_folds(eng)
-    saved = pd.read_csv(V1 / "model_folds_v1.csv")
+    saved = pd.read_csv(paths.REGISTERED_FOLDS)
     pd.testing.assert_frame_equal(F.reset_index(drop=True), saved, check_dtype=False)
     F = F[F["repeat"].isin(cfg.repeats)].reset_index(drop=True)
     fold_out, rows, tau_rows = cm.fold_labels(eng, F)

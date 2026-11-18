@@ -18,7 +18,7 @@ inference cluster must sit in one region (check_clusters_whole). Also saved:
 the ecoregion of the burned points' mean location and of the largest share
 of the perimeter, as checks.
 
-Usage: .venv/bin/python -I model/regions.py  (writes data/results/model_regions.csv)
+Usage: .venv/bin/python -I model/regions.py  (writes model_regions.csv into model/paths.MODEL_OUT)
 """
 import sys
 from pathlib import Path
@@ -28,7 +28,9 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 SHAPEFILE = ROOT / "data" / "external" / "epa_eco_l3" / "us_eco_l3.shp"
 MTBS = ROOT / "data" / "external" / "mtbs_ca" / "mtbs_ca.gpkg"
-OUT = ROOT / "data" / "results" / "model_regions.csv"
+import paths  # noqa: E402
+
+OUT = paths.MODEL_OUT / "model_regions.csv"
 CRS = 3310
 MIN_FIRES = 4
 REGION_OF_L3 = {"78": "north", "4": "north", "9": "north", "1": "north", "5": "sierra",

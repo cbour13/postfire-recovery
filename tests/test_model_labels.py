@@ -212,8 +212,14 @@ def test_tuning_weights_reproduce_h4_on_its_sample():
     import duckdb
     import h4
     from points4c import Points, warehouse_outcomes
+    import pandas as pd
+    sys.path.insert(0, str(ROOT / "model"))
+    import paths
     con = duckdb.connect(str(WAREHOUSE), read_only=True)
-    pts = Points(con)
+    # The model reads the new results' censoring weights (Nov 17, 2026); until
+    # then this test took the analysis default, the archived results.
+    weights = pd.read_parquet(paths.IPCW_WEIGHTS)
+    pts = Points(con, ipcw=weights.loc[weights["idx"] == "nbr", ["point_id", "rel_year", "weight"]])
     thr = con.execute("SELECT event_id, idx, bin, tau_pooled FROM int_thresholds_binned").df()
     out = pts.outcomes(warehouse_outcomes(con))
     h = h4.H4Data(pts)

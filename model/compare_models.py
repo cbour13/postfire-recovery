@@ -18,7 +18,7 @@ their scores on held-out fires.
      are weighted with ipcw_weights.parquet; training fires with the fold's
      refitted weights.
 
-Writes data/results/model_*.csv. Usage: .venv/bin/python model/compare_models.py
+Writes model_*.csv into model/paths.MODEL_OUT. Usage: .venv/bin/python model/compare_models.py
 """
 import sys
 import time
@@ -37,8 +37,10 @@ import labels as lb  # noqa: E402
 import scores as sc  # noqa: E402
 from label_engine import VEG, LabelEngine  # noqa: E402
 
-WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-RESULTS = ROOT / "data" / "results"
+import paths  # noqa: E402
+
+WAREHOUSE = paths.WAREHOUSE
+RESULTS = paths.MODEL_OUT
 N_JOBS = 9
 UNSTABLE = 0.10
 WINDOW = 5

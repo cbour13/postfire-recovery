@@ -1,4 +1,4 @@
-"""Figures for the model comparison (docs/figures/model_*.png).
+"""Figures for the model comparison (model_*.png in the folder the caller names).
 
 Colors are the dataviz reference palette's first four categorical slots in
 fixed order (severity, logistic, logistic_l2, hgb), on its light chart
