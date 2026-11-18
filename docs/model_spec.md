@@ -1,0 +1,124 @@
+# Model specification, Phase 8
+
+Written on Nov 17, 2026 from plan brief v13, section 5.6, with decisions D14, D15 and D16 as written there, and committed before any model result on the corrected data or on the new kept sample. Everything the brief adds to the registered model is labelled "added after the first results were seen": the first results are the model run of Nov 9 to 10 on the archived data. Where the brief leaves a detail open, the more conservative reading is taken and marked **(reading)**, so it can be changed before results are looked at, not after. Section 10 lists what in the brief's Phase 8 no longer fits what has changed since Nov 11.
+
+No citation is added here while the hold on citations stands. Methods are named, and their sources will be cited from the checked reference list.
+
+## 1. Data
+
+- **Warehouse.** The main build as rebuilt on Nov 17 under the new NDVI screen rule: 54,087 kept points, 29,648 of them burned.
+- **Labeled points.** Kept burned points with an observed year-3 recovery index (NBR) that are not gap-censored in the warehouse outcome, as registered.
+- **Censoring weights.** `data/results_v2/ipcw_weights.parquet`, the weights of the Nov 17 rerun. The model reads nothing from the archived results.
+- **Outputs.** `data/results_v2/model/`, with a manifest. Nothing is written to `data/results/` or `docs/figures/`.
+
+## 2. Labels (kept as registered)
+
+- **Slow.** A point is slow when its year-3 recovery index is below a cutoff, one cutoff per vegetation group.
+- **The cutoff.** Among older-fire points with a settled year-15 status, the cutoff that best separates "not recovered by year 15" from "recovered" (sensitivity plus specificity minus 1, weighted by area times the censoring weight at the summer that settled the status), searched from -1.00 to 1.20 in steps of 0.01. Then the lowest cutoff whose value is within one standard error of the best, the standard error from 199 cluster-bootstrap draws, seed 42.
+- **Per fold.** Thresholds are re-pooled from the training fires, the recovery status is recomputed with them, both censoring models are refitted on the training fires, and the cutoffs are tuned on the training fires' older points. Held-out fires are labeled with the training cutoffs.
+- **Other labels, for the checks of section 8.** The best cutoff without the one-standard-error step; below the fire's own threshold for years 1 to 5; the same rule on the NDVI index.
+- **Stable points.** The re-pooling bootstrap of the cutoffs, 199 draws, seed 42. A point is unstable when its label differs from the main label in more than 10% of draws.
+
+## 3. Feature sets
+
+Every feature is known within about a year of the fire. No feature uses a summer after the fire, and none uses a held-out fire's data other than the point's own.
+
+**A (registered, always reported).** Severity class as three indicators with class 1 as the reference; elevation; slope; northness, cos(aspect) x sin(slope); distance to the fire's edge; baseline NDVI; natural log of fire acres; forest or shrubland fire.
+
+**B (added) is A plus, per point unless stated:**
+
+1. **Land-cover class.** The NLCD class at the point, from the layer already used for sampling (2001 for older fires, 2016 for recent fires, both before the fire). **(reading)** One indicator per class present among the kept burned points, the most common class as the reference. No class is merged with another.
+2. **Pre-fire NBR.** **(reading)** The point's baseline NBR, the geometric mean of the three summers before the fire on corrected NBR, as the warehouse holds it.
+3. **Pre-fire NBR slope.** **(reading)** The least-squares slope of summer NBR on year over the valid natural summers among the six before the fire, in NBR per year. Every kept point has at least its three baseline summers.
+4. **Heat load.** **(reading)** Entered as eastness, sin(aspect) x sin(slope), beside the northness already in A. Together the two let a model place the warm direction from our own data. The usual heat-load index fixes that direction, or uses a fitted equation, from a published source, and under the rule of Nov 17 no such number is taken. Flat ground gets 0, as northness does.
+5. **Distance to the nearest unburned or low-severity pixel.** From the MTBS severity raster of the fire's ignition year. **(reading)** Metres between pixel centres from the point's pixel to the nearest pixel that is class 1 (unburned to low) or class 2 (low), is outside every mapped burn of that year, or is class 5 (increased greenness). The no-data class is skipped. A point whose own pixel qualifies gets 0.
+6. **Area of the point's high-severity patch.** From the same raster. **(reading)** The area in hectares of the group of class-4 pixels that contains the point's pixel, pixels joined when they touch by a side or a corner. 0 when the point's pixel is not class 4. No cap on patch size.
+7. **Fire-level climate.** Mean annual precipitation and mean temperature at the fire. **(reading)** From the fire-wide gridMET series on disk since Phase 6, over water years 1991 through the last water year that ended before the fire's ignition year, so no day on or after ignition enters. The same value for every point in a fire.
+
+The MTBS rasters are downloaded and read locally with no cap, as Christian ruled on Nov 12. Before use, the class at every burned sample point is compared with the class Earth Engine served when the points were sampled. If they differ, or the download is not feasible, features 5 and 6 are not built and that is reported.
+
+**C (added) is B plus, per point:**
+
+8. **Long-run climate.** Annual precipitation and mean temperature from the PRISM normals named in the brief (`OREGONSTATE/PRISM/Norm91m`), the twelve monthly normals summed for precipitation and averaged for temperature. These normals cover 1991 to 2020, which includes years after every fire; the brief names this product knowing that.
+9. **Soil available water capacity.** From gNATSGO or POLARIS in the Earth Engine community catalog. **(reading)** Only a layer that the product itself publishes as available water capacity or storage is used. It is not derived by us from other soil layers, because that needs pressure thresholds taken from the literature.
+
+Each dataset ID and band is verified in Earth Engine before use. A dataset that cannot be confirmed is left out and reported. If an extraction stalls on the Earth Engine quota it is not retried indefinitely: what can run on the predictors already on disk is run, and the rest is reported as pending. **(reading)** A feature set that lacks a predictor is run without it, is named as incomplete in every table, and makes the choice of section 7 provisional.
+
+Every predictor is recorded with its source, version and date of access in `data/results_v2/model/predictor_sources.csv`.
+
+## 4. Models
+
+The four registered models, unchanged:
+
+- **Severity only.** Logistic regression on the severity indicators, unpenalized.
+- **Logistic.** Logistic regression on the feature set, unpenalized, standardized.
+- **L2 logistic.** The same with an L2 penalty, its strength tuned on the registered grid of 11 values from 0.001 to 100.
+- **Gradient boosting.** Histogram gradient boosting on the registered grid of 72 settings, no early stopping.
+
+Two added models:
+
+- **Interaction logistic.** Logistic regression with every point-level feature also multiplied by the forest indicator. Fire-level features (log acres, forest, fire-level climate) enter once. **(reading)** Standardized, with an L2 penalty tuned on the registered grid. Its largest value is close to no penalty, so the unpenalized fit is nearly among the candidates, and the penalty keeps the fit finite when a rare land-cover class occurs in one vegetation group only.
+- **Constrained gradient boosting.** The registered boosting grid, with predicted risk constrained not to fall as severity rises. **(reading)** Severity enters this model as one ordered feature, class 1 to 4, because the constraint cannot be written on three separate indicators. The trees can still split at every class boundary.
+
+Tuning is inside each fold's training fires, on inner folds grouped by cluster, as registered. Ties go to the simpler setting, as registered. Standardization uses the training points only. Training weights are area times the year-3 censoring weight, rescaled to mean 1.
+
+## 5. Folds (kept as registered)
+
+The 33 inference clusters in 6 folds, repeated 5 times with seeds 42 to 46: 30 folds. Stratified by fire group and vegetation group, clusters whole. The fold assignment is regenerated and must equal the registered one, which is kept as a tracked file, `model/registered_folds.csv`, so the check reads nothing from the archived results.
+
+## 6. Scores
+
+**Primary score (registered).** In each held-out fire, rank the labeled points by predicted risk, take the top 20% of the fire's weight, and record the share of the fire's slow weight caught. The fold score is the mean over held-out fires. Each model is compared with severity only on the 30 fold differences by the corrected resampled t-test, with the registered test-to-train ratio counted in clusters.
+
+**Outcome score (added, D14).** In each fold, for the held-out older fires only, the same ranking is scored against actual non-recovery by year 15.
+
+- **Positive.** Not recovered by year 15 under H4's definition: the warehouse's year-15 status, with a point whose recovery interval spans year 15 counted as not recovered and a point censored before year 15 left out and represented through the weights.
+- **Weight.** **(reading)** Area times the censoring weight at the summer that settled the point's status, which is how H4 itself weights. The brief says "at year 15"; H4's code uses the settling summer, and the brief says to use H4's definition.
+- **Points.** **(reading)** The labeled points of the held-out older fires with a settled status, all severity classes, so both scores rank the same points. The number of settled points left out for lacking a year-3 index is reported.
+- **Reported.** Recall at budgets of 10% to 40% in steps of 5 points, and within-fire AUC, beside the primary score, with the same test. If the two scores disagree about which models beat severity or about the choice of section 7, the report says so plainly.
+
+**Budgets.** 20% is the registered budget. Gains over severity at 10% and 30% are reported in one table for both scores.
+
+**Multiple tests.** **(reading)** Holm's adjustment over every model-against-severity comparison on the primary score: five models times three feature sets, 15 comparisons. The same family is adjusted separately for the outcome score.
+
+**Two fixes to the scoring, ruled by Christian on Nov 12 and described here before they are applied.** Both are labelled "added after the first results were seen".
+
+1. **Held-out weights.** As registered, held-out fires were scored with censoring weights from a model fitted on all 36 fires, the held-out ones included. Now both censoring models are fitted on the fold's training fires only and applied to the held-out fires. The full model has one effect per fire, shrunk toward zero by its penalty. **(reading)** A held-out fire has no fitted effect and takes zero, the value the penalty shrinks toward. Weights are capped at the 1st and 99th percentiles of the training fires' weights.
+2. **Inner-fold cutoffs.** As registered, the labels used to tune a model inside a fold came from a cutoff tuned on all of the fold's training fires, the inner validation fires included. **(reading)** Now, for each inner split, the whole label step of section 2 is redone on the inner training fires only, and the inner validation fires are labeled with that cutoff and weighted by fix 1.
+
+**The registered scoring is kept as comparison rows.** The four registered models on feature set A are also tuned and scored exactly as registered, and reported beside the corrected scoring.
+
+**Differences before rounding.** Every difference between two scores is computed from unrounded fold scores and then rounded for print.
+
+## 7. Choice (kept as registered, extended to the new sets and models)
+
+On the primary score:
+
+1. **Within each model,** the smallest feature set, in the order A, B, C, whose mean is within one corrected standard error of that model's best feature set.
+2. **Across models,** each with its chosen feature set, the simplest model within one corrected standard error of the best, in this order: severity only, logistic, L2 logistic, interaction logistic, constrained boosting, boosting.
+
+The standard error is the registered one: the square root of (1/30 plus the test-to-train ratio) times the standard deviation of the best candidate's own 30 fold scores. The paired form is reported beside it. The report says which model the rule picks. No final fit is saved and the model card is not rewritten until Christian has chosen.
+
+## 8. Checks held over
+
+- **Logistic regression under the three other labels of section 2, and on stable points.** Each label is refitted in the 30 folds. Stable points are scored from the main fits.
+- **Why the gain disappears under the NDVI label.** Recall by model and label; the 2 by 2 table of the NBR and NDVI labels; the within-fire AUC of each single feature against each label. **(reading)** "By model" means all six models on feature set A.
+- **Differences before rounding,** as in section 6.
+- **Gains at the 10% and 30% budgets,** in one table.
+
+## 9. Tests
+
+Written before the code, with hand-worked answers: each new feature, the two new models' design and constraint, the outcome score, the held-out weights, the inner-fold labels, the two-step choice and Holm's adjustment. The leakage tests are extended to every new feature and to the outcome score: changing everything a held-out fire carries must leave the fold's training side, its tuning and its cutoffs identical.
+
+## 10. What in the brief's Phase 8 no longer fits
+
+- **The kept sample.** The brief assumed the registered sample of 54,078 points. Since Nov 17 the NDVI inclusion screens read the corrected NDVI and the kept sample is 54,087 points; 3 burned points entered and 2 left. "The label, kept as registered" therefore means the registered rule on a sample that differs by those points. The Nov 9 model outputs describe 27,930 labeled points of the old sample and old values and are not compared point by point.
+- **The results folder.** The model code read its censoring weights from `data/results/`, which now holds the archived results, and wrote its tables there and its figures to `docs/figures/`. It now reads `data/results_v2/` and writes `data/results_v2/model/`.
+- **The rule of Nov 17: other people's methods, cited, and none of their numbers.**
+  - Heat load, as usually computed, needs a published folding direction or a published fitted equation. Section 3 enters eastness beside northness instead.
+  - Soil available water capacity is taken only as a published layer of a data product, never derived by us with literature thresholds.
+  - Data products made by others (MTBS, NLCD, gridMET, PRISM, a soil survey) remain inputs and are recorded with source and version. Their class codes are part of their format.
+  - The 20% budget, the 10% instability line, the tuning grids and the cutoff search range are this project's own settings, not taken from a paper.
+  - The current model card says replanting usually happens 1 to 3 years after a fire and calls severity the rule of thumb managers use. Neither has a source. They are not used in any calculation and are left for the card's rewrite.
+- **Checks of the Nov 9 to 10 run that the brief does not list for Phase 8.** Random folds on points, older fires to recent fires, leave one region out, equal weight per fire, the version with early rain, calibration, permutation importance and partial dependence. **(reading)** They are not rerun in this phase, and their archived numbers are not carried forward as if they described the new models.
+- **The brief's item 6, the final fit,** waits for Christian's choice, as instructed on Nov 17.
