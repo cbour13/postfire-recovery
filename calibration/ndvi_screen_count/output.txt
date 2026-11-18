@@ -1,0 +1,64 @@
+the warehouse's own stg_point_screen equals the screen on stored NDVI: yes
+the warehouse's own stg_point_screen equals the screen on corrected NDVI: no
+
+kept with the NDVI screens on stored NDVI 54078 | kept with them on corrected NDVI 54087
+
+change by kind:
+ kind    burned  control    All
+change                        
+enters       3       12     15
+leaves       2        4      6
+same     35995    35984  71979
+All      36000    36000  72000
+
+reason on stored NDVI -> reason on corrected NDVI (all points whose reason changes):
+kind                burned  control
+stored   corrected                 
+kept     low_ndvi        2        4
+low_nbr  low_ndvi       15       11
+low_ndvi kept            3       12
+         low_nbr         6        6
+
+by vegetation group:
+ change             enters  leaves  All
+veg_group kind                        
+forest    burned        0       2    2
+          control       0       2    2
+shrubland burned        3       0    3
+          control      12       2   14
+All                    15       6   21
+
+by fire group (older or recent):
+ change              enters  leaves  All
+fire_group kind                        
+older      burned        0       2    2
+           control       3       3    6
+recent     burned        3       0    3
+           control       9       1   10
+All                     15       6   21
+
+by fire:
+         fire_name veg_group fire_group            cluster_id  burned_enters  control_enters  burned_leaves  control_leaves  total  kept_on_stored
+           COUNTY shrubland     recent CA3881012220020180630              3               9              0               0     12            1638
+             RICO shrubland      older CA3605012069320060722              0               3              0               2      5            1098
+CUB COMPLEX (CUB)    forest      older CA4019412149120080621              0               0              2               1      3            1978
+          DONNELL    forest     recent CA3834911992920180801              0               0              0               1      1            1704
+
+fires touched: 4 of 36 | clusters touched: 4 of 33
+  burned: fires 2, clusters 2
+  control: fires 4, clusters 4
+
+mean NDVI of the six pre-fire summers at the points that change sides (stored, then corrected):
+change                          enters    leaves
+mean6_ndvi_stored    count   15.000000  6.000000
+                     min      0.194181  0.201187
+                     median   0.198365  0.212321
+                     max      0.199942  0.221308
+mean6_ndvi_corrected count   15.000000  6.000000
+                     min      0.200130  0.182636
+                     median   0.202785  0.194786
+                     max      0.215903  0.199219
+
+NDVI trend fit, controls kept on stored NDVI: control summers 407051; left out reading stored NDVI 9; left out reading corrected NDVI 9; would enter the fit 0; would leave it 0
+
+NDVI trend fit, controls kept on corrected NDVI: control summers 407171; left out reading stored NDVI 9; left out reading corrected NDVI 9; would enter the fit 0; would leave it 0
