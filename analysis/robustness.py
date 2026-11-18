@@ -137,9 +137,11 @@ def trend_means(trends):
 
 def six_summer_baselines(pre, idx):
     """B6 per point: the geometric mean of the index over valid summers -6..-1
-    whose original value is above 0 (inclusion on <idx>_raw when the frame has
-    it, plan brief v13, D8; else on the index). pre: point_id, rel_year, valid,
-    <idx> and, for NBR, nbr_raw."""
+    whose value is above 0. For NBR inclusion reads the original value, nbr_raw
+    (plan brief v13, D8); for NDVI it reads the corrected value itself
+    (Christian's ruling of Nov 17, 2026). In general: inclusion on <idx>_raw
+    when the frame has that column, else on the index. pre: point_id,
+    rel_year, valid, <idx> and, for NBR, nbr_raw (six_summer_pre_fire)."""
     included = pre[f"{idx}_raw"] if f"{idx}_raw" in pre else pre[idx]
     p = pre[pre["rel_year"].isin(SIX_YEARS) & pre["valid"] & (included > 0)]
     return (np.exp(np.log(p[idx]).groupby(p["point_id"]).mean()).rename("b6")
@@ -418,16 +420,23 @@ def disturbance(inp, con):
                        "control_summers_before": len(inp.control_ri)}])})
 
 
-def six_summer(inp, con):
-    """j: RI6 for burned and control summers (module docstring)."""
-    # Inclusion (a value above 0) reads the original values, nbr_raw and the
-    # stored NDVI (plan brief v13, D8; ndvi is a corrected column since Nov 16).
-    pre = con.execute("""
+def six_summer_pre_fire(con):
+    """Kept points' pre-fire summers for check j. The frame carries nbr_raw,
+    so NBR's inclusion (a value above 0) reads the original NBR (plan brief
+    v13, D8). It carries no stored NDVI: NDVI's inclusion reads the corrected
+    NDVI (Christian's ruling of Nov 17, 2026, after the NDVI screens moved to
+    the corrected NDVI; until then this query passed ndvi_stored as ndvi_raw)."""
+    return con.execute("""
         SELECT s.point_id, s.rel_year, s.valid AND s.is_natural AS valid, s.nbr, s.nbr_raw, s.ndvi,
-               s.ndvi_stored AS ndvi_raw, k.baseline_nbr, k.baseline_ndvi
+               k.baseline_nbr, k.baseline_ndvi
         FROM stg_point_summer AS s JOIN stg_point_screen AS k USING (point_id)
         WHERE k.keep AND s.rel_year BETWEEN -6 AND -1
     """).df()
+
+
+def six_summer(inp, con):
+    """j: RI6 for burned and control summers (module docstring)."""
+    pre = six_summer_pre_fire(con)
     base = pre.drop_duplicates("point_id")[["point_id", "baseline_nbr", "baseline_ndvi"]]
     for i in ("nbr", "ndvi"):
         base = base.merge(six_summer_baselines(pre, i).rename(columns={"b6": f"b6_{i}"}),
