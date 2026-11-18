@@ -142,6 +142,17 @@ def cumulative_weights(rows, h_full, h_num=None):
     return ratio.groupby(rows["point_id"].to_numpy()).cumprod().to_numpy()
 
 
+def weights_from_coefficients(X, beta, Xn, beta_n, point_id, lo, hi):
+    """Stabilized weights for rows the models were not fitted on: hazards from
+    the given coefficients, the running product within each point, capped at
+    lo and hi (caps taken from the fires the models were fitted on). Rows
+    must be sorted by point and year. Used for held-out fires, whose full
+    model has no fire effect (docs/model_spec.md, section 6)."""
+    raw = cumulative_weights(pd.DataFrame({"point_id": np.asarray(point_id)}),
+                             h_full=predict(X, beta), h_num=predict(Xn, beta_n))
+    return np.clip(raw, lo, hi)
+
+
 def trim(weights, lower=TRIM[0], upper=TRIM[1]):
     """Cap weights at their lower and upper percentiles (numpy's linear rule)."""
     w = np.asarray(weights, dtype=float)

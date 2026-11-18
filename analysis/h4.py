@@ -198,6 +198,45 @@ class IPCWRefit:
                              "rel_year": self.rel_year[keep][nat],
                              "weight": np.clip(raw[nat], lo, hi)})
 
+    def weights_with_heldout(self, copies):
+        """(training weights, held-out weights). The training weights are
+        weights(copies), computed the same way. The held-out weights are for
+        the natural point-years of every fire not in copies, from the two
+        models fitted on copies' fires only: the full model's hazard uses the
+        free coefficients and no fire effect (the fitted fire effects average
+        zero, so this is the average training fire), and the weights are
+        capped at the training weights' percentiles (docs/model_spec.md,
+        section 6, fix 1; added after the first results were seen)."""
+        copies = pd.Series(copies)
+        drawn = sorted(copies.index)
+        keep = np.isin(self.fire, drawn)
+        k = copies.reindex(self.fire[keep]).to_numpy(dtype=int)
+        cols = list(range(self.n_free)) + [self.n_free + self.fires.index(f) for f in drawn]
+        X, pen = self.X[keep][:, cols], self.penalty[cols]
+        Xn, y = self.Xn[keep], self.y[keep]
+        nz, nzn = np.any(X != 0, axis=0), np.any(Xn != 0, axis=0)
+        X, pen, Xn = X[:, nz], pen[nz], Xn[:, nzn]
+        rep = (lambda a: a) if np.all(k == 1) else (lambda a: np.repeat(a, k, axis=0))
+        beta = ipcw.fit_logistic(rep(X), rep(y), pen)
+        beta_n = ipcw.fit_logistic(rep(Xn), rep(y), np.zeros(Xn.shape[1]))
+        raw = ipcw.cumulative_weights(pd.DataFrame({"point_id": self.point_id[keep]}),
+                                      h_full=ipcw.predict(X, beta), h_num=ipcw.predict(Xn, beta_n))
+        nat = self.natural[keep]
+        lo, hi = np.percentile(np.repeat(raw[nat], k[nat]), list(ipcw.TRIM))
+        train = pd.DataFrame({"point_id": self.point_id[keep][nat], "rel_year": self.rel_year[keep][nat],
+                              "weight": np.clip(raw[nat], lo, hi)})
+        free = np.zeros(self.n_free)
+        free[nz[:self.n_free]] = beta[:int(nz[:self.n_free].sum())]
+        num = np.zeros(self.Xn.shape[1])
+        num[nzn] = beta_n
+        out = ~keep
+        w = ipcw.weights_from_coefficients(self.X[out][:, :self.n_free], free, self.Xn[out], num,
+                                           self.point_id[out], lo, hi)
+        nat_out = self.natural[out]
+        held = pd.DataFrame({"point_id": self.point_id[out][nat_out], "rel_year": self.rel_year[out][nat_out],
+                             "weight": w[nat_out]})
+        return train, held
+
 
 # ------------------------------------------------------- threshold versions
 
