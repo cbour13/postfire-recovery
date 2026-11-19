@@ -54,6 +54,12 @@ Hand-worked:
     of the two tied); standard error 0.0146059; bar 0.4453941; severity
     0.25, the logistic models 0.31 and the interaction logistic 0.41 are all
     below it, so step 2 lands on constrained boosting.
+  The lead by vegetation group and fire group (a table added Nov 18 for the
+    model card, from each fire's score averaged over the repeats). Fires F
+    and G, forest and older, score 0.5 and 0.2 against severity's 0.4 and
+    0.3: means 0.35 and 0.35, lead 0, ahead in 1 of 2. Fires H and I,
+    shrubland and recent, score 0.6 and 0.1 against 0.2 and 0.1: means 0.35
+    and 0.15, lead +0.2, ahead in 1 of 2 (a tie is not ahead).
 """
 import sys
 from pathlib import Path
@@ -193,3 +199,15 @@ def test_step_two_read_on_one_feature_set_for_every_model():
     assert t.loc["C", "best"] == "hgb_mono" and t.loc["C", "chosen"] == "hgb_mono"
     assert t.loc["C", "se"] == pytest.approx(0.0146059, abs=1e-7) and t.loc["C", "bar"] == pytest.approx(0.4453941, abs=1e-7)
     assert t.loc["C", "mean_logistic"] == pytest.approx(0.31) and t.loc["C", "margin_logistic"] == pytest.approx(0.31 - 0.4453941, abs=1e-7)
+
+
+def test_lead_by_vegetation_and_fire_group_by_hand():
+    by_fire = pd.DataFrame({"event_id": ["F", "G", "H", "I"], "veg_group": ["forest", "forest", "shrubland", "shrubland"],
+                            "fire_group": ["older", "older", "recent", "recent"], "severity": [0.4, 0.3, 0.2, 0.1],
+                            "logistic": [0.5, 0.2, 0.6, 0.1]})
+    t = rp.lead_by_group(by_fire, ["logistic"]).set_index(["veg_group", "fire_group"])
+    a, b = t.loc[("forest", "older")], t.loc[("shrubland", "recent")]
+    assert (a["model"], a["fires"], a["fires_ahead"]) == ("logistic", 2, 1)
+    assert a["severity"] == pytest.approx(0.35) and a["score"] == pytest.approx(0.35) and a["minus_severity"] == pytest.approx(0.0)
+    assert (b["fires"], b["fires_ahead"]) == (2, 1)
+    assert b["severity"] == pytest.approx(0.15) and b["score"] == pytest.approx(0.35) and b["minus_severity"] == pytest.approx(0.2)

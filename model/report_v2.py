@@ -51,6 +51,8 @@ rule, which compares each model on its own chosen feature set):
                         same feature set, for A, B, C and C0: the best model,
                         the bar, the model it lands on and each model's
                         margin over the bar
+  lead_by_group.csv     each model's lead over severity by vegetation group
+                        and fire group, from by_fire.csv
 
 Set names: "C" is C with soil; "C0" is C without soil, a secondary set that
 stays outside Holm's adjustment and outside the choice.
@@ -264,6 +266,22 @@ def lead_by_fire(B, chosen):
     return by_fire.reset_index().sort_values(["veg_group", "fire_group", "fire_name"]), pd.DataFrame(rows)
 
 
+def lead_by_group(by_fire, models):
+    """One row per vegetation group, fire group and model: the number of
+    fires, the mean over them of severity's score and of the model's (each
+    fire's score already averaged over the repeats), the mean difference and
+    the number of fires where the model is ahead (a tie is not ahead)."""
+    rows = []
+    for (veg, group), g in by_fire.groupby(["veg_group", "fire_group"], sort=True):
+        for m in models:
+            d = g[[m, "severity"]].dropna()
+            rows.append({"veg_group": veg, "fire_group": group, "model": m, "fires": len(d),
+                         "severity": float(d["severity"].mean()), "score": float(d[m].mean()),
+                         "minus_severity": float((d[m] - d["severity"]).mean()),
+                         "fires_ahead": int((d[m] > d["severity"]).sum())})
+    return pd.DataFrame(rows)
+
+
 def calibration_tables(B, pooled):
     """Calibration fire by fire. Per (model, set): each fire's intercept and
     slope (its median over the repeats), their spread across fires, and the
@@ -469,6 +487,7 @@ def main(out):
     B.to_csv(out / "calibration_by_fire.csv", index=False)
     by_fire, lead = lead_by_fire(B, sets_primary)
     by_fire.to_csv(out / "by_fire.csv", index=False)
+    lead_by_group(by_fire, list(f2.MODEL_ORDER[1:])).to_csv(out / "lead_by_group.csv", index=False)
     lead.to_csv(out / "lead_by_fire.csv", index=False)
     without3 = versus_severity(wide(F, "main_without3"), ratio).drop(columns="p_holm")
     without3.to_csv(out / "without_three_fires.csv", index=False)
