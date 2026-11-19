@@ -35,6 +35,11 @@ data/results/ipcw_summary.csv (weight_summary per index at lambda 0.01 and
 at the check lambda 1).
 
 Usage: .venv/bin/python analysis/ipcw.py
+
+References (docs/references_checked.md):
+  Robins, J. M., & Finkelstein, D. M. (2000). Correcting for noncompliance and dependent
+    censoring in an AIDS clinical trial with inverse probability of censoring weighted (IPCW)
+    log-rank tests. Biometrics, 56(3), 779–788. https://doi.org/10.1111/j.0006-341X.2000.00779.x
 """
 from pathlib import Path
 

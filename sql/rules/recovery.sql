@@ -14,6 +14,11 @@
 --   rec_observed  observed summers with the next observed summer's above flag
 --   rec_natural   natural summers (observed and gaps): is recovery ruled out there
 --   rec_result    one row per point in rec_points and index: the recovery outcome
+--
+-- References (docs/references_checked.md):
+--   Martín-Ortiz, P., Iranzo, C., Borini Alves, D., Montorio, R., & Pérez-Cabello, F. (2026).
+--     Effect of baseline definition on post-fire resilience metrics derived from Landsat time
+--     series in Pinus halepensis. Remote Sensing, 18(9), 1352. https://doi.org/10.3390/rs18091352
 
 
 -- Observed means valid (at least 3 clear scenes) and natural. Each summer is

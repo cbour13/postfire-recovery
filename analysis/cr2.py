@@ -21,6 +21,13 @@ weights are inverse variances (inverse_var = True).
   have mean tr(Omega) and variance 2 tr(Omega^2), Omega = P'S P, so
       df_j = 2 mean^2 / variance = tr(Omega)^2 / tr(Omega^2).
   The t-statistic beta_j / sqrt(V_jj) is compared with t(df_j).
+
+References (docs/references_checked.md):
+  Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard errors for linear
+    regression with multi-stage samples. Survey Methodology, 28(2), 169–181.
+  Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for cluster-robust variance
+    estimation and hypothesis testing in fixed effects models. Journal of Business & Economic
+    Statistics, 36(4), 672–683. https://doi.org/10.1080/07350015.2016.1247004
 """
 import subprocess
 from pathlib import Path

@@ -39,6 +39,17 @@ threshold per fire (int_thresholds' tau_hat_f in every bin).
 Writes data/results/h4_results.csv, h4_pipeline_draws.csv and
 h4_threshold_versions.csv.
 Usage: .venv/bin/python analysis/h4.py [--time-only]
+
+References (docs/references_checked.md):
+  Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for
+    inference with clustered errors. The Review of Economics and Statistics, 90(3), 414–427.
+    https://doi.org/10.1162/rest.90.3.414
+  Webb, M. D. (2023). Reworking wild bootstrap-based inference for clustered errors. Canadian
+    Journal of Economics, 56(3), 839–858. (First circulated as Queen's Economics Department
+    Working Paper 1315, 2014.)
+  Robins, J. M., & Finkelstein, D. M. (2000). Correcting for noncompliance and dependent
+    censoring in an AIDS clinical trial with inverse probability of censoring weighted (IPCW)
+    log-rank tests. Biometrics, 56(3), 779–788. https://doi.org/10.1111/j.0006-341X.2000.00779.x
 """
 import sys
 import time

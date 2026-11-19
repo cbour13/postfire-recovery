@@ -49,6 +49,17 @@ Writes data/results_v2/rain/: rain_model_coefficients.csv, rain_model_sample.csv
 h3_robustness.csv, manifest.json.
 Usage: RESULTS_DIR=data/results_v2 .venv/bin/python analysis/rain_model.py
        (after analysis/rain_measures.py)
+
+References (docs/references_checked.md):
+  Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for
+    inference with clustered errors. The Review of Economics and Statistics, 90(3), 414–427.
+    https://doi.org/10.1162/rest.90.3.414
+  Webb, M. D. (2023). Reworking wild bootstrap-based inference for clustered errors. Canadian
+    Journal of Economics, 56(3), 839–858. (First circulated as Queen's Economics Department
+    Working Paper 1315, 2014.)
+  Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2011). Robust inference with multiway
+    clustering. Journal of Business & Economic Statistics, 29(2), 238–249.
+    https://doi.org/10.1198/jbes.2010.07136
 """
 import sys
 import time

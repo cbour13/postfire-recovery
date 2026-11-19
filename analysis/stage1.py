@@ -28,6 +28,16 @@ weight x times drawn. Censoring weights and centring means stay fixed.
 
 Writes data/results/stage1_coefficients.csv and stage1_fire_effects.csv.
 Usage: .venv/bin/python analysis/stage1.py
+
+References (docs/references_checked.md):
+  Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for
+    inference with clustered errors. The Review of Economics and Statistics, 90(3), 414–427.
+    https://doi.org/10.1162/rest.90.3.414
+  Webb, M. D. (2023). Reworking wild bootstrap-based inference for clustered errors. Canadian
+    Journal of Economics, 56(3), 839–858. (First circulated as Queen's Economics Department
+    Working Paper 1315, 2014.)
+  Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary observations.
+    The Annals of Statistics, 17(3), 1217–1241. https://doi.org/10.1214/aos/1176347265
 """
 import sys
 import time

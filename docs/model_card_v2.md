@@ -5,7 +5,7 @@
 - Every performance number on this card comes from fires that were held out of fitting, tuning and the setting of the label cutoffs. The saved final fit is fitted on all 36 fires and is not scored on them.
 - Every number here is read from a result file of this project, named under each table. No number is taken from outside the project.
 - Everything Phase 8 adds to the registered model is labelled "added after the first results were seen". The first results are the model run of Nov 9 to 10 on the archived data (`docs/model_spec.md`).
-- No citation is given while the hold on citations stands. Methods are named and will be cited from the checked reference list.
+- Citations follow the checked reference list, `docs/references_checked.md`, and are collected in section 15.
 
 ## 1. What the model does
 
@@ -25,16 +25,17 @@ It ranks the points of one burned area by their risk of slow recovery, from valu
 
 ## 3. Data
 
-- **Fires.** 36 California fires: 18 older fires, ignited from September 2002 to July 2010, and 18 recent fires, ignited from July 2017 to September 2020. 19 are forest fires and 17 shrubland fires: 9 and 9 among the older fires, 10 and 8 among the recent ones. Source: the warehouse table `mart_fire_summary`.
+- **Fires.** 36 California fires mapped by MTBS (Eidenshink et al., 2007): 18 older fires, ignited from September 2002 to July 2010, and 18 recent fires, ignited from July 2017 to September 2020. 19 are forest fires and 17 shrubland fires: 9 and 9 among the older fires, 10 and 8 among the recent ones. Source: the warehouse table `mart_fire_summary`.
 - **Clusters.** The fires form 33 clusters. CARR, HIRZ and DELTA are one cluster, APPLE and EL DORADO another, and every other fire is its own. Every split keeps a cluster whole. Source: `mart_fire_summary`, `model/registered_folds.csv`.
 - **Points.** The kept sample is 54,087 points, 29,648 of them burned (`docs/model_spec.md`, section 1). 27,929 burned points carry a label: 16,856 in forest fires and 11,073 in shrubland fires; 13,476 in older fires and 14,453 in recent fires. Source: `model_labels.csv`.
-- **Weights.** Each labeled point is weighted by the burned area it stands for times its censoring weight at year 3. Source: `docs/model_spec.md`, section 4.
+- **Weights.** Each labeled point is weighted by the burned area it stands for times its inverse probability of censoring weight at year 3 (Robins & Finkelstein, 2000).
+- **Data products.** MTBS, Landsat, SRTM, NLCD, gridMET, PRISM and the soil layer were read through Google Earth Engine (Gorelick et al., 2017); the versions and dates read are in section 15. Source: `docs/model_spec.md`, section 4.
 
 ## 4. The label
 
-A point is **slow** when its recovery index at year 3 (on NBR) is below a cutoff, one cutoff for forest fires and one for shrubland fires.
+A point is **slow** when its recovery index at year 3 (on NBR, the normalized burn ratio; Key & Benson, 2006) is below a cutoff, one cutoff for forest fires and one for shrubland fires.
 
-The cutoff is found among older-fire points with a settled status at year 15. First the cutoff that best separates "not recovered by year 15" from "recovered" (sensitivity plus specificity minus 1), searched from -1.00 to 1.20 in steps of 0.01. Then the lowest cutoff whose value is within one standard error of the best, the standard error from 199 cluster-bootstrap draws with seed 42. Source: `docs/model_spec.md`, section 2.
+The cutoff is found among older-fire points with a settled status at year 15. First the cutoff that best separates "not recovered by year 15" from "recovered" (sensitivity plus specificity minus 1), searched from -1.00 to 1.20 in steps of 0.01. Then the lowest cutoff whose value is within one standard error of the best (the one-standard-error rule; Breiman et al., 1984; Hastie et al., 2009), the standard error from 199 cluster-bootstrap draws with seed 42. Source: `docs/model_spec.md`, section 2.
 
 | Vegetation group | Best cutoff | Chosen cutoff | Share of labeled burned area that is slow |
 |---|---|---|---|
@@ -46,11 +47,11 @@ Source: `model_cutoffs_full.csv`, `label_shares.csv`. The shares use the weights
 - In every held-out test the cutoffs are tuned again on the training fires only, and the held-out fires are labeled with them.
 - The recent fires have not reached year 15. They are labeled with cutoffs learned on the older fires.
 - **Unstable labels.** A label is unstable when it differs from the main label in more than 10% of 199 bootstrap draws that redo the cutoffs. That is 6,266 of the 27,929 labeled points, 0.2226 of the labeled burned area (0.1988 in forest, 0.2528 in shrubland). Source: `label_shares.csv`. Scored on stable points only, the chosen model's lead over severity is +0.0666 (section 8).
-- **The label uses the recovery analysis's own rule, so that analysis's caveats apply to it** (added Nov 18 at Christian's request). The cutoff is tuned against "not recovered by year 15" as `docs/findings_v2.md` defines it: a point recovers the first time its NBR recovery index reaches its fire's bar, set from the fire's unburned controls, two observed summers in a row.
+- **The label uses the recovery analysis's own rule, so that analysis's caveats apply to it** (added Nov 18 at Christian's request). The cutoff is tuned against "not recovered by year 15" as `docs/findings_v2.md` defines it: a point recovers the first time its NBR recovery index reaches its fire's bar, set from the fire's unburned controls, two observed summers in a row (an empirical threshold and a persistence requirement, the approach of Martín-Ortiz et al., 2026).
   - The bar is lower in shrubland, because unburned shrubland varies more from year to year, so "not recovered" is rarer in shrubland partly for that reason.
   - A recovery stands once confirmed, though some points fall below the bar again. Of recovered points with a later observed summer, 24.8% in forest and 39.7% in shrubland have a later summer below their bar (exploratory, added after the results were seen; `data/results_v2/followup/a1_fall_back.csv`).
   - The pre-fire decline of burned points relative to their controls, and the drop in older shrubland's index at the 2012 to 2013 sensor switch, which the control adjustment does not cancel, are in the label as they are in the recovery analysis.
-- **Severity's strength as a predictor is partly built in** (added Nov 18 at Christian's request). MTBS severity classes are drawn from the drop in NBR across the fire, and the label is the NBR recovery index three years later. A point with a deep drop therefore tends to be both class 4 and slow, so part of the link between severity and the label, and between any model using severity and the label, is mechanical (`docs/findings_v2.md`, finding 1).
+- **Severity's strength as a predictor is partly built in** (added Nov 18 at Christian's request). MTBS severity classes are drawn from the drop in NBR across the fire (Eidenshink et al., 2007), and the label is the NBR recovery index three years later. A point with a deep drop therefore tends to be both class 4 and slow, so part of the link between severity and the label, and between any model using severity and the label, is mechanical (`docs/findings_v2.md`, finding 1).
 
 ## 5. Features
 
@@ -58,23 +59,23 @@ Feature set A, the registered set, used by the chosen model. How each column is 
 
 | Column | How it is made |
 |---|---|
-| sev2, sev3, sev4 | 1 if the MTBS severity class is 2, 3 or 4; class 1 is the reference |
-| elevation_m | elevation in metres |
-| slope_deg | slope in degrees |
+| sev2, sev3, sev4 | 1 if the MTBS severity class is 2, 3 or 4; class 1, "Unburned to Low" in the mosaics' metadata, is the reference (Eidenshink et al., 2007) |
+| elevation_m | elevation in metres (SRTM; Farr et al., 2007) |
+| slope_deg | slope in degrees (SRTM; Farr et al., 2007) |
 | northness | cos(aspect) x sin(slope) |
 | dist_to_edge_m | distance to the fire's edge in metres |
-| baseline_ndvi | baseline NDVI |
+| baseline_ndvi | baseline NDVI (normalized difference vegetation index; Rouse et al., 1974), from Landsat Collection 2 (U.S. Geological Survey; section 15) |
 | log_acres | natural log of the fire's acres, the same for every point in a fire |
 | forest | 1 for a forest fire, 0 for a shrubland fire |
 
 Two larger sets were compared and are not used by the chosen model (`docs/model_spec.md`, section 3; sources and versions in `predictor_sources.csv`):
 
-- **B** adds land-cover class, baseline NBR, the slope of NBR over the six summers before the fire, eastness, distance to the nearest unburned or low-severity pixel, the area of the point's high-severity patch, and fire-level climate before the fire.
-- **C** adds long-run climate at the point and soil water storage. C without soil is kept as a secondary row.
+- **B** adds land-cover class (NLCD 2019 release), baseline NBR, the slope of NBR over the six summers before the fire, eastness, distance to the nearest unburned or low-severity pixel and the area of the point's high-severity patch (both from the MTBS severity mosaics; Eidenshink et al., 2007), and fire-level climate before the fire (gridMET; Abatzoglou, 2013).
+- **C** adds long-run climate at the point (PRISM 1991 to 2020 normals, PRISM Climate Group) and soil water storage (Walkinshaw et al., 2020). C without soil is kept as a secondary row. Versions and dates read are in section 15.
 
 ## 6. The models compared and how the choice was made
 
-Six models, simplest first, the order the rule uses (`docs/model_spec.md`, section 4):
+Six models, simplest first, the order the rule uses (`docs/model_spec.md`, section 4), all fitted with scikit-learn (Pedregosa et al., 2011):
 
 1. **Severity only.** Logistic regression on the severity indicators.
 2. **Logistic.** Logistic regression on the feature set, unpenalized, standardized.
@@ -98,7 +99,7 @@ Mean primary score over the 30 folds, by model and feature set:
 
 Source: `primary.csv`.
 
-**The rule** (`docs/model_spec.md`, section 7), on the primary score:
+**The rule** (`docs/model_spec.md`, section 7), the one-standard-error rule (Breiman et al., 1984; Hastie et al., 2009), on the primary score:
 
 1. Within each model, the smallest feature set whose mean is within one standard error of that model's best set. This chooses set A for all five models.
 2. Across models, each on its chosen set, the simplest model within one standard error of the best. The best is constrained boosting on set A, 0.3995; its standard error is 0.0384; the bar is 0.3610. Severity only (0.3014) is below the bar. The logistic (0.3624) is the first model at or above it.
@@ -109,11 +110,11 @@ The standard error is the registered one: the square root of (1/30 plus 0.2) tim
 
 ## 7. Held-out performance
 
-**Folds.** The 33 clusters in 6 folds, repeated 5 times with seeds 42 to 46: 30 folds. Each fold's held-out fires take no part in fitting, tuning, standardization or the label cutoffs, and their censoring weights come from models fitted on the training fires. Source: `docs/model_spec.md`, sections 5 and 6.
+**Folds.** Cross-validation (Hastie et al., 2009) with the 33 clusters in 6 folds, repeated 5 times with seeds 42 to 46: 30 folds. Each fold's held-out fires take no part in fitting, tuning, standardization or the label cutoffs, and their censoring weights come from models fitted on the training fires. Source: `docs/model_spec.md`, sections 5 and 6.
 
 **Primary score.** In each held-out fire, rank the labeled points by predicted risk, take the top 20% of the fire's weight, and record the share of the fire's slow weight that this catches. A fold's score is the mean over its held-out fires. The 20% budget is this project's own setting (`docs/model_spec.md`, section 10).
 
-**The test.** Each model is compared with severity only on the 30 fold differences by the corrected resampled t-test, with a test-to-train ratio of 0.2 counted in clusters. Holm's adjustment runs over the 15 comparisons of five models on sets A, B and C.
+**The test.** Each model is compared with severity only on the 30 fold differences by the corrected resampled t-test (Nadeau & Bengio, 2003), in its form for repeated cross-validation (Bouckaert & Frank, 2004), with a test-to-train ratio of 0.2 counted in clusters. Holm's (1979) adjustment runs over the 15 comparisons of five models on sets A, B and C.
 
 Feature set A, the chosen model with the comparison rows:
 
@@ -209,7 +210,7 @@ Source: `checks/split_scores.csv`, `checks/region_mean.csv`.
 - **Note 2, Southern California.** With this region held out, the shrubland cutoff is tuned on the 3 older shrubland clusters left in training and comes out at -0.15, against 0.15 on all fires. Under that cutoff few of the region's shrubland points are slow (0.0026 of the burned area in WITCH, 0.0035 in HOLY, 0.0038 in THOMAS, none in WILLIAMS, which therefore has no score). The lead in this row is measured on that much rarer label and is not comparable with the other rows. For the same reason no mean over all four regions is quoted here; it is in `checks/region_mean.csv`.
 
 - **Older to recent.** Fitted on the 18 older fires alone, the chosen model is ahead of severity in all 18 recent fires. Its lead is +0.0415 over the 10 recent forest fires and +0.2197 over the 8 recent shrubland fires.
-- **By region, the lead follows the vegetation.** The Central region's fires are all shrubland fires and Southern California's are 11 shrubland fires and 1 forest fire; the Sierra Nevada's are all forest fires and the North's are 9 forest fires and 1 shrubland fire (`model_regions.csv`). With a forest region held out the chosen model's lead is +0.0011 (North) and +0.0133 (Sierra Nevada).
+- **By region, the lead follows the vegetation.** The regions are groups of EPA Level III ecoregions (Omernik & Griffith, 2014). The Central region's fires are all shrubland fires and Southern California's are 11 shrubland fires and 1 forest fire; the Sierra Nevada's are all forest fires and the North's are 9 forest fires and 1 shrubland fire (`model_regions.csv`). With a forest region held out the chosen model's lead is +0.0011 (North) and +0.0133 (Sierra Nevada).
 - **Southern California held out is a weak test,** for the reason in note 2.
 
 The cutoffs each split tuned, with the number of clusters behind each:
@@ -272,7 +273,7 @@ Pooled, predicted and observed stay within 0.04 of each other. Within a single f
 
 ## 10. What the model relies on
 
-**Permutation importance** is the drop in the held-out primary score when a feature is shuffled: the mean over the 30 folds, with 10 shuffles per fold. A point-level feature is shuffled within each held-out fire; the two fire-level features are shuffled across a fold's held-out fires. Severity's three indicators move together. The validation did not save its fitted models, so each fold's model was fitted again with the setting its saved fit chose; all 90 refits reproduce the saved held-out predictions exactly (`checks/checks_report.txt`).
+**Permutation importance** (Breiman, 2001) is the drop in the held-out primary score when a feature is shuffled: the mean over the 30 folds, with 10 shuffles per fold. A point-level feature is shuffled within each held-out fire; the two fire-level features are shuffled across a fold's held-out fires. Severity's three indicators move together. The validation did not save its fitted models, so each fold's model was fitted again with the setting its saved fit chose; all 90 refits reproduce the saved held-out predictions exactly (`checks/checks_report.txt`).
 
 | Feature | Shuffled | Chosen: all fires | Chosen: forest | Chosen: shrubland | Interaction logistic: all | forest | shrubland | Constrained boosting: all | forest | shrubland |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -379,18 +380,16 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 | Validation tables | `data/results_v2/model/`: `primary.csv`, `outcome.csv`, `choice.csv`, `step_two_by_set.csv`, `fold_sd.csv`, `fold_sd_pairs.csv`, `budgets.csv`, `registered_rows.csv`, `label_checks.csv`, `ndvi_models.csv`, `label_2x2.csv`, `feature_auc.csv`, `by_fire.csv`, `lead_by_fire.csv`, `lead_by_group.csv`, `without_three_fires.csv`, `older_recent.csv`, `calibration.csv`, `calibration_by_fire.csv`, `reliability.csv`, `fold_scores.csv`, `report.txt` |
 | The five checks of section 8.3 and section 10 | `data/results_v2/model/checks/` |
 | Final fits: the chosen model, and the two comparison models | `data/results_v2/model/final_fit/` |
+| References | `docs/references_checked.md` (the checked list; section 15) |
 | Labels, cutoffs, folds, regions, predictor sources | `model_labels.csv`, `label_shares.csv`, `model_cutoffs_full.csv`, `model_folds.csv`, `model_regions.csv`, `predictor_sources.csv` in `data/results_v2/model/` |
 | Code | `model/` (validation `validate_v2.py`, report `report_v2.py`, final fit `final_fit.py`, checks `checks_v2.py`) |
 | Tests | `tests/test_model_*.py` |
 
 ## 14. Statements waiting for a checked reference
 
-Two statements are made in this draft and in `docs/findings_v2.md` at Christian's request (Nov 18) and have no source in the project yet. They wait for a source from the checked reference list:
+The two MTBS statements once listed here (that severity classes are drawn from the drop in NBR, and that class 1 is "unburned to low") now cite Eidenshink et al. (2007); the class wording matches the severity mosaics' metadata. They are off this list.
 
-- That MTBS severity classes are drawn from the drop in NBR across the fire (section 4; findings, finding 1).
-- That MTBS labels severity class 1 "unburned to low" (findings, finding 1). The project records this from the product's class coding in `model/features.py`, not from an MTBS document.
-
-The Nov 10 card made the statements below. None has a source in the project, so none is repeated here. They can return with a source from the checked reference list.
+The Nov 10 card made the statements below. None has a source in the checked reference list, so none is repeated here. The list itself names the first as having no source.
 
 - That replanting usually happens 1 to 3 years after a fire.
 - That severity is the rule of thumb managers already use.
@@ -398,3 +397,33 @@ The Nov 10 card made the statements below. None has a source in the project, so 
 - That NBR cannot tell a returning forest from the shrub that replaces it.
 - That a random ranking scores 0.20 at a 20% budget. This follows from the score's definition and is not a measured number; it is left for Christian to decide whether to state it.
 - That a land manager has a fixed treatment budget of 20% of the burned area. The 20% is kept only as this project's setting.
+
+## 15. References
+
+From the checked reference list, `docs/references_checked.md`, as written there.
+
+**Methods and papers**
+
+- Bouckaert, R. R., & Frank, E. (2004). Evaluating the replicability of significance tests for comparing learning algorithms. In *Advances in Knowledge Discovery and Data Mining (PAKDD 2004)*, Lecture Notes in Computer Science 3056 (pp. 3–12). Springer.
+- Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. https://doi.org/10.1023/A:1010933404324
+- Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984). *Classification and Regression Trees*. Wadsworth.
+- Hastie, T., Tibshirani, R., & Friedman, J. (2009). *The Elements of Statistical Learning* (2nd ed.). Springer.
+- Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics*, 6(2), 65–70.
+- Key, C. H., & Benson, N. C. (2006). Landscape assessment (LA): Sampling and analysis methods. In D. C. Lutes et al. (Eds.), *FIREMON: Fire Effects Monitoring and Inventory System* (Gen. Tech. Rep. RMRS-GTR-164-CD, pp. LA-1–LA-55). USDA Forest Service, Rocky Mountain Research Station.
+- Martín-Ortiz, P., Iranzo, C., Borini Alves, D., Montorio, R., & Pérez-Cabello, F. (2026). Effect of baseline definition on post-fire resilience metrics derived from Landsat time series in *Pinus halepensis*. *Remote Sensing*, 18(9), 1352. https://doi.org/10.3390/rs18091352
+- Nadeau, C., & Bengio, Y. (2003). Inference for the generalization error. *Machine Learning*, 52(3), 239–281. https://doi.org/10.1023/A:1024068626366
+- Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. *Journal of Machine Learning Research*, 12, 2825–2830.
+- Robins, J. M., & Finkelstein, D. M. (2000). Correcting for noncompliance and dependent censoring in an AIDS clinical trial with inverse probability of censoring weighted (IPCW) log-rank tests. *Biometrics*, 56(3), 779–788. https://doi.org/10.1111/j.0006-341X.2000.00779.x
+- Rouse, J. W., Haas, R. H., Schell, J. A., & Deering, D. W. (1974). Monitoring vegetation systems in the Great Plains with ERTS. In *Third Earth Resources Technology Satellite-1 Symposium* (NASA SP-351, Vol. 1, pp. 309–317). NASA.
+
+**Data products**, each completed from the version and dates recorded in the project (`docs/plan.md`, the manifests in `data/raw/`, `data/results_v2/model/predictor_sources.csv`):
+
+- Monitoring Trends in Burn Severity (MTBS), USDA Forest Service, Earth Engine copy: burned area boundaries `USFS/GTAC/MTBS/burned_area_boundaries/v1`, read Nov 6 to 7, 2026; annual burn severity mosaics `USFS/GTAC/MTBS/annual_burn_severity_mosaics/v1`, band Severity, 30 m, collection updated 2026-07-07, sampled Nov 7 and read again Nov 17, 2026. Class names from the mosaics' metadata (`Severity_class_names`): 1 Unburned to Low, 2 Low, 3 Moderate, 4 High. Reference: Eidenshink, J., Schwind, B., Brewer, K., Zhu, Z.-L., Quayle, B., & Howard, S. (2007). A project for monitoring trends in burn severity. *Fire Ecology*, 3(1), 3–21. https://doi.org/10.4996/fireecology.0301003
+- U.S. Geological Survey. Landsat Collection 2 Level-2 Science Products, Tier 1, Landsat 5, 7, 8 and 9 (Earth Engine `LANDSAT/LT05/C02/T1_L2`, `LANDSAT/LE07/C02/T1_L2`, `LANDSAT/LC08/C02/T1_L2`, `LANDSAT/LC09/C02/T1_L2`), and Collection 2 Level-1 Tier 1 angle bands (`LANDSAT/LT05/C02/T1`, `LANDSAT/LE07/C02/T1`, `LANDSAT/LC08/C02/T1`, `LANDSAT/LC09/C02/T1`). Read Nov 8 to 16, 2026: summer composites Nov 8, per-satellite pairs for the calibration and checks Nov 10 to 12, every clear scene with its angles Nov 13 to 16. Scale and offset from https://usgs.gov/faqs/how-do-i-use-scale-factor-landsat-level-2-science-products. Product guide version: not recorded in the project.
+- SRTM elevation, Earth Engine `USGS/SRTMGL1_003`, with slope and aspect from `ee.Terrain.products`; read Nov 7, 2026. Reference: Farr, T. G., et al. (2007). The Shuttle Radar Topography Mission. *Reviews of Geophysics*, 45(2), RG2004. https://doi.org/10.1029/2005RG000183
+- USGS / MRLC NLCD 2019 data release, Earth Engine `USGS/NLCD_RELEASES/2019_REL/NLCD`, layers 2001 (older fires) and 2016 (recent fires); read Nov 6 to 7, 2026.
+- gridMET, Earth Engine `IDAHO_EPSCOR/GRIDMET`, daily precipitation and minimum and maximum temperature, 1990-10-01 to 2026-09-30: the cell at each fire's centroid read Nov 8, 2026; every cell touching each perimeter read Nov 16 to 17, 2026. Reference: Abatzoglou, J. T. (2013). Development of gridded surface meteorological data for ecological applications and modelling. *International Journal of Climatology*, 33(1), 121–131. https://doi.org/10.1002/joc.3413
+- PRISM Climate Group, Oregon State University, https://prism.oregonstate.edu. 1991-2020 monthly normals, Earth Engine `OREGONSTATE/PRISM/Norm91m`, images 202001 to 202012, bands ppt and tmean; collection updated 2025-09-26; read Nov 17, 2026.
+- CSRL soil properties, 800 m, water storage: Earth Engine community catalog `projects/sat-io/open-datasets/CSRL_soil_properties/physical/water_storage`, band b1; catalog date Oct 1, 2020, asset updated 2021-07-21; read Nov 18, 2026. Units not stated by the asset or the catalog. Reference: Walkinshaw, M., O'Geen, A. T., & Beaudette, D. E. (2020). Soil Properties. California Soil Resource Lab. https://casoilresource.lawr.ucdavis.edu/soil-properties/ (aggregated from USDA-NCSS soil survey data, SSURGO backfilled with STATSGO)
+- U.S. EPA Level III ecoregions of the conterminous United States, without state boundaries, https://dmap-prod-oms-edc.s3.us-east-1.amazonaws.com/ORD/Ecoregions/us/us_eco_l3.zip (linked from https://www.epa.gov/eco-research/level-iii-and-iv-ecoregions-continental-united-states); downloaded 2026-11-09. Reference: Omernik, J. M., & Griffith, G. E. (2014). Ecoregions of the conterminous United States: Evolution of a hierarchical spatial framework. *Environmental Management*, 54(6), 1249–1266. https://doi.org/10.1007/s00267-014-0364-1
+- Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S., Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for everyone. *Remote Sensing of Environment*, 202, 18–27. https://doi.org/10.1016/j.rse.2017.06.031

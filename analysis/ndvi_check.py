@@ -6,8 +6,9 @@ the index's own censoring weight; plain cluster bootstrap, 33 clusters, 999
 draws, seed 42), with NDVI's RI and NDVI's censoring weights:
   severity      by severity class, forest and shrubland (NDVI)
   pooled        pooled over severity, by vegetation group, for NBR and NDVI,
-                so the two indices can be read on one scale (Hislop et al.
-                found NDVI's index closer to 1 than NBR's)
+                so the two indices can be read on one scale (Hislop et al.,
+                2018, is cited for context only, in words; none of its
+                results is used)
 Time to recovery by severity for both indices: the older-fire Kaplan-Meier
 share recovered by years 5, 10 and 15 and the median (analysis/km.py's
 KMStatistic, upper bound), point estimates, with each index's own
@@ -16,6 +17,11 @@ thresholds, recovery outcome and censoring weights.
 Writes data/results/ndvi_curves.csv, ndvi_km.csv and ndvi_thresholds.csv;
 the figures are drawn by analysis/robustness_plots.py.
 Usage: .venv/bin/python analysis/ndvi_check.py
+
+References (docs/references_checked.md):
+  Hislop, S., Jones, S., Soto-Berelov, M., Skidmore, A., Haywood, A., & Nguyen, T. H. (2018).
+    Using Landsat spectral indices in time-series to assess wildfire disturbance and recovery.
+    Remote Sensing, 10(3), 460. https://doi.org/10.3390/rs10030460
 """
 import sys
 import time

@@ -23,6 +23,11 @@ a point's status, where its censoring weight is read:
   counted not recovered:  year 15 if it was observed and below its
                           threshold, else the next observed summer after 15
 Observed means valid (at least 3 clear scenes) and natural.
+
+References (docs/references_checked.md):
+  Kaplan, E. L., & Meier, P. (1958). Nonparametric estimation from incomplete observations.
+    Journal of the American Statistical Association, 53(282), 457–481.
+    https://doi.org/10.1080/01621459.1958.10501452
 """
 import numpy as np
 

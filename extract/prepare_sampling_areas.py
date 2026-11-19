@@ -17,6 +17,40 @@ What it does (step numbers follow the Day 1 Part A instructions):
    is no longer rewritten here (decided Nov 7).
 7. Lists PAD-US designation types, and the park and wilderness land per fire.
 8. Saves the geometries and a per-fire summary, then checks them.
+
+References (docs/references_checked.md):
+  Monitoring Trends in Burn Severity (MTBS), USDA Forest Service, Earth Engine copy: burned
+    area boundaries USFS/GTAC/MTBS/burned_area_boundaries/v1, read Nov 6 to 7, 2026; annual burn
+    severity mosaics USFS/GTAC/MTBS/annual_burn_severity_mosaics/v1, band Severity, 30 m,
+    collection updated 2026-07-07, sampled Nov 7 and read again Nov 17, 2026. Class names from
+    the mosaics' metadata (Severity_class_names): 1 Unburned to Low, 2 Low, 3 Moderate, 4 High.
+    Reference: Eidenshink, J., Schwind, B., Brewer, K., Zhu, Z.-L., Quayle, B., & Howard, S.
+    (2007). A project for monitoring trends in burn severity. Fire Ecology, 3(1), 3–21.
+    https://doi.org/10.4996/fireecology.0301003
+  U.S. Census Bureau, TIGER 2018 state boundaries, Earth Engine TIGER/2018/States (NAME =
+    California); read Nov 7, 2026.
+  JRC Global Surface Water, Earth Engine JRC/GSW1_4/GlobalSurfaceWater, band max_extent (every
+    pixel that was ever water, 1984 to 2021); read Nov 7, 2026. Reference: Pekel, J.-F., Cottam,
+    A., Gorelick, N., & Belward, A. S. (2016). High-resolution mapping of global surface water
+    and its long-term changes. Nature, 540, 418–422. https://doi.org/10.1038/nature20584
+  CAL FIRE Fire and Resource Assessment Program (FRAP), fire perimeters firep25_1 and
+    prescribed burns rxburn25_1, April 2026 release (File Geodatabase fire251gdb.zip),
+    https://www.fire.ca.gov/what-we-do/fire-resource-assessment-program/fire-perimeters; used
+    Nov 7, 2026 (download date not recorded).
+  USDA Forest Service, Activity FACTS Common Attributes, Region 05,
+    https://data.fs.usda.gov/geodata/edw/edw_resources/fc/Actv_CommonAttribute_PL_Region05.zip;
+    used Nov 7, 2026 (extract date not recorded).
+  CAL FIRE FRAP, California Land Ownership Public, California Natural Resources Agency open
+    data,
+    https://gis.data.cnra.ca.gov/api/download/v1/items/bd68c63f1905437a879115380b1f0201/shapefile?layers=0;
+    used Nov 7, 2026 (download date and version not recorded).
+  U.S. Geological Survey Gap Analysis Project, PAD-US 4.1 data release, California state files
+    (PADUS4_1_State_CA_GDB_KMZ.zip),
+    https://www.sciencebase.gov/catalog/item/6759abcfd34edfeb8710a004; used Nov 7, 2026.
+  Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,
+    Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for
+    everyone. Remote Sensing of Environment, 202, 18–27.
+    https://doi.org/10.1016/j.rse.2017.06.031
 """
 
 import json

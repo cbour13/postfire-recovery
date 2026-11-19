@@ -37,6 +37,18 @@ Run from the project folder:
     .venv/bin/python -I extract/modis_check.py [--reuse-values] [--index nbr|ndvi]
 Writes data/interim/modis_check/<event_id>_{pixels,series}.csv and
 data/results_v2/nbr_checks/modis_{series,tests,pixels}.csv and modis_report.txt.
+
+References (docs/references_checked.md):
+  NASA LP DAAC, MCD43A4 (nadir BRDF-adjusted reflectance), Earth Engine MODIS/061/MCD43A4,
+    bands Nadir_Reflectance_Band1, Nadir_Reflectance_Band2 and Nadir_Reflectance_Band7 with
+    their BRDF_Albedo_Band_Mandatory_Quality bands; read Nov 12, 2026. Product page URL not
+    recorded in the project.
+  Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for
+    inference with clustered errors. The Review of Economics and Statistics, 90(3), 414–427.
+    https://doi.org/10.1162/rest.90.3.414
+  Webb, M. D. (2023). Reworking wild bootstrap-based inference for clustered errors. Canadian
+    Journal of Economics, 56(3), 839–858. (First circulated as Queen's Economics Department
+    Working Paper 1315, 2014.)
 """
 import sys
 import time

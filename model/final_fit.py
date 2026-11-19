@@ -52,6 +52,10 @@ files:
   manifest_comparison.json        commit, versions, checksums
 
 Usage: .venv/bin/python model/final_fit.py [--comparison]
+
+References (docs/references_checked.md):
+  Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. Journal of Machine
+    Learning Research, 12, 2825–2830.
 """
 import json
 import sys

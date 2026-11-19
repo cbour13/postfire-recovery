@@ -34,6 +34,11 @@ Writes data/results/hazard_ratios.csv, hazard_coefficients.csv and
 hazard_tests.csv, each with a bound column (upper, the main run; lower);
 docs/figures/day4_hazard_ratios.png is drawn by analysis/day4c_plots.py.
 Usage: .venv/bin/python analysis/hazard.py
+
+References (docs/references_checked.md):
+  Prentice, R. L., & Gloeckler, L. A. (1978). Regression analysis of grouped survival data
+    with application to breast cancer data. Biometrics, 34(1), 57–67.
+    https://doi.org/10.2307/2529588
 """
 import subprocess
 import sys

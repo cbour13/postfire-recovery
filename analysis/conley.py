@@ -14,6 +14,10 @@ found with a KD-tree.
 Variance: V = bread [sum_i s_i s_i' + sum_{i<j} K_ij (s_i s_j' + s_j s_i')] bread,
 scores s_i = w_i x_i u_i, bread = (X'WX)^-1, no small-sample factor, compared
 with the normal distribution (decided Nov 8).
+
+References (docs/references_checked.md):
+  Conley, T. G. (1999). GMM estimation with cross sectional dependence. Journal of
+    Econometrics, 92(1), 1–45. https://doi.org/10.1016/S0304-4076(98)00084-0
 """
 import numpy as np
 import pandas as pd

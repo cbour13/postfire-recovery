@@ -24,6 +24,10 @@
 #
 # Usage: Rscript analysis/honestdid_scale.R <cases.json> <outside|touching|all>
 #        <bounds.csv> <breakdown.csv> [nobreakdown]
+#
+# References (docs/references_checked.md):
+#   Rambachan, A., & Roth, J. (2023). A more credible approach to parallel trends. The Review of
+#     Economic Studies, 90(5), 2555–2591. https://doi.org/10.1093/restud/rdad018
 
 suppressMessages({
   library(HonestDiD)

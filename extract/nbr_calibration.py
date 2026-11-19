@@ -26,6 +26,22 @@ Run from the project folder:  .venv/bin/python -I extract/nbr_calibration.py [--
 Writes data/interim/nbr_calibration_values.csv (sampled values),
 data/interim/nbr_calibration_tables.csv, and, only if the pooled line passes,
 calibration/nbr_l7_to_l8.csv (the tracked map run_sql.py loads).
+
+References (docs/references_checked.md):
+  Bland, J. M., & Altman, D. G. (1986). Statistical methods for assessing agreement between
+    two methods of clinical measurement. The Lancet, 327(8476), 307–310.
+    https://doi.org/10.1016/S0140-6736(86)90837-8
+  Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for cluster-robust variance
+    estimation and hypothesis testing in fixed effects models. Journal of Business & Economic
+    Statistics, 36(4), 672–683. https://doi.org/10.1080/07350015.2016.1247004
+  U.S. Geological Survey. Landsat Collection 2 Level-2 Science Products, Tier 1, Landsat 5, 7,
+    8 and 9 (Earth Engine LANDSAT/LT05/C02/T1_L2, LANDSAT/LE07/C02/T1_L2,
+    LANDSAT/LC08/C02/T1_L2, LANDSAT/LC09/C02/T1_L2), and Collection 2 Level-1 Tier 1 angle bands
+    (LANDSAT/LT05/C02/T1, LANDSAT/LE07/C02/T1, LANDSAT/LC08/C02/T1, LANDSAT/LC09/C02/T1). Read
+    Nov 8 to 16, 2026: summer composites Nov 8, per-satellite pairs for the calibration and
+    checks Nov 10 to 12, every clear scene with its angles Nov 13 to 16. Scale and offset from
+    https://usgs.gov/faqs/how-do-i-use-scale-factor-landsat-level-2-science-products. Product
+    guide version: not recorded in the project.
 """
 import sys
 import time

@@ -38,6 +38,17 @@ Writes data/results_v2/rain/weather_water_year.csv, weather_comparison.csv,
 h3_rain_measures.csv and weather_centre_check.csv (the stored centre-cell
 series against the same cell of the fire-wide download).
 Usage: RESULTS_DIR=data/results_v2 .venv/bin/python analysis/rain_measures.py
+
+References (docs/references_checked.md):
+  Allen, R. G., Pereira, L. S., Raes, D., & Smith, M. (1998). Crop evapotranspiration:
+    Guidelines for computing crop water requirements (FAO Irrigation and Drainage Paper 56).
+    FAO.
+  gridMET, Earth Engine IDAHO_EPSCOR/GRIDMET, daily precipitation and minimum and maximum
+    temperature, 1990-10-01 to 2026-09-30: the cell at each fire's centroid read Nov 8, 2026;
+    every cell touching each perimeter read Nov 16 to 17, 2026. Reference: Abatzoglou, J. T.
+    (2013). Development of gridded surface meteorological data for ecological applications and
+    modelling. International Journal of Climatology, 33(1), 121–131.
+    https://doi.org/10.1002/joc.3413
 """
 import sys
 from pathlib import Path

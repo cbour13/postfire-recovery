@@ -11,6 +11,16 @@
 -- dated on or before the fire's ignition date is ignored, and one that would
 -- end the record at or after the last summer of data (2026) leaves it whole,
 -- with censor_reason 'none' (both Day 3 review).
+--
+-- References (docs/references_checked.md):
+--   Monitoring Trends in Burn Severity (MTBS), USDA Forest Service, Earth Engine copy: burned
+--     area boundaries USFS/GTAC/MTBS/burned_area_boundaries/v1, read Nov 6 to 7, 2026; annual burn
+--     severity mosaics USFS/GTAC/MTBS/annual_burn_severity_mosaics/v1, band Severity, 30 m,
+--     collection updated 2026-07-07, sampled Nov 7 and read again Nov 17, 2026. Class names from
+--     the mosaics' metadata (Severity_class_names): 1 Unburned to Low, 2 Low, 3 Moderate, 4 High.
+--     Reference: Eidenshink, J., Schwind, B., Brewer, K., Zhu, Z.-L., Quayle, B., & Howard, S.
+--     (2007). A project for monitoring trends in burn severity. Fire Ecology, 3(1), 3–21.
+--     https://doi.org/10.4996/fireecology.0301003
 CREATE OR REPLACE TABLE stg_points AS
 WITH events AS (
     -- Drop an event (its date and its year) when it is dated on or before

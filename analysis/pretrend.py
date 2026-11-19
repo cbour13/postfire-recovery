@@ -21,6 +21,10 @@ uses older fires with post-fire years 1 to 10 (decided Nov 8). Fires are
 never dropped on these results.
 
 Usage: .venv/bin/python analysis/pretrend.py
+
+References (docs/references_checked.md):
+  Rambachan, A., & Roth, J. (2023). A more credible approach to parallel trends. The Review of
+    Economic Studies, 90(5), 2555–2591. https://doi.org/10.1093/restud/rdad018
 """
 import json
 import subprocess

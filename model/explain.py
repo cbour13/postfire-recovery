@@ -22,6 +22,10 @@ each value for every point.
 
 For describing fires: weighted standardized mean difference and weighted
 rank correlation.
+
+References (docs/references_checked.md):
+  Breiman, L. (2001). Random forests. Machine Learning, 45(1), 5–32.
+    https://doi.org/10.1023/A:1010933404324
 """
 import numpy as np
 import pandas as pd

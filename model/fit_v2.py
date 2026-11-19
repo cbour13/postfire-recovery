@@ -20,6 +20,10 @@ split's labels and predicts its validation points; the inner score is the
 20%-budget recall per fire over all validation points, each judged by the
 labels of its own split, averaged over fires. The registered tuning is the
 same code with every split given the fold's labels and weights.
+
+References (docs/references_checked.md):
+  Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. Journal of Machine
+    Learning Research, 12, 2825–2830.
 """
 import time
 from dataclasses import dataclass

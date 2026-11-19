@@ -19,6 +19,17 @@ of the best model's mean, the SE being the corrected SE of the best model's
 own mean (one_se_best_mean). The paired form (one_se_paired: each model's
 difference from the best, with the SE of that difference) is reported
 alongside.
+
+References (docs/references_checked.md):
+  Nadeau, C., & Bengio, Y. (2003). Inference for the generalization error. Machine Learning,
+    52(3), 239–281. https://doi.org/10.1023/A:1024068626366
+  Bouckaert, R. R., & Frank, E. (2004). Evaluating the replicability of significance tests for
+    comparing learning algorithms. In Advances in Knowledge Discovery and Data Mining (PAKDD
+    2004), Lecture Notes in Computer Science 3056 (pp. 3–12). Springer.
+  Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984). Classification and
+    Regression Trees. Wadsworth.
+  Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning (2nd
+    ed.). Springer.
 """
 import numpy as np
 import pandas as pd

@@ -9,6 +9,12 @@ v13, 5.6 item 4), on the primary score.
 The standard error is the registered one (model/compare.one_se_best_mean):
 sqrt(1/J + ratio) x the SD of the best candidate's own J fold scores. The
 paired form (model/compare.one_se_paired) is reported beside it.
+
+References (docs/references_checked.md):
+  Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984). Classification and
+    Regression Trees. Wadsworth.
+  Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning (2nd
+    ed.). Springer.
 """
 import compare as cp
 from fit_v2 import MODEL_ORDER

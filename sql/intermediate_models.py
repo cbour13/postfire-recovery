@@ -26,6 +26,13 @@ Usage: .venv/bin/python sql/intermediate_models.py [warehouse [interim_folder]]
 (run_sql.py runs it after staging, on its build file and a temporary folder
 for the day3b_*.csv files; the defaults are data/warehouse.duckdb and
 data/interim).
+
+References (docs/references_checked.md):
+  Hainmueller, J. (2012). Entropy balancing for causal effects: A multivariate reweighting
+    method to produce balanced samples in observational studies. Political Analysis, 20(1),
+    25–46. https://doi.org/10.1093/pan/mpr025
+  Künsch, H. R. (1989). The jackknife and the bootstrap for general stationary observations.
+    The Annals of Statistics, 17(3), 1217–1241. https://doi.org/10.1214/aos/1176347265
 """
 import sys
 from pathlib import Path

@@ -25,6 +25,12 @@ and weights fixed. Among cutoffs with J >= J(best) - SE, take the lowest.
 
 Clusters and copies: in a re-pooling bootstrap draw a cluster drawn k times
 counts k times in J and is k separate units in the SE draws.
+
+References (docs/references_checked.md):
+  Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984). Classification and
+    Regression Trees. Wadsworth.
+  Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning (2nd
+    ed.). Springer.
 """
 import sys
 from dataclasses import dataclass

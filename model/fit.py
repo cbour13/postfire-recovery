@@ -37,6 +37,10 @@ weight). The best candidate is refitted on all training points.
 Speed: HGB candidates differing only in max_iter share one fit, read at 200
 and 500 iterations (staged_predict_proba); without early stopping that
 equals separate fits (tests/test_model_fit.py).
+
+References (docs/references_checked.md):
+  Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. Journal of Machine
+    Learning Research, 12, 2825–2830.
 """
 from dataclasses import dataclass, field
 from itertools import product

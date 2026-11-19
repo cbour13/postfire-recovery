@@ -19,6 +19,12 @@ wins would be a decision).
 run_sql.py loads the CSV as the table raw_point_ownership.
 
 Usage: .venv/bin/python -I extract/point_ownership.py
+
+References (docs/references_checked.md):
+  CAL FIRE FRAP, California Land Ownership Public, California Natural Resources Agency open
+    data,
+    https://gis.data.cnra.ca.gov/api/download/v1/items/bd68c63f1905437a879115380b1f0201/shapefile?layers=0;
+    used Nov 7, 2026 (download date and version not recorded).
 """
 from pathlib import Path
 

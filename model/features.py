@@ -22,6 +22,38 @@ C  B plus the PRISM 1991 to 2020 normals at the point (annual precipitation
 MTBS severity classes, as the product codes them: 0 outside every mapped burn
 of the year, 1 unburned to low, 2 low, 3 moderate, 4 high, 5 increased
 greenness, 6 no data. "Unburned or low" is 0, 1, 2 or 5.
+
+References (docs/references_checked.md):
+  Monitoring Trends in Burn Severity (MTBS), USDA Forest Service, Earth Engine copy: burned
+    area boundaries USFS/GTAC/MTBS/burned_area_boundaries/v1, read Nov 6 to 7, 2026; annual burn
+    severity mosaics USFS/GTAC/MTBS/annual_burn_severity_mosaics/v1, band Severity, 30 m,
+    collection updated 2026-07-07, sampled Nov 7 and read again Nov 17, 2026. Class names from
+    the mosaics' metadata (Severity_class_names): 1 Unburned to Low, 2 Low, 3 Moderate, 4 High.
+    Reference: Eidenshink, J., Schwind, B., Brewer, K., Zhu, Z.-L., Quayle, B., & Howard, S.
+    (2007). A project for monitoring trends in burn severity. Fire Ecology, 3(1), 3–21.
+    https://doi.org/10.4996/fireecology.0301003
+  USGS / MRLC NLCD 2019 data release, Earth Engine USGS/NLCD_RELEASES/2019_REL/NLCD, layers
+    2001 (older fires) and 2016 (recent fires); read Nov 6 to 7, 2026.
+  SRTM elevation, Earth Engine USGS/SRTMGL1_003, with slope and aspect from
+    ee.Terrain.products; read Nov 7, 2026. Reference: Farr, T. G., et al. (2007). The Shuttle
+    Radar Topography Mission. Reviews of Geophysics, 45(2), RG2004.
+    https://doi.org/10.1029/2005RG000183
+  gridMET, Earth Engine IDAHO_EPSCOR/GRIDMET, daily precipitation and minimum and maximum
+    temperature, 1990-10-01 to 2026-09-30: the cell at each fire's centroid read Nov 8, 2026;
+    every cell touching each perimeter read Nov 16 to 17, 2026. Reference: Abatzoglou, J. T.
+    (2013). Development of gridded surface meteorological data for ecological applications and
+    modelling. International Journal of Climatology, 33(1), 121–131.
+    https://doi.org/10.1002/joc.3413
+  PRISM Climate Group, Oregon State University, https://prism.oregonstate.edu. 1991-2020
+    monthly normals, Earth Engine OREGONSTATE/PRISM/Norm91m, images 202001 to 202012, bands ppt
+    and tmean; collection updated 2025-09-26; read Nov 17, 2026.
+  CSRL soil properties, 800 m, water storage: Earth Engine community catalog
+    projects/sat-io/open-datasets/CSRL_soil_properties/physical/water_storage, band b1; catalog
+    date Oct 1, 2020, asset updated 2021-07-21; read Nov 18, 2026. Units not stated by the asset
+    or the catalog. Reference: Walkinshaw, M., O'Geen, A. T., & Beaudette, D. E. (2020). Soil
+    Properties. California Soil Resource Lab.
+    https://casoilresource.lawr.ucdavis.edu/soil-properties/ (aggregated from USDA-NCSS soil
+    survey data, SSURGO backfilled with STATSGO)
 """
 import numpy as np
 import pandas as pd

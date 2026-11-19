@@ -37,6 +37,11 @@ Writes data/results/management_censoring.csv, management_targeting.csv,
 park_stage1.csv, tipping_grid.csv and tipping_flips.csv, and
 docs/figures/day4_tipping_point.png.
 Usage: .venv/bin/python analysis/management.py (after km.py, h4.py and holm.py)
+
+References (docs/references_checked.md):
+  USDA Forest Service, Activity FACTS Common Attributes, Region 05,
+    https://data.fs.usda.gov/geodata/edw/edw_resources/fc/Actv_CommonAttribute_PL_Region05.zip;
+    used Nov 7, 2026 (extract date not recorded).
 """
 import sys
 from pathlib import Path

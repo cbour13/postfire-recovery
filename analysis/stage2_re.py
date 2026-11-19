@@ -16,6 +16,13 @@ those weights and working variance 1/w.
 Writes data/results/stage2_random_effects.csv (coefficients, Knapp-Hartung
 and CR2) and stage2_random_effects_fit.csv (tau^2, I^2, Q).
 Usage: .venv/bin/python analysis/stage2_re.py (after analysis/stage1.py)
+
+References (docs/references_checked.md):
+  Knapp, G., & Hartung, J. (2003). Improved tests for a random effects meta-regression with a
+    single covariate. Statistics in Medicine, 22(17), 2693–2710.
+    https://doi.org/10.1002/sim.1482
+  Viechtbauer, W. (2010). Conducting meta-analyses in R with the metafor package. Journal of
+    Statistical Software, 36(3), 1–48. https://doi.org/10.18637/jss.v036.i03
 """
 import subprocess
 import sys

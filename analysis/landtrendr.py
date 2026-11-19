@@ -62,6 +62,17 @@ Usage: .venv/bin/python -I analysis/landtrendr.py --pick   (once, first)
        .venv/bin/python -I analysis/landtrendr.py
        .venv/bin/python -I analysis/landtrendr.py --summaries
        .venv/bin/python -I analysis/landtrendr.py --from-saved
+
+References (docs/references_checked.md):
+  Kennedy, R. E., Yang, Z., & Cohen, W. B. (2010). Detecting trends in forest disturbance and
+    recovery using yearly Landsat time series: 1. LandTrendr — Temporal segmentation algorithms.
+    Remote Sensing of Environment, 114(12), 2897–2910. https://doi.org/10.1016/j.rse.2010.07.008
+  Kennedy, R. E., Yang, Z., Gorelick, N., Braaten, J., Cavalcante, L., Cohen, W. B., & Healey,
+    S. (2018). Implementation of the LandTrendr algorithm on Google Earth Engine. Remote
+    Sensing, 10(5), 691. https://doi.org/10.3390/rs10050691
+  Pickell, P. D., Hermosilla, T., Frazier, R. J., Coops, N. C., & Wulder, M. A. (2016). Forest
+    recovery trends derived from Landsat time series for North American boreal forests.
+    International Journal of Remote Sensing, 37(1), 138–149.
 """
 import sys
 import time

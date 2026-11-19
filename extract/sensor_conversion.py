@@ -28,6 +28,11 @@ Tolerance: |mean| 0.005 or less in each vegetation group for T1, T2 and
 every T3 cell with at least 1,000 pairs; under 0.01 in every fifth; and
 never larger than the raw gap. Selection: the first candidate meeting the
 tolerance on every test.
+
+References (docs/references_checked.md):
+  Bland, J. M., & Altman, D. G. (1986). Statistical methods for assessing agreement between
+    two methods of clinical measurement. The Lancet, 327(8476), 307–310.
+    https://doi.org/10.1016/S0140-6736(86)90837-8
 """
 import numpy as np
 import pandas as pd

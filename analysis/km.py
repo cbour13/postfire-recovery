@@ -35,6 +35,14 @@ km_bootstrap_info.csv (draws, and draws with a bin whose between-fire
 variance was undefined) and km_draws.parquet; the figure is drawn by
 analysis/day4c_plots.py.
 Usage: .venv/bin/python analysis/km.py
+
+References (docs/references_checked.md):
+  Kaplan, E. L., & Meier, P. (1958). Nonparametric estimation from incomplete observations.
+    Journal of the American Statistical Association, 53(282), 457–481.
+    https://doi.org/10.1080/01621459.1958.10501452
+  Robins, J. M., & Finkelstein, D. M. (2000). Correcting for noncompliance and dependent
+    censoring in an AIDS clinical trial with inverse probability of censoring weighted (IPCW)
+    log-rank tests. Biometrics, 56(3), 779–788. https://doi.org/10.1111/j.0006-341X.2000.00779.x
 """
 import sys
 import time

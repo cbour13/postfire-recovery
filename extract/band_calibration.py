@@ -38,6 +38,19 @@ Writes data/results_v2/band_calibration/ and, for the selected candidate (or
 the one adopted with --adopt, as Christian did for NDVI on Nov 16 after no
 candidate qualified), calibration/band_maps.csv and
 data/raw/corrected/point_summer_corrected.parquet.
+
+References (docs/references_checked.md):
+  Chen, S., Wang, J., Liu, Q., Liang, X., Liu, R., Qin, P., Yuan, J., Wei, J., Yuan, S.,
+    Huang, H., & Gong, P. (2024). Global 30 m seamless data cube (2000–2022) of land surface
+    reflectance generated from Landsat 5, 7, 8, and 9 and MODIS Terra constellations. Earth
+    System Science Data, 16(11), 5449–5475. https://doi.org/10.5194/essd-16-5449-2024
+  Bland, J. M., & Altman, D. G. (1986). Statistical methods for assessing agreement between
+    two methods of clinical measurement. The Lancet, 327(8476), 307–310.
+    https://doi.org/10.1016/S0140-6736(86)90837-8
+  Roy, D. P., Zhang, H. K., Ju, J., Gomez-Dans, J. L., Lewis, P. E., Schaaf, C. B., Sun, Q.,
+    Li, J., Huang, H., & Kovalskyy, V. (2016). A general method to normalize Landsat reflectance
+    data to nadir BRDF adjusted reflectance. Remote Sensing of Environment, 176, 255–271.
+    https://doi.org/10.1016/j.rse.2016.01.023
 """
 import json
 import sys

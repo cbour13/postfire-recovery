@@ -28,6 +28,20 @@ Nothing is interpolated.
 Run from the project folder:
     .venv/bin/python -I extract/scene_export.py --fire WITCH        (one fire)
     .venv/bin/python -I extract/scene_export.py --all
+
+References (docs/references_checked.md):
+  U.S. Geological Survey. Landsat Collection 2 Level-2 Science Products, Tier 1, Landsat 5, 7,
+    8 and 9 (Earth Engine LANDSAT/LT05/C02/T1_L2, LANDSAT/LE07/C02/T1_L2,
+    LANDSAT/LC08/C02/T1_L2, LANDSAT/LC09/C02/T1_L2), and Collection 2 Level-1 Tier 1 angle bands
+    (LANDSAT/LT05/C02/T1, LANDSAT/LE07/C02/T1, LANDSAT/LC08/C02/T1, LANDSAT/LC09/C02/T1). Read
+    Nov 8 to 16, 2026: summer composites Nov 8, per-satellite pairs for the calibration and
+    checks Nov 10 to 12, every clear scene with its angles Nov 13 to 16. Scale and offset from
+    https://usgs.gov/faqs/how-do-i-use-scale-factor-landsat-level-2-science-products. Product
+    guide version: not recorded in the project.
+  Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,
+    Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for
+    everyone. Remote Sensing of Environment, 202, 18–27.
+    https://doi.org/10.1016/j.rse.2017.06.031
 """
 import hashlib
 import json

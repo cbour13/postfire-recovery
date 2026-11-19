@@ -30,6 +30,18 @@ p-values (analysis/wild_bootstrap.py), 999 draws, seed 42.
 Writes data/results/stage1_checks.csv, stage1_huber.csv, stage1_conley.csv,
 stage1_residual_correlogram.csv and stage1_logri_dropped.csv.
 Usage: .venv/bin/python analysis/stage1_checks.py
+
+References (docs/references_checked.md):
+  Huber, P. J. (1964). Robust estimation of a location parameter. The Annals of Mathematical
+    Statistics, 35(1), 73–101. https://doi.org/10.1214/aoms/1177703732
+  Conley, T. G. (1999). GMM estimation with cross sectional dependence. Journal of
+    Econometrics, 92(1), 1–45. https://doi.org/10.1016/S0304-4076(98)00084-0
+  Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for
+    inference with clustered errors. The Review of Economics and Statistics, 90(3), 414–427.
+    https://doi.org/10.1162/rest.90.3.414
+  Webb, M. D. (2023). Reworking wild bootstrap-based inference for clustered errors. Canadian
+    Journal of Economics, 56(3), 839–858. (First circulated as Queen's Economics Department
+    Working Paper 1315, 2014.)
 """
 import sys
 import time

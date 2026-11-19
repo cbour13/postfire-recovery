@@ -28,6 +28,14 @@ sea, which gridMET masks) is left out and listed; a cell with a value missing
 on some days only stops the run.
 
 Usage: .venv/bin/python -I extract/weather_firewide.py [--fire NAME]
+
+References (docs/references_checked.md):
+  gridMET, Earth Engine IDAHO_EPSCOR/GRIDMET, daily precipitation and minimum and maximum
+    temperature, 1990-10-01 to 2026-09-30: the cell at each fire's centroid read Nov 8, 2026;
+    every cell touching each perimeter read Nov 16 to 17, 2026. Reference: Abatzoglou, J. T.
+    (2013). Development of gridded surface meteorological data for ecological applications and
+    modelling. International Journal of Climatology, 33(1), 121–131.
+    https://doi.org/10.1002/joc.3413
 """
 import argparse
 import datetime

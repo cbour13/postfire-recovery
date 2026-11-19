@@ -24,6 +24,13 @@ Minimum detectable effect per coefficient: (t at 0.975 + t at 0.80, BM df) x SE.
 
 Writes data/results/stage2_coefficients.csv and stage2_fires.csv.
 Usage: .venv/bin/python analysis/stage2.py (after analysis/stage1.py)
+
+References (docs/references_checked.md):
+  Bell, R. M., & McCaffrey, D. F. (2002). Bias reduction in standard errors for linear
+    regression with multi-stage samples. Survey Methodology, 28(2), 169–181.
+  Pustejovsky, J. E., & Tipton, E. (2018). Small-sample methods for cluster-robust variance
+    estimation and hypothesis testing in fixed effects models. Journal of Business & Economic
+    Statistics, 36(4), 672–683. https://doi.org/10.1080/07350015.2016.1247004
 """
 import sys
 import tempfile

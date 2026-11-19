@@ -31,6 +31,30 @@ is on disk. A temporary error is retried a few times with a pause; after
 that the script stops and says what is missing. Nothing is filled in.
 
 Run from the project folder:  .venv/bin/python extract/model_predictors.py [--fire NAME] [--only mtbs|prism|soil]
+
+References (docs/references_checked.md):
+  Monitoring Trends in Burn Severity (MTBS), USDA Forest Service, Earth Engine copy: burned
+    area boundaries USFS/GTAC/MTBS/burned_area_boundaries/v1, read Nov 6 to 7, 2026; annual burn
+    severity mosaics USFS/GTAC/MTBS/annual_burn_severity_mosaics/v1, band Severity, 30 m,
+    collection updated 2026-07-07, sampled Nov 7 and read again Nov 17, 2026. Class names from
+    the mosaics' metadata (Severity_class_names): 1 Unburned to Low, 2 Low, 3 Moderate, 4 High.
+    Reference: Eidenshink, J., Schwind, B., Brewer, K., Zhu, Z.-L., Quayle, B., & Howard, S.
+    (2007). A project for monitoring trends in burn severity. Fire Ecology, 3(1), 3–21.
+    https://doi.org/10.4996/fireecology.0301003
+  PRISM Climate Group, Oregon State University, https://prism.oregonstate.edu. 1991-2020
+    monthly normals, Earth Engine OREGONSTATE/PRISM/Norm91m, images 202001 to 202012, bands ppt
+    and tmean; collection updated 2025-09-26; read Nov 17, 2026.
+  CSRL soil properties, 800 m, water storage: Earth Engine community catalog
+    projects/sat-io/open-datasets/CSRL_soil_properties/physical/water_storage, band b1; catalog
+    date Oct 1, 2020, asset updated 2021-07-21; read Nov 18, 2026. Units not stated by the asset
+    or the catalog. Reference: Walkinshaw, M., O'Geen, A. T., & Beaudette, D. E. (2020). Soil
+    Properties. California Soil Resource Lab.
+    https://casoilresource.lawr.ucdavis.edu/soil-properties/ (aggregated from USDA-NCSS soil
+    survey data, SSURGO backfilled with STATSGO)
+  Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,
+    Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for
+    everyone. Remote Sensing of Environment, 202, 18–27.
+    https://doi.org/10.1016/j.rse.2017.06.031
 """
 import argparse
 import json

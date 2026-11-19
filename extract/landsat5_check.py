@@ -26,6 +26,16 @@ NBR. Otherwise stop and report.
 Run from the project folder:  .venv/bin/python -I extract/landsat5_check.py [--reuse-values]
 Writes data/interim/landsat5_check_values.csv (sampled values) and
 data/interim/landsat5_check_tables.csv.
+
+References (docs/references_checked.md):
+  U.S. Geological Survey. Landsat Collection 2 Level-2 Science Products, Tier 1, Landsat 5, 7,
+    8 and 9 (Earth Engine LANDSAT/LT05/C02/T1_L2, LANDSAT/LE07/C02/T1_L2,
+    LANDSAT/LC08/C02/T1_L2, LANDSAT/LC09/C02/T1_L2), and Collection 2 Level-1 Tier 1 angle bands
+    (LANDSAT/LT05/C02/T1, LANDSAT/LE07/C02/T1, LANDSAT/LC08/C02/T1, LANDSAT/LC09/C02/T1). Read
+    Nov 8 to 16, 2026: summer composites Nov 8, per-satellite pairs for the calibration and
+    checks Nov 10 to 12, every clear scene with its angles Nov 13 to 16. Scale and offset from
+    https://usgs.gov/faqs/how-do-i-use-scale-factor-landsat-level-2-science-products. Product
+    guide version: not recorded in the project.
 """
 import sys
 import time

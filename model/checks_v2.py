@@ -47,6 +47,10 @@ Tables (--report), written under the model's output folder in checks/:
   checks_report.txt   what ran
 
 Usage: .venv/bin/python model/checks_v2.py --splits | --explain | --report [--jobs N]
+
+References (docs/references_checked.md):
+  Breiman, L. (2001). Random forests. Machine Learning, 45(1), 5–32.
+    https://doi.org/10.1023/A:1010933404324
 """
 import argparse
 import json

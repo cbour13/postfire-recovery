@@ -19,15 +19,14 @@ MODIS processing.
 Normalization, Roy Eq. (7): NBAR = c x rho_observed, c = rho_model(target) /
 rho_model(observed); at nadir view the azimuth drops out. Coefficients: Roy's
 Table 5 (global 12-month fixed MODIS parameters), red, NIR and SWIR2, in
-calibration/brdf_roy2016.csv; HLS v2.0 Table 4 prints the same numbers.
+calibration/brdf_roy2016.csv; the HLS v2.0 User Guide's Table 4 prints the same numbers.
 
 Target geometry (Christian, Nov 13, following HLS v2.0 section 4.4): nadir
 view, and the solar zenith predicted for the Landsat overpass at each point's
 latitude and date. How it is computed, to be reported:
   * Overpass time: Landsat 8 and 9 cross the equator on the descending node
     at 10:11 mean local solar time, the crossing observed in this project's
-    scene export (Christian's Q11, Nov 14; USGS publishes a nominal 10:00,
-    and Landsat 7 held that before its drift). For a circular
+    scene export (Christian's Q11, Nov 14). For a circular
     sun-synchronous orbit of inclination i = 98.2 degrees, the descending
     pass reaches latitude phi at argument w = -arcsin(sin phi / sin i) before
     the node and atan(cos i tan w) degrees of longitude east of it, so its
@@ -40,6 +39,26 @@ latitude and date. How it is computed, to be reported:
     year; cos z = sin phi sin delta + cos phi cos delta cos H.
   The export's per-pixel SZA at the actual acquisition times lets this solar
   position code be checked against USGS's angles (scene_export's report).
+
+References (docs/references_checked.md):
+  Roy, D. P., Zhang, H. K., Ju, J., Gomez-Dans, J. L., Lewis, P. E., Schaaf, C. B., Sun, Q.,
+    Li, J., Huang, H., & Kovalskyy, V. (2016). A general method to normalize Landsat reflectance
+    data to nadir BRDF adjusted reflectance. Remote Sensing of Environment, 176, 255–271.
+    https://doi.org/10.1016/j.rse.2016.01.023
+  Roujean, J.-L., Leroy, M., & Deschamps, P.-Y. (1992). A bidirectional reflectance model of
+    the Earth's surface for the correction of remote sensing data. Journal of Geophysical
+    Research: Atmospheres, 97(D18), 20455–20468. https://doi.org/10.1029/92JD01411
+  Lucht, W., Schaaf, C. B., & Strahler, A. H. (2000). An algorithm for the retrieval of albedo
+    from space using semiempirical BRDF models. IEEE Transactions on Geoscience and Remote
+    Sensing, 38(2), 977–998. https://doi.org/10.1109/36.841980
+  Spencer, J. W. (1971). Fourier series representation of the position of the sun. Search,
+    2(5), 172.
+  Ju, J., Zhou, Q., Freitag, B., Roy, D., Zhang, H., Sridhar, M., Mandel, J., Arab, S.,
+    Schmidt, G. L., Crawford, C., Gascon, F., Strobl, P., Masek, J. G., & Neigh, C. (2025). The
+    Harmonized Landsat and Sentinel-2 version 2.0 surface reflectance dataset. Remote Sensing of
+    Environment, 324, 114723. https://doi.org/10.1016/j.rse.2025.114723
+  HLS v2.0 User Guide (NASA LP DAAC).
+    https://lpdaac.usgs.gov/documents/1698/HLS_User_Guide_V2.pdf
 """
 from pathlib import Path
 
@@ -51,7 +70,7 @@ COEFFICIENTS_CSV = ROOT / "calibration" / "brdf_roy2016.csv"
 H_B = 2.0          # crown height to centre-of-crown height ratio (MODIS processing)
 B_R = 1.0          # crown vertical to horizontal radius ratio (spherical crowns)
 NODE_LMST_H = 10.0 + 11.0 / 60.0   # 10:11, the Landsat 8 and 9 descending node observed in the
-                                   # WITCH export (Christian's Q11, Nov 14; the published nominal is 10:00)
+                                   # WITCH export (Christian's Q11, Nov 14)
 INCLINATION_DEG = 98.2       # Landsat sun-synchronous orbit
 BANDS = ("red", "nir", "swir2")
 

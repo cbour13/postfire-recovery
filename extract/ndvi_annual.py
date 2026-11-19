@@ -13,6 +13,31 @@ coefficients; Landsat 8 and 9 are never adjusted.
 Run from the project folder:  .venv/bin/python -I extract/ndvi_annual.py
 Writes data/raw/landsat/point_summer_<event_id>.csv (one file per fire, rather than the
 plan's one per year) and docs/figures/day2_spotcheck.png, then runs the checks.
+
+References (docs/references_checked.md):
+  Key, C. H., & Benson, N. C. (2006). Landscape assessment (LA): Sampling and analysis
+    methods. In D. C. Lutes et al. (Eds.), FIREMON: Fire Effects Monitoring and Inventory System
+    (Gen. Tech. Rep. RMRS-GTR-164-CD, pp. LA-1–LA-55). USDA Forest Service, Rocky Mountain
+    Research Station.
+  Rouse, J. W., Haas, R. H., Schell, J. A., & Deering, D. W. (1974). Monitoring vegetation
+    systems in the Great Plains with ERTS. In Third Earth Resources Technology Satellite-1
+    Symposium (NASA SP-351, Vol. 1, pp. 309–317). NASA.
+  Roy, D. P., Kovalskyy, V., Zhang, H., Vermote, E. F., Yan, L., Kumar, S. S., & Egorov, A. V.
+    (2016). Characterization of Landsat-7 to Landsat-8 reflective wavelength and normalized
+    difference vegetation index continuity. Remote Sensing of Environment, 185, 57–70.
+    https://doi.org/10.1016/j.rse.2015.12.024
+  U.S. Geological Survey. Landsat Collection 2 Level-2 Science Products, Tier 1, Landsat 5, 7,
+    8 and 9 (Earth Engine LANDSAT/LT05/C02/T1_L2, LANDSAT/LE07/C02/T1_L2,
+    LANDSAT/LC08/C02/T1_L2, LANDSAT/LC09/C02/T1_L2), and Collection 2 Level-1 Tier 1 angle bands
+    (LANDSAT/LT05/C02/T1, LANDSAT/LE07/C02/T1, LANDSAT/LC08/C02/T1, LANDSAT/LC09/C02/T1). Read
+    Nov 8 to 16, 2026: summer composites Nov 8, per-satellite pairs for the calibration and
+    checks Nov 10 to 12, every clear scene with its angles Nov 13 to 16. Scale and offset from
+    https://usgs.gov/faqs/how-do-i-use-scale-factor-landsat-level-2-science-products. Product
+    guide version: not recorded in the project.
+  Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,
+    Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for
+    everyone. Remote Sensing of Environment, 202, 18–27.
+    https://doi.org/10.1016/j.rse.2017.06.031
 """
 
 import glob

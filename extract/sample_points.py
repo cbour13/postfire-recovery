@@ -5,6 +5,33 @@ fire's MTBS outline from Earth Engine, check that every fire was found, and save
 one row per fire to data/raw/fires_table.csv.
 
 Run from your project folder:  python extract/sample_points.py
+
+References (docs/references_checked.md):
+  Monitoring Trends in Burn Severity (MTBS), USDA Forest Service, Earth Engine copy: burned
+    area boundaries USFS/GTAC/MTBS/burned_area_boundaries/v1, read Nov 6 to 7, 2026; annual burn
+    severity mosaics USFS/GTAC/MTBS/annual_burn_severity_mosaics/v1, band Severity, 30 m,
+    collection updated 2026-07-07, sampled Nov 7 and read again Nov 17, 2026. Class names from
+    the mosaics' metadata (Severity_class_names): 1 Unburned to Low, 2 Low, 3 Moderate, 4 High.
+    Reference: Eidenshink, J., Schwind, B., Brewer, K., Zhu, Z.-L., Quayle, B., & Howard, S.
+    (2007). A project for monitoring trends in burn severity. Fire Ecology, 3(1), 3–21.
+    https://doi.org/10.4996/fireecology.0301003
+  USGS / MRLC NLCD 2019 data release, Earth Engine USGS/NLCD_RELEASES/2019_REL/NLCD, layers
+    2001 (older fires) and 2016 (recent fires); read Nov 6 to 7, 2026.
+  SRTM elevation, Earth Engine USGS/SRTMGL1_003, with slope and aspect from
+    ee.Terrain.products; read Nov 7, 2026. Reference: Farr, T. G., et al. (2007). The Shuttle
+    Radar Topography Mission. Reviews of Geophysics, 45(2), RG2004.
+    https://doi.org/10.1029/2005RG000183
+  JRC Global Surface Water, Earth Engine JRC/GSW1_4/GlobalSurfaceWater, band max_extent (every
+    pixel that was ever water, 1984 to 2021); read Nov 7, 2026. Reference: Pekel, J.-F., Cottam,
+    A., Gorelick, N., & Belward, A. S. (2016). High-resolution mapping of global surface water
+    and its long-term changes. Nature, 540, 418–422. https://doi.org/10.1038/nature20584
+  USDA Forest Service, Activity FACTS Common Attributes, Region 05,
+    https://data.fs.usda.gov/geodata/edw/edw_resources/fc/Actv_CommonAttribute_PL_Region05.zip;
+    used Nov 7, 2026 (extract date not recorded).
+  Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,
+    Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for
+    everyone. Remote Sensing of Environment, 202, 18–27.
+    https://doi.org/10.1016/j.rse.2017.06.031
 """
 
 import os

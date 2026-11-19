@@ -29,6 +29,11 @@ cutoffs are tuned on the fold's training points only (full(point_mask)).
 Labeled points: an observed year-3 RI and not gap-censored in the warehouse
 outcome. Tuning also leaves out points gap-censored under the fold's or
 draw's own outcome.
+
+References (docs/references_checked.md):
+  Robins, J. M., & Finkelstein, D. M. (2000). Correcting for noncompliance and dependent
+    censoring in an AIDS clinical trial with inverse probability of censoring weighted (IPCW)
+    log-rank tests. Biometrics, 56(3), 779–788. https://doi.org/10.1111/j.0006-341X.2000.00779.x
 """
 import sys
 from dataclasses import dataclass

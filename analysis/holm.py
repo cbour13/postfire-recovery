@@ -15,6 +15,10 @@ Verdict: rejected at 5% family-wise when p_adj <= 0.05.
 Writes data/results/hypotheses_results.csv (with p_holm_is_bound and the
 p-values as reported, p_raw_text and p_holm_text).
 Usage: .venv/bin/python analysis/holm.py (after analysis/h4.py)
+
+References (docs/references_checked.md):
+  Holm, S. (1979). A simple sequentially rejective multiple test procedure. Scandinavian
+    Journal of Statistics, 6(2), 65–70.
 """
 from pathlib import Path
 

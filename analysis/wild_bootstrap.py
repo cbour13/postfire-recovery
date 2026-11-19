@@ -19,6 +19,14 @@ s_g = X_g'u~_g, beta*_b = beta~ + A S_b where S_b = sum_g v_gb s_g, and
 cluster g's contribution to the CRV1 variance of beta*_j is
   q_gb = a_j'X_g'u*_g = v_gb (a_j's_g) - (a_j'X_g'X_g A) S_b.
 The test checks this against refitting in every draw.
+
+References (docs/references_checked.md):
+  Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for
+    inference with clustered errors. The Review of Economics and Statistics, 90(3), 414–427.
+    https://doi.org/10.1162/rest.90.3.414
+  Webb, M. D. (2023). Reworking wild bootstrap-based inference for clustered errors. Canadian
+    Journal of Economics, 56(3), 839–858. (First circulated as Queen's Economics Department
+    Working Paper 1315, 2014.)
 """
 import numpy as np
 

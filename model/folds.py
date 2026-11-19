@@ -8,6 +8,12 @@ seeds 42 to 46. Inner: 5 folds on a training set's clusters, seed 42.
 
 Plain random K-fold on points (the check that ignores fires): KFold with
 shuffling, 5 folds, seed 42, for the outer and the inner folds.
+
+References (docs/references_checked.md):
+  Hastie, T., Tibshirani, R., & Friedman, J. (2009). The Elements of Statistical Learning (2nd
+    ed.). Springer.
+  Pedregosa, F., et al. (2011). Scikit-learn: Machine learning in Python. Journal of Machine
+    Learning Research, 12, 2825–2830.
 """
 import warnings
 

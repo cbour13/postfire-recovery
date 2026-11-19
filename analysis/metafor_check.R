@@ -3,6 +3,13 @@
 # data.csv has yi, sei, cl (inference cluster) and the moderators.
 # REML tau^2, Knapp-Hartung tests (test = "knha"), and CR2 with
 # Bell-McCaffrey (Satterthwaite) df from clubSandwich on the rma object.
+#
+# References (docs/references_checked.md):
+#   Knapp, G., & Hartung, J. (2003). Improved tests for a random effects meta-regression with a
+#     single covariate. Statistics in Medicine, 22(17), 2693–2710.
+#     https://doi.org/10.1002/sim.1482
+#   Viechtbauer, W. (2010). Conducting meta-analyses in R with the metafor package. Journal of
+#     Statistical Software, 36(3), 1–48. https://doi.org/10.18637/jss.v036.i03
 args <- commandArgs(trailingOnly = TRUE)
 suppressMessages({library(metafor); library(clubSandwich)})
 d <- read.csv(args[1])

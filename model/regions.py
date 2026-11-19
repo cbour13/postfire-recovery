@@ -19,6 +19,15 @@ the ecoregion of the burned points' mean location and of the largest share
 of the perimeter, as checks.
 
 Usage: .venv/bin/python -I model/regions.py  (writes model_regions.csv into model/paths.MODEL_OUT)
+
+References (docs/references_checked.md):
+  U.S. EPA Level III ecoregions of the conterminous United States, without state boundaries,
+    https://dmap-prod-oms-edc.s3.us-east-1.amazonaws.com/ORD/Ecoregions/us/us_eco_l3.zip (linked
+    from
+    https://www.epa.gov/eco-research/level-iii-and-iv-ecoregions-continental-united-states);
+    downloaded 2026-11-09. Reference: Omernik, J. M., & Griffith, G. E. (2014). Ecoregions of
+    the conterminous United States: Evolution of a hierarchical spatial framework. Environmental
+    Management, 54(6), 1249–1266. https://doi.org/10.1007/s00267-014-0364-1
 """
 import sys
 from pathlib import Path
