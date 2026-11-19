@@ -27,7 +27,8 @@ References (docs/references_checked.md):
     and its long-term changes. Nature, 540, 418–422. https://doi.org/10.1038/nature20584
   USDA Forest Service, Activity FACTS Common Attributes, Region 05,
     https://data.fs.usda.gov/geodata/edw/edw_resources/fc/Actv_CommonAttribute_PL_Region05.zip;
-    used Nov 7, 2026 (extract date not recorded).
+    downloaded Nov 7, 2026 (file date of the zip); the geodatabase files inside are dated Nov 1,
+    2026, and no other extract date is recorded; used Nov 7, 2026.
   Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,
     Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for
     everyone. Remote Sensing of Environment, 202, 18–27.

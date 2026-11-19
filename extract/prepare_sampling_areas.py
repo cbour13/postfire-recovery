@@ -35,18 +35,23 @@ References (docs/references_checked.md):
     and its long-term changes. Nature, 540, 418–422. https://doi.org/10.1038/nature20584
   CAL FIRE Fire and Resource Assessment Program (FRAP), fire perimeters firep25_1 and
     prescribed burns rxburn25_1, April 2026 release (File Geodatabase fire251gdb.zip),
-    https://www.fire.ca.gov/what-we-do/fire-resource-assessment-program/fire-perimeters; used
-    Nov 7, 2026 (download date not recorded).
+    https://www.fire.ca.gov/what-we-do/fire-resource-assessment-program/fire-perimeters;
+    downloaded Oct 29, 2026 (file date of fire251gdb.zip; the geodatabase files inside are dated
+    up to April 30, 2026); used Nov 7, 2026.
   USDA Forest Service, Activity FACTS Common Attributes, Region 05,
     https://data.fs.usda.gov/geodata/edw/edw_resources/fc/Actv_CommonAttribute_PL_Region05.zip;
-    used Nov 7, 2026 (extract date not recorded).
+    downloaded Nov 7, 2026 (file date of the zip); the geodatabase files inside are dated Nov 1,
+    2026, and no other extract date is recorded; used Nov 7, 2026.
   CAL FIRE FRAP, California Land Ownership Public, California Natural Resources Agency open
     data,
     https://gis.data.cnra.ca.gov/api/download/v1/items/bd68c63f1905437a879115380b1f0201/shapefile?layers=0;
-    used Nov 7, 2026 (download date and version not recorded).
-  U.S. Geological Survey Gap Analysis Project, PAD-US 4.1 data release, California state files
-    (PADUS4_1_State_CA_GDB_KMZ.zip),
-    https://www.sciencebase.gov/catalog/item/6759abcfd34edfeb8710a004; used Nov 7, 2026.
+    downloaded Nov 7, 2026 (file date of Land_Ownership.zip); the shapefile files inside are
+    dated June 23, 2026; no version number recorded; used Nov 7, 2026.
+  U.S. Geological Survey Gap Analysis Project, PAD-US 4.1 data release (edition 4.1,
+    publication date March 31, 2025, from the FGDC metadata in the download), California state
+    files (PADUS4_1_State_CA_GDB_KMZ.zip),
+    https://www.sciencebase.gov/catalog/item/6759abcfd34edfeb8710a004; downloaded Nov 7, 2026
+    (file date of the zip); used Nov 7, 2026.
   Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,
     Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for
     everyone. Remote Sensing of Environment, 202, 18–27.

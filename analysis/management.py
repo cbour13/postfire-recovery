@@ -41,7 +41,8 @@ Usage: .venv/bin/python analysis/management.py (after km.py, h4.py and holm.py)
 References (docs/references_checked.md):
   USDA Forest Service, Activity FACTS Common Attributes, Region 05,
     https://data.fs.usda.gov/geodata/edw/edw_resources/fc/Actv_CommonAttribute_PL_Region05.zip;
-    used Nov 7, 2026 (extract date not recorded).
+    downloaded Nov 7, 2026 (file date of the zip); the geodatabase files inside are dated Nov 1,
+    2026, and no other extract date is recorded; used Nov 7, 2026.
 """
 import sys
 from pathlib import Path

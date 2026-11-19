@@ -51,13 +51,18 @@ References (docs/references_checked.md):
   Lucht, W., Schaaf, C. B., & Strahler, A. H. (2000). An algorithm for the retrieval of albedo
     from space using semiempirical BRDF models. IEEE Transactions on Geoscience and Remote
     Sensing, 38(2), 977–998. https://doi.org/10.1109/36.841980
+  Strahler, A. H., Muller, J.-P., Lucht, W., Schaaf, C. B., Tsang, T., Gao, F., Li, X., Lewis,
+    P., & Barnsley, M. J. (1999). MODIS BRDF/Albedo Product: Algorithm Theoretical Basis
+    Document, Version 5.0. NASA EOS-MODIS. https://lpdaac.usgs.gov/documents/97/MCD43_ATBD.pdf
   Spencer, J. W. (1971). Fourier series representation of the position of the sun. Search,
     2(5), 172.
   Ju, J., Zhou, Q., Freitag, B., Roy, D., Zhang, H., Sridhar, M., Mandel, J., Arab, S.,
     Schmidt, G. L., Crawford, C., Gascon, F., Strobl, P., Masek, J. G., & Neigh, C. (2025). The
     Harmonized Landsat and Sentinel-2 version 2.0 surface reflectance dataset. Remote Sensing of
     Environment, 324, 114723. https://doi.org/10.1016/j.rse.2025.114723
-  HLS v2.0 User Guide (NASA LP DAAC).
+  Ju, J., Neigh, C., Sridhar, M., Claverie, M., Skakun, S., Roger, J.-C., Vermote, E., Dungan,
+    J., & Ashokkumar, L. Harmonized Landsat and Sentinel-2 (HLS) Product User Guide, Version 2.0
+    (last updated April 2026). NASA LP DAAC.
     https://lpdaac.usgs.gov/documents/1698/HLS_User_Guide_V2.pdf
 """
 from pathlib import Path

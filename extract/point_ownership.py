@@ -24,7 +24,8 @@ References (docs/references_checked.md):
   CAL FIRE FRAP, California Land Ownership Public, California Natural Resources Agency open
     data,
     https://gis.data.cnra.ca.gov/api/download/v1/items/bd68c63f1905437a879115380b1f0201/shapefile?layers=0;
-    used Nov 7, 2026 (download date and version not recorded).
+    downloaded Nov 7, 2026 (file date of Land_Ownership.zip); the shapefile files inside are
+    dated June 23, 2026; no version number recorded; used Nov 7, 2026.
 """
 from pathlib import Path
 
