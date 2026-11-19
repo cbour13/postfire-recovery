@@ -166,6 +166,24 @@ def test_distance_values_are_weighted_quantiles():
     assert np.all(np.diff(grid) > 0)
 
 
+def test_baseline_ndvi_values_are_built_the_same_way():
+    x, w = np.arange(1.0, 101.0) / 100, np.ones(100)
+    grid = ck.quantile_values(x, w)
+    assert len(grid) == 25 and grid[0] == pytest.approx(0.025) and grid[-1] == pytest.approx(0.985)
+    assert np.array_equal(ck.distance_values(x, w), grid)
+    assert ck.PD_QUANTILE_FEATURES == ("dist_to_edge_m", "baseline_ndvi")
+
+
+def test_the_note_of_a_cell_that_was_not_run_gives_the_reason():
+    note = ck.not_run_note([{"inner": 2, "reason": "logistic fit did not converge", "validation_fires": ["a"]}])
+    assert "inner split 2" in note and "censoring model" in note and "no censoring event" in note and "left empty" in note
+
+
+def test_rows_are_rebuilt_by_the_fitting_module():
+    assert np.array_equal(ck.expand("logistic_x", ROW), f2.expand("logistic_x", ROW))
+    assert np.array_equal(ck.expand("hgb_mono", ROW), f2.expand("hgb_mono", ROW))
+
+
 def test_a_tuned_model_needs_every_inner_split():
     whole = {"inner_failed": []}
     short = {"inner_failed": [{"inner": 2, "reason": "logistic fit did not converge"}]}

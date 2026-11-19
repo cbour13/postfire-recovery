@@ -15,6 +15,17 @@ Hand-worked:
     0.5 + 1.0 x 1 - 2.0 x 0.25 = 1.0; risk 1 / (1 + e^-1) = 0.7310586.
     A point at the means (a = 2, b = 0): linear part 0.5; risk
     1 / (1 + e^-0.5) = 0.6224593.
+  Comparison models (added Nov 18, late evening, at Christian's request:
+    final fits of the interaction logistic and constrained boosting on set
+    A). Their rows are rebuilt from set A's columns (model/fit_v2.expand):
+    for the raw row above, the interaction logistic gets the ten columns and
+    then the eight point-level values times the forest indicator (0, 1, 0,
+    1200, 10, 0.5, 300, 0.6 for a forest fire, eight zeros for a shrubland
+    fire); constrained boosting gets ordered severity 3 and then the seven
+    other columns.
+    Tuning then fitting must be the validation's own steps: with the same
+    rows, labels, weights, inner splits and candidates, the chosen setting
+    and the fitted model's predictions equal model/fit_v2.run_fold's.
 """
 import sys
 from pathlib import Path
@@ -28,6 +39,7 @@ sys.path.insert(0, str(ROOT / "model"))
 sys.path.insert(0, str(ROOT / "analysis"))
 import final_fit as ff  # noqa: E402
 import fit  # noqa: E402
+import fit_v2 as f2  # noqa: E402
 
 
 def _raw(**changes):
@@ -107,3 +119,68 @@ def test_a_missing_raw_value_is_refused():
         ff.features(_raw(baseline_ndvi=np.nan))
     with pytest.raises(ValueError):
         ff.features(_raw(severity_class=5))
+
+
+# ------------------------------------------------- the comparison models
+
+def test_comparison_rows_from_raw_values_by_hand():
+    x = ff.model_rows("logistic_x", ff.features(_raw()))[0]
+    assert x[:10].tolist() == pytest.approx([0, 1, 0, 1200, 10, 0.5, 300, 0.6, 6.907755, 1], abs=1e-6)
+    assert x[10:].tolist() == pytest.approx([0, 1, 0, 1200, 10, 0.5, 300, 0.6])
+    assert ff.model_rows("logistic_x", ff.features(_raw(veg_group="shrubland")))[0][10:].tolist() == [0] * 8
+    b = ff.model_rows("hgb_mono", ff.features(_raw()))[0]
+    assert b.tolist() == pytest.approx([3, 1200, 10, 0.5, 300, 0.6, 6.907755, 1], abs=1e-6)
+    assert np.array_equal(ff.model_rows("logistic", ff.features(_raw())), ff.features(_raw()))
+    assert ff.model_columns("logistic_x") == f2.columns("logistic_x", ff.COLUMNS)
+    assert ff.model_columns("hgb_mono") == f2.columns("hgb_mono", ff.COLUMNS)
+
+
+def _toy_tuning(n=400):
+    raw, X, y, w = _toy(n)
+    fire = np.repeat(np.array(["F1", "F2", "F3", "F4"]), n // 4)
+    rows = np.arange(n)
+    inner = []
+    for held in ("F1", "F2", "F3", "F4"):
+        inner.append({"tr": rows[fire != held], "va": rows[fire == held], "y": y, "w_fit": w, "w_score": w})
+    return raw, X, y, w, fire, rows, inner
+
+
+@pytest.mark.parametrize("model,candidates", [("logistic_x", None), ("hgb_mono", "first two")])
+def test_tuning_and_fitting_are_the_validations_own_steps(model, candidates):
+    raw, X, y, w, fire, rows, inner = _toy_tuning()
+    cand = f2.candidates(model)[:2] if candidates else f2.candidates(model)
+    train, test = rows[fire != "F4"], rows[fire == "F4"]
+    inner3 = [s for s in inner[:3]]
+    inner3 = [{**s, "tr": np.setdiff1d(s["tr"], test)} for s in inner3]            # inner splits of the three training fires
+    est, setting, tuning = ff.tune_and_fit(model, X, y, w, fire, train, inner3, candidates=cand)
+    cols = ff.model_columns(model)
+    ref = f2.run_fold(model, cols, cand, ff.model_rows(model, X), y, w, fire, train, test, inner3)
+    assert fit.label(setting) == ref["best"]
+    assert np.array_equal(tuning["inner_score"].to_numpy(), ref["tuning"]["inner_score"].to_numpy())
+    assert np.array_equal(est.predict_proba(ff.model_rows(model, X[test]))[:, 1], ref["p_test"])
+
+
+def test_comparison_fit_saved_and_read_back(tmp_path):
+    raw, X, y, w, fire, rows, inner = _toy_tuning()
+    cutoffs = {"forest": {"chosen": 0.61, "best": 0.80}, "shrubland": {"chosen": 0.15, "best": 0.44}}
+    for model, cand in (("logistic_x", f2.candidates("logistic_x")), ("hgb_mono", f2.candidates("hgb_mono")[:2])):
+        est, setting, tuning = ff.tune_and_fit(model, X, y, w, fire, rows, inner, candidates=cand)
+        files = ff.save_comparison(tmp_path, model, est, setting, tuning, cutoffs, {"points": len(y), "fires": 4})
+        names = {f.name for f in files}
+        assert f"final_fit_{model}.joblib" in names and f"final_fit_{model}_tuning.csv" in names and f"final_fit_{model}_recipe.json" in names
+        assert (f"final_fit_{model}_numbers.csv" in names) == (model == "logistic_x")
+        saved = ff.load(tmp_path, model)
+        assert saved["model"] == model and saved["set"] == "A" and saved["columns"] == ff.COLUMNS
+        assert saved["model_columns"] == ff.model_columns(model) and saved["setting"] == setting and saved["cutoffs"] == cutoffs
+        assert np.array_equal(ff.risk(saved, raw), est.predict_proba(ff.model_rows(model, X))[:, 1])
+    table = pd.read_csv(tmp_path / "final_fit_logistic_x_numbers.csv")
+    saved = ff.load(tmp_path, "logistic_x")
+    assert table["term"].tolist() == ["intercept"] + ff.model_columns("logistic_x")
+    assert np.allclose(ff.predict_by_hand(table, ff.model_rows("logistic_x", X)), ff.risk(saved, raw), rtol=0, atol=1e-12)
+
+
+def test_the_chosen_models_files_keep_their_names(tmp_path):
+    raw, X, y, w = _toy()
+    files = ff.save(tmp_path, ff.fit_final(X, y, w), {"forest": {"chosen": 0.61, "best": 0.8}}, {"points": len(y)})
+    assert {f.name for f in files} == {"final_fit.joblib", "final_fit_numbers.csv", "final_fit_recipe.json"}
+    assert ff.load(tmp_path)["model"] == "logistic"

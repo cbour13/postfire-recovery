@@ -25,8 +25,10 @@ saved held-out predictions (to 1e-12) or the step stops.
                           point-level features, across the held-out fires for
                           log acres and forest; severity's three indicators
                           move together (model/explain.py)
-  partial dependence      severity class 1 to 4, and distance to the fire's
-                          edge at 25 weighted quantiles (2% to 98%)
+  partial dependence      severity class 1 to 4; distance to the fire's edge
+                          and baseline NDVI, each at 25 weighted quantiles
+                          (2% to 98%); baseline NDVI added on Nov 18 at
+                          Christian's request
 Every model is handed a row rebuilt from set A's columns (expand): the
 interaction logistic's products with the forest indicator and constrained
 boosting's ordered severity are recomputed after every change to a row.
@@ -79,6 +81,7 @@ SPLITS = ("all",) + VEG
 REGION_COUNTS = {"north": 10, "sierra": 9, "central": 5, "socal": 12}     # as registered on Nov 9
 N_PERM = 10
 PD_POINTS = 25
+PD_QUANTILE_FEATURES = ("dist_to_edge_m", "baseline_ndvi")     # partial dependence at 25 weighted quantiles each
 N_JOBS = 9
 TOLERANCE = 1e-12
 MAIN_COL = sc.recall_col(sc.MAIN_BUDGET)
@@ -91,18 +94,8 @@ def out_dir():
 # ------------------------------------------------------------ small pieces
 
 def expand(model, Z):
-    """The model's own row from set A's columns (BASE order)."""
-    Z = np.asarray(Z, dtype=float)
-    if model in ("logistic", "logistic_l2"):
-        return Z
-    if model == "logistic_x":
-        forest = Z[:, [BASE.index("forest")]]
-        return np.column_stack([Z, Z[:, [BASE.index(c) for c in POINT_LEVEL]] * forest])
-    if model == "hgb_mono":
-        s2, s3, s4 = (Z[:, BASE.index(c)] for c in ft.SEVERITY)
-        rest = [BASE.index(c) for c in BASE if c not in ft.SEVERITY]
-        return np.column_stack([1 + s2 + 2 * s3 + 3 * s4, Z[:, rest]])
-    raise ValueError(f"no row is defined for {model}")
+    """The model's own row from set A's columns (model/fit_v2.expand)."""
+    return f2.expand(model, Z, BASE)
 
 
 def older_recent_split(fire_table):
@@ -201,9 +194,21 @@ def gap(random_scores, grouped_scores):
     return float(np.mean(np.asarray(random_scores, dtype=float)) - np.mean(np.asarray(grouped_scores, dtype=float)))
 
 
-def distance_values(x, w):
-    """25 weighted quantiles of distance to edge, 2% to 98%."""
+def quantile_values(x, w):
+    """25 weighted quantiles of a feature, 2% to 98%: the values at which
+    its partial dependence is read."""
     return ex.weighted_quantiles(x, w, np.linspace(0.02, 0.98, PD_POINTS))
+
+
+distance_values = quantile_values          # the name of the first version, for distance to edge
+
+
+def not_run_note(failed):
+    """Why a tuned model has no result in a split: the table note."""
+    return ("left empty (Christian, Nov 18): the model is tuned on five inner splits and "
+            + "; ".join(f"inner split {x['inner']} could not be built ({x['reason']})" for x in failed)
+            + ": the registered censoring model has an ownership group with point-years and no censoring event "
+              "among that inner split's training fires (docs/model_spec.md, section 12)")
 
 
 # ------------------------------------------------------------ shared inputs
@@ -227,22 +232,15 @@ def save_atomic(path, obj):
 
 # ------------------------------------------------------------ split checks
 
-def split_pack(eng, strata, held):
-    """What the fits of a split with the fires `held` held out need, for the
-    main label: the same steps as model/validate_v2.build_pack (checked
-    against it in split_items), except that an inner split whose censoring
-    model cannot be fitted is listed in the third return value instead of
-    stopping everything. Returns (entry, inner, failed, fold labels)."""
+def inner_entries(eng, strata, train_fires):
+    """The inner tuning splits of a set of training fires, for the main
+    label: the registered five folds of their clusters, each with the label
+    step redone on its own training fires and its validation fires weighted
+    from those fires' censoring models (fix 2). Returns (entries, failed):
+    an inner split whose censoring model cannot be fitted is listed in
+    failed instead of stopping everything."""
     import validate_v2 as v2
-    train_fires = [f for f in eng.fire_table.index if f not in set(held)]
-    fl = eng.fold(train_fires)
-    is_test = np.isin(eng.fire, held)
-    _, labeled, y = v2.label_arrays(eng, "main", fl)
-    area = eng.pts["nbr"].area
-    entry = {"y": y, "w_train": fl.train_weight["nbr"], "w_test": area * v2.heldout_matrix(eng, "nbr", train_fires)[:, 2],
-             "train": np.flatnonzero(labeled & ~is_test), "test": np.flatnonzero(labeled & is_test)}
-    if np.any(entry["w_test"][entry["test"]] <= 0) or np.any(entry["w_train"][entry["train"]] <= 0):
-        raise ValueError("a labeled point has no year-3 censoring weight")
+    labeled, area = eng.labeled["nbr"], eng.pts["nbr"].area
     inner, failed = [], []
     for j, (val, inner_train) in enumerate(v2.inner_fires(eng, strata, train_fires)):
         try:
@@ -259,6 +257,26 @@ def split_pack(eng, strata, held):
         if np.any(fl_j.train_weight["nbr"][tr] <= 0) or np.any(w_score[va] <= 0):
             raise ValueError("an inner split's point has no year-3 censoring weight")
         inner.append({"tr": tr, "va": va, "y": y_j, "w_fit": fl_j.train_weight["nbr"], "w_score": w_score})
+    return inner, failed
+
+
+def split_pack(eng, strata, held):
+    """What the fits of a split with the fires `held` held out need, for the
+    main label: the same steps as model/validate_v2.build_pack (checked
+    against it in split_items), except that an inner split whose censoring
+    model cannot be fitted is listed in the third return value instead of
+    stopping everything. Returns (entry, inner, failed, fold labels)."""
+    import validate_v2 as v2
+    train_fires = [f for f in eng.fire_table.index if f not in set(held)]
+    fl = eng.fold(train_fires)
+    is_test = np.isin(eng.fire, held)
+    _, labeled, y = v2.label_arrays(eng, "main", fl)
+    area = eng.pts["nbr"].area
+    entry = {"y": y, "w_train": fl.train_weight["nbr"], "w_test": area * v2.heldout_matrix(eng, "nbr", train_fires)[:, 2],
+             "train": np.flatnonzero(labeled & ~is_test), "test": np.flatnonzero(labeled & is_test)}
+    if np.any(entry["w_test"][entry["test"]] <= 0) or np.any(entry["w_train"][entry["train"]] <= 0):
+        raise ValueError("a labeled point has no year-3 censoring weight")
+    inner, failed = inner_entries(eng, strata, train_fires)
     return entry, inner, failed, fl
 
 
@@ -362,7 +380,7 @@ def run_splits(jobs=N_JOBS):
 
 # -------------------------------------------------------------- explanation
 
-def explain_task(model, r, k, dist_grid, path):
+def explain_task(model, r, k, grids, path):
     """Permutation importance and partial dependence of one model on one
     fold's held-out fires, after refitting it with its saved setting."""
     from threadpoolctl import threadpool_limits
@@ -396,15 +414,16 @@ def explain_task(model, r, k, dist_grid, path):
 
         imp = ex.permutation_importance(predict, base[test], f, feature_groups(), score, N_PERM, [42, r, k])
         rows = []
-        sev_cols, dist_col = [BASE.index(c) for c in ft.SEVERITY], BASE.index("dist_to_edge_m")
+        sev_cols = [BASE.index(c) for c in ft.SEVERITY]
         for split in SPLITS:
             m = np.ones(len(y), dtype=bool) if split == "all" else fire_veg == split
             if not m.any():
                 continue
             sev = ex.partial_dependence(predict, base[test][m], w[m], sev_cols, ex.SEVERITY_PATTERNS)
             rows += [{"split": split, "feature": "severity", "value": c + 1, "risk": v} for c, v in enumerate(sev)]
-            d = ex.partial_dependence(predict, base[test][m], w[m], [dist_col], dist_grid[:, None])
-            rows += [{"split": split, "feature": "dist_to_edge_m", "value": g, "risk": v} for g, v in zip(dist_grid, d)]
+            for feature in PD_QUANTILE_FEATURES:
+                d = ex.partial_dependence(predict, base[test][m], w[m], [BASE.index(feature)], grids[feature][:, None])
+                rows += [{"split": split, "feature": feature, "value": g, "risk": v} for g, v in zip(grids[feature], d)]
     res = {"model": model, "repeat": r, "fold": k, "importance": imp, "partial_dependence": pd.DataFrame(rows),
            "refit_difference": worst, "setting": saved["best"]}
     save_atomic(Path(path), res)
@@ -422,15 +441,16 @@ def run_explain(jobs=N_JOBS):
     (out / "explain").mkdir(parents=True, exist_ok=True)
     lab = pd.read_csv(paths.MODEL_OUT / "model_labels.csv")
     labeled = lab["labeled_nbr"].to_numpy(dtype=bool)
-    dist = design_part(["dist_to_edge_m"])[:, 0]
-    dist_grid = distance_values(dist[labeled], lab["weight_nbr"].to_numpy(dtype=float)[labeled])
+    values = design_part(list(PD_QUANTILE_FEATURES))
+    grids = {f: quantile_values(values[labeled, i], lab["weight_nbr"].to_numpy(dtype=float)[labeled])
+             for i, f in enumerate(PD_QUANTILE_FEATURES)}
     folds_ = sorted(tuple(int(v) for v in p.stem.split("_")[1:]) for p in (paths.MODEL_OUT / "packs").glob("fold_*.pkl"))
     todo = []
     for r, k in folds_:
         for m in EXPLAINED:
             path = out / "explain" / f"{m}__{r}_{k}.pkl"
             if not path.exists():
-                todo.append(delayed(explain_task)(m, r, k, dist_grid, str(path)))
+                todo.append(delayed(explain_task)(m, r, k, grids, str(path)))
     print(f"{len(folds_)} folds, {len(EXPLAINED)} models; {len(todo)} refits to run on {jobs} workers", flush=True)
     start = time.perf_counter()
     worst = Parallel(n_jobs=jobs, batch_size=1)(todo)
@@ -486,8 +506,7 @@ def report():
         for m in MODELS[1:]:
             if m not in per_fire:
                 score_rows.append({"check": it["check"], "split": it["split"], "model": m,
-                                   "not_run": "an inner tuning split could not be built: " + "; ".join(
-                                       f"inner split {x['inner']}, {x['reason']}" for x in it["inner_failed"])})
+                                   "not_run": not_run_note(it["inner_failed"])})
                 continue
             r = against_severity(per_fire[m], per_fire["severity"], veg_of_fire)
             same = against_severity(cv[m].reindex(per_fire[m].index), cv["severity"].reindex(per_fire[m].index), veg_of_fire)
@@ -549,13 +568,17 @@ def report():
         if it["check"] != "random":
             part = S[(S["check"] == it["check"]) & (S["split"] == it["split"])]
             lines.append(f"{it['check']}, {it['split']}: " + "; ".join(
-                f"{r.model} not run ({r.not_run})" if isinstance(r.not_run, str) else
+                f"{r.model} not run" if isinstance(r.not_run, str) else
                 f"{r.model} {r.score:.4f} against severity {r.severity:.4f} ({r.minus_severity:+.4f}, ahead in "
                 f"{int(r.fires_ahead)} of {int(r.fires)} fires; same fires in the 30 folds {r.same_fires_30fold_minus_severity:+.4f})"
                 for r in part.itertuples()))
     for over, part in region_mean.groupby("over", sort=False):
         lines.append(f"mean over the {over}, minus severity: " + "; ".join(
             f"{r.model} {r.minus_severity:+.4f} ({r.regions} regions)" for r in part.itertuples()))
+    for it in items:
+        if it["inner_failed"]:
+            lines.append(f"note, {it['check']}, {it['split']}: the tuned models (interaction logistic, constrained boosting) are "
+                         + not_run_note(it["inner_failed"]))
     lines.append("random five folds on points against the 30 grouped folds (gap = random minus grouped): " + "; ".join(
         f"{r.model} {r.random_main:.4f} against {r.grouped_main:.4f} ({r.gap_main:+.4f})" for r in RG.itertuples()))
     (out / "checks_report.txt").write_text("\n".join(lines) + "\n")

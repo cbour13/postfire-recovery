@@ -57,6 +57,25 @@ def columns(model, set_columns, fire_level=ft.FIRE_LEVEL):
     return list(set_columns)
 
 
+def expand(model, Z, base=None):
+    """The model's own row rebuilt from set A's columns (base, default
+    features.SET_A, in that order): the interaction logistic gets the columns
+    and then each point-level column times the forest indicator; constrained
+    boosting gets the ordered severity, 1 + sev2 + 2 x sev3 + 3 x sev4, and
+    then the other columns. The column order is columns(model, base)."""
+    base = list(ft.SET_A) if base is None else list(base)
+    Z = np.asarray(Z, dtype=float)
+    if model in ("logistic", "logistic_l2"):
+        return Z
+    if model == "logistic_x":
+        point_level = [base.index(c) for c in base if c not in ft.FIRE_LEVEL]
+        return np.column_stack([Z, Z[:, point_level] * Z[:, [base.index("forest")]]])
+    if model == "hgb_mono":
+        s2, s3, s4 = (Z[:, base.index(c)] for c in ft.SEVERITY)
+        return np.column_stack([1 + s2 + 2 * s3 + 3 * s4, Z[:, [base.index(c) for c in base if c not in ft.SEVERITY]]])
+    raise ValueError(f"no row is defined for {model}")
+
+
 @dataclass
 class MonoSpec(fit.Spec):
     monotonic: tuple = ()
