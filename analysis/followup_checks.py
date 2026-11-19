@@ -22,7 +22,9 @@ NBR, the main warehouse, the registered thresholds and recovery outcome, the
 censoring weights of the Nov 17 rerun. Writes into the results folder under
 followup/.
 
-Usage: .venv/bin/python analysis/followup_checks.py [--only a|b|c|d]
+Usage: RESULTS_DIR=data/results_v2 FIGURES_DIR=docs/figures_v2 \\
+       .venv/bin/python analysis/followup_checks.py [--only a|b|c|d]
+The script stops if RESULTS_DIR is not set (it would point at the archive).
 """
 import argparse
 import sys
@@ -216,6 +218,16 @@ def km_at_years(end, event, W, group, n_groups, copies, fire, years=KM_YEARS):
 def count_years(years):
     y = np.asarray(list(years), dtype=int)
     return {"through_2012": int((y <= 2012).sum()), "in_2013_2016": int(((y >= 2013) & (y <= 2016)).sum())}
+
+
+def refuse_archive(results):
+    """These checks read and write the results of the Nov 17 rerun only. Run
+    without RESULTS_DIR set, the analysis scripts point at the archived Nov 8
+    to 9 results; stop instead of reading archived censoring weights or
+    writing into the archive."""
+    if Path(results).resolve() == result_paths.ARCHIVE.resolve():
+        raise SystemExit("RESULTS_DIR is not set: this would read and write the archived results. "
+                         "Run with RESULTS_DIR=data/results_v2 FIGURES_DIR=docs/figures_v2.")
 
 
 # ================================================================ pipelines
@@ -531,6 +543,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--only", choices=["a", "b", "c", "d"])
     args = parser.parse_args(argv)
+    refuse_archive(RESULTS)
     OUT.mkdir(parents=True, exist_ok=True)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 200)

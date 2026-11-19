@@ -154,3 +154,10 @@ def test_state_h4_inputs():
     with pytest.raises(ValueError):
         fc.state_h4_inputs(older=np.array([True]), severity=np.array([4]), forest=np.array([1.0]), fire=np.array(["F"]),
                            above=np.array([True]), observed=np.array([True]), weight=np.array([0.0]))
+
+
+def test_the_archived_results_folder_is_refused():
+    import result_paths
+    with pytest.raises(SystemExit):
+        fc.refuse_archive(result_paths.ARCHIVE)
+    fc.refuse_archive(result_paths.ROOT / "data" / "results_v2")
