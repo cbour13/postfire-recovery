@@ -171,6 +171,12 @@ def feature_groups():
     return g
 
 
+def can_run(model, item):
+    """A model with one setting needs no inner split. A tuned model runs
+    only when every inner split of the item could be built."""
+    return len(f2.candidates(model)) == 1 or not item["inner_failed"]
+
+
 def gap(random_scores, grouped_scores):
     """Mean of the random folds' scores minus mean of the grouped folds'."""
     return float(np.mean(np.asarray(random_scores, dtype=float)) - np.mean(np.asarray(grouped_scores, dtype=float)))
@@ -202,25 +208,74 @@ def save_atomic(path, obj):
 
 # ------------------------------------------------------------ split checks
 
+def split_pack(eng, strata, held):
+    """What the fits of a split with the fires `held` held out need, for the
+    main label: the same steps as model/validate_v2.build_pack (checked
+    against it in split_items), except that an inner split whose censoring
+    model cannot be fitted is listed in the third return value instead of
+    stopping everything. Returns (entry, inner, failed, fold labels)."""
+    import validate_v2 as v2
+    train_fires = [f for f in eng.fire_table.index if f not in set(held)]
+    fl = eng.fold(train_fires)
+    is_test = np.isin(eng.fire, held)
+    _, labeled, y = v2.label_arrays(eng, "main", fl)
+    area = eng.pts["nbr"].area
+    entry = {"y": y, "w_train": fl.train_weight["nbr"], "w_test": area * v2.heldout_matrix(eng, "nbr", train_fires)[:, 2],
+             "train": np.flatnonzero(labeled & ~is_test), "test": np.flatnonzero(labeled & is_test)}
+    if np.any(entry["w_test"][entry["test"]] <= 0) or np.any(entry["w_train"][entry["train"]] <= 0):
+        raise ValueError("a labeled point has no year-3 censoring weight")
+    inner, failed = [], []
+    for j, (val, inner_train) in enumerate(v2.inner_fires(eng, strata, train_fires)):
+        try:
+            fl_j = eng.fold(inner_train)
+            w_score = area * v2.heldout_matrix(eng, "nbr", inner_train)[:, 2]
+        except RuntimeError as err:
+            if "did not converge" not in str(err):
+                raise
+            failed.append({"inner": j, "reason": str(err), "validation_fires": list(val)})
+            continue
+        _, _, y_j = v2.label_arrays(eng, "main", fl_j)
+        tr = np.flatnonzero(labeled & np.isin(eng.fire, inner_train))
+        va = np.flatnonzero(labeled & np.isin(eng.fire, val))
+        if np.any(fl_j.train_weight["nbr"][tr] <= 0) or np.any(w_score[va] <= 0):
+            raise ValueError("an inner split's point has no year-3 censoring weight")
+        inner.append({"tr": tr, "va": va, "y": y_j, "w_fit": fl_j.train_weight["nbr"], "w_score": w_score})
+    return entry, inner, failed, fl
+
+
+def same_as_build_pack(eng, strata, held, entry, inner):
+    """True when split_pack's output equals validate_v2.build_pack's for the
+    main label (only possible where every inner split can be built)."""
+    import validate_v2 as v2
+    e = v2.build_pack(eng, strata, 0, 0, held, with_outcome=False)["labels"]["main"]
+    same = all(np.array_equal(entry[k], e[k], equal_nan=True) for k in ("y", "w_train", "w_test", "train", "test"))
+    same &= len(inner) == len(e["inner"])
+    for a, b in zip(inner, e["inner"]):
+        same &= all(np.array_equal(a[k], b[k], equal_nan=True) for k in ("tr", "va", "y", "w_fit", "w_score"))
+    return bool(same)
+
+
 def split_items(eng, strata):
     """One dict per split with everything its fits need."""
-    import validate_v2 as v2
     items = [("older_recent", "older to recent", older_recent_split(eng.fire_table))]
     regions = pd.read_csv(paths.MODEL_OUT / "model_regions.csv").set_index("event_id")["region"]
     check_regions(regions)
     items += [("region", name, held) for name, held in region_splits(regions)]
-    out = []
+    out, checked = [], False
     for check, name, held in items:
-        pack = v2.build_pack(eng, strata, 0, 0, held, with_outcome=False)
-        e = pack["labels"]["main"]
-        fl = eng.fold([f for f in eng.fire_table.index if f not in set(held)])
+        entry, inner, failed, fl = split_pack(eng, strata, held)
+        if not failed and not checked:
+            if not same_as_build_pack(eng, strata, held, entry, inner):
+                raise SystemExit("the split's inputs differ from the validation's fold machinery")
+            checked = True
         cut = {v: {"chosen": fl.cutoffs["nbr"][v]["chosen_cutoff"], "best": fl.cutoffs["nbr"][v]["best_cutoff"],
                    "clusters": fl.cutoffs["nbr"][v]["n_units"]} for v in VEG}
-        if cut != {v: dict(cut[v], chosen=pack["cutoffs"]["nbr"]["chosen"][v], best=pack["cutoffs"]["nbr"]["best"][v]) for v in VEG}:
-            raise SystemExit("the split's cutoffs differ between two runs of the label step")
-        out.append({"check": check, "split": name, "y": e["y"], "w_fit": e["w_train"], "w_score": e["w_test"],
-                    "train": e["train"], "test": e["test"], "inner": e["inner"], "cutoffs": cut})
-        print(f"prepared {check}: {name} ({len(held)} fires held out)", flush=True)
+        out.append({"check": check, "split": name, "y": entry["y"], "w_fit": entry["w_train"], "w_score": entry["w_test"],
+                    "train": entry["train"], "test": entry["test"], "inner": inner, "inner_failed": failed, "cutoffs": cut})
+        print(f"prepared {check}: {name} ({len(held)} fires held out; inner splits built {len(inner)} of {len(inner) + len(failed)}"
+              + "".join(f"; inner split {x['inner']}: {x['reason']}" for x in failed) + ")", flush=True)
+    if not checked:
+        raise SystemExit("no split could be checked against the validation's fold machinery")
     labeled, ri3 = eng.labeled["nbr"], eng.ri3["nbr"]
     w = eng.full().train_weight["nbr"]
     fold = random_fold_of_point(labeled)
@@ -238,7 +293,7 @@ def split_items(eng, strata):
         cut = {v: {"chosen": fl.cutoffs["nbr"][v]["chosen_cutoff"], "best": fl.cutoffs["nbr"][v]["best_cutoff"],
                    "clusters": fl.cutoffs["nbr"][v]["n_units"]} for v in VEG}
         out.append({"check": "random", "split": f"fold {k}", "y": y, "w_fit": w, "w_score": w, "train": train,
-                    "test": test, "inner": inner, "cutoffs": cut})
+                    "test": test, "inner": inner, "inner_failed": [], "cutoffs": cut})
     print("prepared random: five folds", flush=True)
     return out
 
@@ -275,7 +330,9 @@ def run_splits(jobs=N_JOBS):
     for it in items:
         for m in MODELS:
             path = out / "tasks" / f"{it['check']}__{it['split'].replace(' ', '_')}__{m}.pkl"
-            if not path.exists():
+            if not can_run(m, it):
+                print(f"not run: {m} in {it['check']}, {it['split']} (an inner tuning split could not be built)", flush=True)
+            elif not path.exists():
                 todo.append(delayed(run_split_task)(m, X[m], it, eng.fire, str(path)))
     print(f"{len(items)} splits prepared in {(time.perf_counter() - start) / 60:.1f} min; {len(todo)} fits to run "
           f"on {jobs} workers", flush=True)
@@ -383,7 +440,10 @@ def report():
         y, w, f = it["y"][te], it["w_score"][te], fire[te]
         per_fire, auc, best = {}, {}, {}
         for m in MODELS:
-            res = pickle.load(open(out / "tasks" / f"{it['check']}__{it['split'].replace(' ', '_')}__{m}.pkl", "rb"))
+            path = out / "tasks" / f"{it['check']}__{it['split'].replace(' ', '_')}__{m}.pkl"
+            if not can_run(m, it):
+                continue                                  # a tuned model where an inner split could not be built
+            res = pickle.load(open(path, "rb"))
             t = sc.fire_table(np.asarray(res["p_test"], dtype=float), y, w, f)
             per_fire[m], auc[m], best[m] = t[MAIN_COL], float(np.nanmean(t["auc"])), res["best"]
             if it["check"] == "random":
@@ -396,12 +456,20 @@ def report():
         for ev in per_fire["severity"].index:
             fire_rows.append({"check": it["check"], "split": it["split"], "event_id": ev, "fire_name": name_of_fire[ev],
                               "veg_group": veg_of_fire[ev], "fire_group": group_of_fire[ev], "points": int(info.loc[ev, "n"]),
-                              "slow_share": float(info.loc[ev, "slow_share"]), **{m: float(per_fire[m][ev]) for m in MODELS}})
+                              "slow_share": float(info.loc[ev, "slow_share"]),
+                              **{m: float(per_fire[m][ev]) if m in per_fire else np.nan for m in MODELS}})
         cut_rows.append({"check": it["check"], "split": it["split"],
-                         **{f"{v}_{k}": it["cutoffs"][v][k] for v in VEG for k in ("chosen", "best", "clusters")}})
+                         **{f"{v}_{k}": it["cutoffs"][v][k] for v in VEG for k in ("chosen", "best", "clusters")},
+                         "inner_splits_built": fd.INNER_SPLITS - len(it["inner_failed"]),
+                         "inner_splits_failed": "; ".join(f"inner split {x['inner']}: {x['reason']}" for x in it["inner_failed"])})
         if it["check"] == "random":
             continue
         for m in MODELS[1:]:
+            if m not in per_fire:
+                score_rows.append({"check": it["check"], "split": it["split"], "model": m,
+                                   "not_run": "an inner tuning split could not be built: " + "; ".join(
+                                       f"inner split {x['inner']}, {x['reason']}" for x in it["inner_failed"])})
+                continue
             r = against_severity(per_fire[m], per_fire["severity"], veg_of_fire)
             same = against_severity(cv[m].reindex(per_fire[m].index), cv["severity"].reindex(per_fire[m].index), veg_of_fire)
             score_rows.append({"check": it["check"], "split": it["split"], "model": m, **r, "auc_within": auc[m],
@@ -414,7 +482,9 @@ def report():
     Fr.to_csv(out / "split_by_fire.csv", index=False)
     Cu.to_csv(out / "split_cutoffs.csv", index=False)
     R.to_csv(out / "random_folds.csv", index=False)
-    reg = S[S["check"] == "region"]
+    if "not_run" not in S.columns:
+        S["not_run"] = np.nan
+    reg = S[(S["check"] == "region") & S["not_run"].isna()]
     num = [c for c in ("score", "severity", "minus_severity", "score_forest", "severity_forest", "minus_severity_forest",
                        "score_shrubland", "severity_shrubland", "minus_severity_shrubland", "same_fires_30fold_minus_severity")]
     region_mean = reg.groupby("model", sort=False)[num].mean().reset_index()
@@ -462,11 +532,12 @@ def report():
         if it["check"] != "random":
             part = S[(S["check"] == it["check"]) & (S["split"] == it["split"])]
             lines.append(f"{it['check']}, {it['split']}: " + "; ".join(
+                f"{r.model} not run ({r.not_run})" if isinstance(r.not_run, str) else
                 f"{r.model} {r.score:.4f} against severity {r.severity:.4f} ({r.minus_severity:+.4f}, ahead in "
-                f"{r.fires_ahead} of {r.fires} fires; same fires in the 30 folds {r.same_fires_30fold_minus_severity:+.4f})"
+                f"{int(r.fires_ahead)} of {int(r.fires)} fires; same fires in the 30 folds {r.same_fires_30fold_minus_severity:+.4f})"
                 for r in part.itertuples()))
-    lines.append("mean over the four regions, minus severity: " + "; ".join(
-        f"{r.model} {r.minus_severity:+.4f}" for r in region_mean.itertuples()))
+    lines.append("mean over the regions where the model ran, minus severity: " + "; ".join(
+        f"{r.model} {r.minus_severity:+.4f} ({r.regions} regions)" for r in region_mean.itertuples()))
     lines.append("random five folds on points against the 30 grouped folds (gap = random minus grouped): " + "; ".join(
         f"{r.model} {r.random_main:.4f} against {r.grouped_main:.4f} ({r.gap_main:+.4f})" for r in RG.itertuples()))
     (out / "checks_report.txt").write_text("\n".join(lines) + "\n")

@@ -24,6 +24,11 @@ Hand-worked:
   Setting from its printed name. "C=0.1" is the L2 candidate with C 0.1.
   Gap of the random folds. Random-fold scores 0.50, 0.40 (mean 0.45) against
     grouped-fold scores 0.30, 0.40, 0.50 (mean 0.40): gap +0.05.
+  A split where an inner tuning split cannot be built (added Nov 18 after
+    the censoring model failed to converge in one inner split of two
+    splits). Severity and the logistic have one setting and need no inner
+    split, so they run. The interaction logistic and constrained boosting
+    are tuned on the inner splits, so they run only when all five exist.
 """
 import sys
 from pathlib import Path
@@ -154,3 +159,12 @@ def test_distance_values_are_weighted_quantiles():
     grid = ck.distance_values(x, w)
     assert len(grid) == 25 and grid[0] == pytest.approx(2.5) and grid[-1] == pytest.approx(98.5)
     assert np.all(np.diff(grid) > 0)
+
+
+def test_a_tuned_model_needs_every_inner_split():
+    whole = {"inner_failed": []}
+    short = {"inner_failed": [{"inner": 2, "reason": "logistic fit did not converge"}]}
+    for model in ("severity", "logistic"):
+        assert ck.can_run(model, whole) and ck.can_run(model, short)
+    for model in ("logistic_x", "hgb_mono"):
+        assert ck.can_run(model, whole) and not ck.can_run(model, short)
