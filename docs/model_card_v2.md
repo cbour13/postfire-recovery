@@ -187,25 +187,25 @@ Under the NDVI label none of the five models is distinguishable from severity: t
 
 The definitions are in `docs/model_spec.md`, section 12.2. Each split is tuned, fitted and scored like a fold of the validation, and severity only is fitted beside the models as the reference. A single split has no fold-to-fold spread, so these rows carry no test.
 
-**Four cells are empty.** The interaction logistic and constrained boosting are tuned on five inner splits of a split's training fires, and each inner split refits the censoring models on its own training fires. In two splits (fit on older fires; Southern California held out) one inner split cannot be built: an ownership group has point-years and no censoring event among that inner split's training fires, so the registered censoring model does not converge. The two tuned models were not run in those two splits. The chosen model has no tuning and ran in every split. Source: `checks/split_cutoffs.csv`; `docs/model_spec.md`, section 12.
-
 **Fit on older fires and score on recent fires; leave one region out.**
 
 | Held-out fires | Fires scored | Severity only | Logistic (chosen) | Chosen minus severity | Fires ahead | Same fires in the 30 folds: chosen minus severity | Interaction logistic minus severity | Constrained boosting minus severity |
 |---|---|---|---|---|---|---|---|---|
-| The 18 recent fires (fit on the 18 older fires) | 18 | 0.2439 | 0.3646 | +0.1207 | 18 | +0.0986 | not run | not run |
+| The 18 recent fires (fit on the 18 older fires) | 18 | 0.2439 | 0.3646 | +0.1207 | 18 | +0.0986 | empty (note 1) | empty (note 1) |
 | Central foothills and coast ranges, 5 fires | 5 | 0.2264 | 0.3253 | +0.0989 | 4 | +0.0841 | +0.1082 | +0.1381 |
 | North, 10 fires | 10 | 0.4167 | 0.4177 | +0.0011 | 3 | +0.0054 | -0.0061 | +0.0186 |
 | Sierra Nevada, 9 fires | 9 | 0.3464 | 0.3596 | +0.0133 | 6 | +0.0171 | +0.0141 | +0.0164 |
-| Southern California, 12 fires | 11 | 0.1420 | 0.4917 | +0.3497 | 10 | +0.1196 | not run | not run |
+| Southern California, 12 fires, scored on a much rarer label (note 2) | 11 | 0.1420 | 0.4917 | +0.3497 (note 2) | 10 | +0.1196 | empty (note 1) | empty (note 1) |
 | Mean over the three regions where every model ran |  | 0.3298 | 0.3676 | +0.0377 |  | +0.0355 | +0.0387 | +0.0577 |
-| Mean over all four regions |  | 0.2829 | 0.3986 | +0.1157 |  | +0.0566 |  |  |
 
 Source: `checks/split_scores.csv`, `checks/region_mean.csv`.
 
+- **Note 1, the four empty cells.** The interaction logistic and constrained boosting are tuned on five inner splits of a split's training fires, and each inner split refits the censoring models on its own training fires. In these two splits one inner split cannot be built: the registered censoring model has an ownership group with point-years and no censoring event among that inner split's training fires, so it does not converge. Christian ruled on Nov 18 that the cells stay empty rather than change the tuning or the censoring model for them. The chosen model has no tuning and ran in every split. The same note is in the `not_run` column of `checks/split_scores.csv`; see also `checks/split_cutoffs.csv` and `docs/model_spec.md`, section 12.
+- **Note 2, Southern California.** With this region held out, the shrubland cutoff is tuned on the 3 older shrubland clusters left in training and comes out at -0.15, against 0.15 on all fires. Under that cutoff few of the region's shrubland points are slow (0.0026 of the burned area in WITCH, 0.0035 in HOLY, 0.0038 in THOMAS, none in WILLIAMS, which therefore has no score). The lead in this row is measured on that much rarer label and is not comparable with the other rows. For the same reason no mean over all four regions is quoted here; it is in `checks/region_mean.csv`.
+
 - **Older to recent.** Fitted on the 18 older fires alone, the chosen model is ahead of severity in all 18 recent fires. Its lead is +0.0415 over the 10 recent forest fires and +0.2197 over the 8 recent shrubland fires.
 - **By region, the lead follows the vegetation.** The Central region's fires are all shrubland fires and Southern California's are 11 shrubland fires and 1 forest fire; the Sierra Nevada's are all forest fires and the North's are 9 forest fires and 1 shrubland fire (`model_regions.csv`). With a forest region held out the chosen model's lead is +0.0011 (North) and +0.0133 (Sierra Nevada).
-- **Southern California held out is a weak test.** Its shrubland cutoff is tuned on the 3 older shrubland clusters left in training and comes out at -0.15, against 0.15 on all fires. Under that cutoff few of the region's shrubland points are slow (0.0026 of the burned area in WITCH, 0.0035 in HOLY, 0.0038 in THOMAS, none in WILLIAMS, which therefore has no score). The +0.3497 is measured on that much rarer label.
+- **Southern California held out is a weak test,** for the reason in note 2.
 
 The cutoffs each split tuned, with the number of clusters behind each:
 
@@ -298,13 +298,27 @@ Source: `checks/partial_dependence.csv`.
 
 For distance to the fire's edge the chosen model is flat: from 70 m to 10,096 m the mean predicted risk stays between 0.4117 and 0.4132 over all held-out fires.
 
-For the other columns the direction is read from the final fit's coefficients (section 11): predicted risk rises with severity class, with elevation and for forest fires, and falls as baseline NDVI rises. The coefficients of slope, northness, distance to the edge and log acres are small.
+**Baseline NDVI** (added on Nov 18 at Christian's request, as the second most important feature). Read at 25 values, the weighted quantiles from the 2nd to the 98th percentile of the labeled points' baseline NDVI; five of them are shown for the chosen model:
+
+| Baseline NDVI set to | All held-out fires | Forest fires | Shrubland fires |
+|---|---|---|---|
+| 0.34 (2nd percentile) | 0.6754 | 0.8898 | 0.3512 |
+| 0.54 (26th percentile) | 0.5184 | 0.7575 | 0.1566 |
+| 0.65 (50th percentile) | 0.4234 | 0.6448 | 0.0879 |
+| 0.77 (74th percentile) | 0.3290 | 0.5148 | 0.0471 |
+| 0.87 (98th percentile) | 0.2458 | 0.3907 | 0.0257 |
+
+Source: `checks/partial_dependence.csv`.
+
+Predicted risk falls as baseline NDVI rises, in forest and in shrubland fires. The two comparison models show the same direction between the two ends of the range: the interaction logistic from 0.6419 to 0.2714 over all held-out fires and from 0.3248 to 0.0340 in shrubland fires; constrained boosting from 0.5904 to 0.2545 over all held-out fires and from 0.3462 to 0.0797 in shrubland fires.
+
+For the other columns the direction is read from the final fit's coefficients (section 11): the coefficient of elevation is positive and that of the forest indicator is positive; the coefficients of slope, northness, distance to the edge and log acres are small.
 
 ## 11. The saved final fit
 
 - **What it is.** The chosen model fitted on all 36 fires: 27,929 labeled points, 10,880 of them slow, with the cutoffs of section 4 (forest 0.61, shrubland 0.15). Source: `final_fit/final_fit_recipe.json`.
 - **Not scored.** No performance number comes from this fit. Every performance number on this card comes from held-out fires.
-- **Files,** in `data/results_v2/model/final_fit/`: `final_fit.joblib` (the fitted model with its columns, recipe and cutoffs), `final_fit_numbers.csv` (the table below at full precision), `final_fit_recipe.json`, `manifest.json` (commit, package versions, checksums).
+- **The chosen model's files,** in `data/results_v2/model/final_fit/`: `final_fit.joblib` (the fitted model with its columns, recipe and cutoffs), `final_fit_numbers.csv` (the table below at full precision), `final_fit_recipe.json`, `manifest.json` (commit, package versions, checksums).
 - **By hand.** For each column subtract the mean and divide by the standard deviation, multiply by the coefficient, add the products to the intercept, and apply 1 / (1 + e^-x). This reproduces the saved model's predictions to 1e-12 (`model/final_fit.py`, `tests/test_model_final_fit.py`).
 
 | Term | Mean | Standard deviation | Coefficient on the standardized value |
@@ -323,7 +337,18 @@ For the other columns the direction is read from the final fit's coefficients (s
 
 Source: `final_fit/final_fit_numbers.csv`. The coefficients describe associations in these 36 fires. They are not estimates of cause.
 
-No final fit is saved for the two comparison models.
+**The two comparison models.** Final fits of the interaction logistic and constrained boosting on set A are saved beside the chosen model's, so that Phase 11 can report them as comparisons (Christian's ruling of Nov 18). They are comparison models, not the chosen model. Like the chosen model's fit, they are fitted on the 27,929 labeled points of all 36 fires and are not scored on them.
+
+| Comparison model | Setting chosen by the tuning | Inner score of that setting | Files in `final_fit/` |
+|---|---|---|---|
+| Interaction logistic | penalty strength `C=0.0316228` | 0.3841 | `final_fit_logistic_x.joblib`, `final_fit_logistic_x_numbers.csv`, `final_fit_logistic_x_tuning.csv`, `final_fit_logistic_x_recipe.json` |
+| Constrained boosting | 500 iterations, 15 leaves, at least 200 points per leaf, L2 penalty 1, learning rate 0.03 | 0.4111 | `final_fit_hgb_mono.joblib`, `final_fit_hgb_mono_tuning.csv`, `final_fit_hgb_mono_recipe.json` |
+
+Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mono_tuning.csv`, `final_fit/manifest_comparison.json`.
+
+- **How they were tuned.** With the validation's own tuning, applied to all 36 fires: the registered grids, the registered five inner folds of the 33 clusters, ties to the simpler setting, and each inner split with its own label step (`docs/model_spec.md`, section 12). All five inner splits could be built, so the censoring problem of section 8.3 does not arise here.
+- **Each model's row** is rebuilt from the ten columns of set A by a rule saved with the fit: the interaction logistic adds each point-level column times the forest indicator; constrained boosting takes severity as one ordered value from 1 to 4. The interaction logistic's numbers reproduce its predictions by hand to 1e-12. The saved boosting fit never lowers a labeled point's predicted risk when its severity class is raised.
+- **Open point for Christian.** His words were "tuned as registered", read here as the validation's tuning. Under the registered tuning of `docs/model_spec.md`, section 6 (the full-data labels and weights in every inner split), the settings chosen would differ: `C=0.00316228` for the interaction logistic, and 200 iterations with at least 500 points per leaf for constrained boosting. Both sets of inner scores are in the tuning files. No fit is saved under that tuning.
 
 ## 12. Limits
 
@@ -337,7 +362,7 @@ No final fit is saved for the two comparison models.
 - **36 fires in 33 clusters.** The intervals are wide; the fold-to-fold standard deviation of every model's score, 0.060 to 0.085, is larger than the differences between the non-severity models (sections 6 and 7).
 - **The 20% budget is a setting of this project,** not a tested optimum; gains at 10% and 30% are in section 7.
 - **Transfer follows the vegetation.** With a forest region held out the chosen model's lead is +0.0011 (North) and +0.0133 (Sierra Nevada) (section 8.3).
-- **The split checks are incomplete for the comparison models.** Four cells are empty because a censoring model could not be fitted in one inner tuning split, and the Southern California split scores a much rarer label (section 8.3).
+- **The split checks are incomplete for the comparison models.** Four cells are left empty because a censoring model cannot be fitted in one inner tuning split (note 1 of section 8.3), and the Southern California split scores a much rarer label (note 2 of section 8.3).
 
 ## 13. Files
 
@@ -347,7 +372,7 @@ No final fit is saved for the two comparison models.
 | Dated log of decisions, departures and corrections | `docs/deviations.md` |
 | Validation tables | `data/results_v2/model/`: `primary.csv`, `outcome.csv`, `choice.csv`, `step_two_by_set.csv`, `fold_sd.csv`, `fold_sd_pairs.csv`, `budgets.csv`, `registered_rows.csv`, `label_checks.csv`, `ndvi_models.csv`, `label_2x2.csv`, `feature_auc.csv`, `by_fire.csv`, `lead_by_fire.csv`, `lead_by_group.csv`, `without_three_fires.csv`, `older_recent.csv`, `calibration.csv`, `calibration_by_fire.csv`, `reliability.csv`, `fold_scores.csv`, `report.txt` |
 | The five checks of section 8.3 and section 10 | `data/results_v2/model/checks/` |
-| Final fit | `data/results_v2/model/final_fit/` |
+| Final fits: the chosen model, and the two comparison models | `data/results_v2/model/final_fit/` |
 | Labels, cutoffs, folds, regions, predictor sources | `model_labels.csv`, `label_shares.csv`, `model_cutoffs_full.csv`, `model_folds.csv`, `model_regions.csv`, `predictor_sources.csv` in `data/results_v2/model/` |
 | Code | `model/` (validation `validate_v2.py`, report `report_v2.py`, final fit `final_fit.py`, checks `checks_v2.py`) |
 | Tests | `tests/test_model_*.py` |
