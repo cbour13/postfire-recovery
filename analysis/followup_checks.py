@@ -126,6 +126,7 @@ def fall_back_table(flags, points):
             return float((w * flag)[among].sum() / w[among].sum()) if among.any() else np.nan
         rows.append({"veg_group": veg, "severity": sev, "fires": g["event_id"].nunique(), "recovered_points": len(g),
                      "points_with_a_later_summer": int(seen.sum()),
+                     "fires_with_a_later_summer": int(g["event_id"][seen].nunique()),
                      "median_later_summers": float(np.median(g["n_later"][seen])) if seen.any() else np.nan,
                      "share_any_below": share(anyb, seen),
                      "share_any_below_of_all_recovered": share(anyb, np.ones(len(g), dtype=bool)),

@@ -98,6 +98,7 @@ def test_fall_back_shares_by_hand():
     t = fc.fall_back_table(flags, points)
     row = t[(t["veg_group"] == "forest") & (t["severity"] == "4")].iloc[0]
     assert (row["recovered_points"], row["points_with_a_later_summer"], row["fires"]) == (3, 2, 2)
+    assert row["fires_with_a_later_summer"] == 1          # p and q are in fire F; r, in G, has no later summer
     assert row["share_any_below"] == pytest.approx(0.25) and row["share_any_below_of_all_recovered"] == pytest.approx(0.125)
     assert row["points_with_two_later_in_a_row"] == 1 and row["share_two_in_a_row"] == pytest.approx(1.0)
     assert row["share_two_in_a_row_of_all_recovered"] == pytest.approx(0.125)
