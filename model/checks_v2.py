@@ -1,0 +1,494 @@
+"""Five checks of the Nov 9 to 10 run, rerun after Christian's choice of Nov 18
+(docs/model_spec.md, section 12.2): for the chosen model (logistic on set A)
+with the interaction logistic and constrained boosting on set A beside it.
+Severity only is fitted and scored beside them in the three split checks,
+which are read as differences from severity. Main label throughout.
+
+Split checks (--splits). Each split is tuned, fitted and scored like a fold
+of the validation (model/validate_v2.build_pack, model/fit_v2.run_fold):
+  older to recent   the 18 older fires train, the 18 recent fires are held out
+  region            each of the four registered regions held out in turn
+                    (model/regions.py)
+  random            shuffled five folds of the labeled points, seed 42,
+                    ignoring fires (model/folds.random_point_folds); cutoffs
+                    tuned on the fold's training points, thresholds, status
+                    and censoring weights from the full data; inner folds
+                    are plain five folds of the training points, each with
+                    its own cutoffs
+
+Explanation (--explain), on the held-out fires of the 30 registered folds.
+The validation did not save its fitted models, so each fold's model is
+fitted again with the setting its saved fit chose, and must reproduce the
+saved held-out predictions (to 1e-12) or the step stops.
+  permutation importance  10 shuffles per fold and feature, seeds (42,
+                          repeat, fold): within each held-out fire for
+                          point-level features, across the held-out fires for
+                          log acres and forest; severity's three indicators
+                          move together (model/explain.py)
+  partial dependence      severity class 1 to 4, and distance to the fire's
+                          edge at 25 weighted quantiles (2% to 98%)
+Every model is handed a row rebuilt from set A's columns (expand): the
+interaction logistic's products with the forest indicator and constrained
+boosting's ordered severity are recomputed after every change to a row.
+
+Tables (--report), written under the model's output folder in checks/:
+  split_scores.csv    per split and model: the primary score over the held-out
+                      fires, severity's, the difference, fires ahead, by
+                      vegetation group, and the same fires' 30-fold scores
+  split_by_fire.csv   each held-out fire's score per model in each split
+  split_cutoffs.csv   the cutoffs each split tuned and the clusters behind them
+  region_mean.csv     the mean over the four regions
+  random_folds.csv    the five random folds' scores per model
+  random_gap.csv      random-fold mean beside the 30 grouped folds' mean
+  importance.csv      mean drop in the primary score per model and feature
+  partial_dependence.csv  mean predicted risk per model, feature and value
+  checks_report.txt   what ran
+
+Usage: .venv/bin/python model/checks_v2.py --splits | --explain | --report [--jobs N]
+"""
+import argparse
+import json
+import os
+import pickle
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "model"))
+sys.path.insert(0, str(ROOT / "analysis"))
+import explain as ex  # noqa: E402
+import features as ft  # noqa: E402
+import fit  # noqa: E402
+import fit_v2 as f2  # noqa: E402
+import folds as fd  # noqa: E402
+import labels as lb  # noqa: E402
+import paths  # noqa: E402
+import scores as sc  # noqa: E402
+
+MODELS = ("severity", "logistic", "logistic_x", "hgb_mono")     # severity: the reference of the split checks
+EXPLAINED = ("logistic", "logistic_x", "hgb_mono")
+SET = "A"
+BASE = list(ft.SET_A)
+POINT_LEVEL = [c for c in BASE if c not in ft.FIRE_LEVEL]
+VEG = ("forest", "shrubland")
+SPLITS = ("all",) + VEG
+REGION_COUNTS = {"north": 10, "sierra": 9, "central": 5, "socal": 12}     # as registered on Nov 9
+N_PERM = 10
+PD_POINTS = 25
+N_JOBS = 9
+TOLERANCE = 1e-12
+MAIN_COL = sc.recall_col(sc.MAIN_BUDGET)
+
+
+def out_dir():
+    return paths.MODEL_OUT / "checks"
+
+
+# ------------------------------------------------------------ small pieces
+
+def expand(model, Z):
+    """The model's own row from set A's columns (BASE order)."""
+    Z = np.asarray(Z, dtype=float)
+    if model in ("logistic", "logistic_l2"):
+        return Z
+    if model == "logistic_x":
+        forest = Z[:, [BASE.index("forest")]]
+        return np.column_stack([Z, Z[:, [BASE.index(c) for c in POINT_LEVEL]] * forest])
+    if model == "hgb_mono":
+        s2, s3, s4 = (Z[:, BASE.index(c)] for c in ft.SEVERITY)
+        rest = [BASE.index(c) for c in BASE if c not in ft.SEVERITY]
+        return np.column_stack([1 + s2 + 2 * s3 + 3 * s4, Z[:, rest]])
+    raise ValueError(f"no row is defined for {model}")
+
+
+def older_recent_split(fire_table):
+    """The held-out fires of the older-to-recent split: the recent fires."""
+    return sorted(fire_table.index[fire_table["fire_group"] == "recent"])
+
+
+def region_splits(regions):
+    """[(region, its fires)] in the regions' sorted order. regions: fire -> region."""
+    regions = pd.Series(regions)
+    return [(r, sorted(regions.index[regions == r])) for r in sorted(regions.unique())]
+
+
+def check_regions(regions):
+    counts = pd.Series(regions).value_counts().to_dict()
+    if counts != REGION_COUNTS:
+        raise SystemExit(f"the regions are not the registered ones: {counts}")
+
+
+def against_severity(model_scores, severity_scores, veg_of_fire):
+    """One split's per-fire scores against severity's: means over the fires
+    where both exist, for all, forest and shrubland fires, and the number of
+    fires where the model is ahead (a tie is not ahead)."""
+    d = pd.DataFrame({"m": pd.Series(model_scores, dtype=float), "s": pd.Series(severity_scores, dtype=float)}).dropna()
+    veg = d.index.map(veg_of_fire)
+    out = {"fires": len(d), "fires_ahead": int((d["m"] > d["s"]).sum()), "score": float(d["m"].mean()),
+           "severity": float(d["s"].mean()), "minus_severity": float((d["m"] - d["s"]).mean())}
+    for g in VEG:
+        part = d[veg == g]
+        out[f"fires_{g}"] = len(part)
+        for name, value in (("score", part["m"]), ("severity", part["s"]), ("minus_severity", part["m"] - part["s"])):
+            out[f"{name}_{g}"] = float(value.mean()) if len(part) else np.nan
+    return out
+
+
+def random_fold_of_point(labeled):
+    """Fold 0 to 4 of every labeled point (-1 elsewhere): the registered
+    shuffled five folds of the labeled points."""
+    labeled = np.asarray(labeled, dtype=bool)
+    fold = np.full(len(labeled), -1)
+    fold[labeled] = fd.random_point_folds(int(labeled.sum()))
+    return fold
+
+
+def random_inner_positions(train_positions):
+    """The inner splits of a random fold: plain five folds of its training
+    points, as (training positions, validation positions)."""
+    train_positions = np.asarray(train_positions)
+    return [(train_positions[a], train_positions[b]) for a, b in fd.random_point_splits(len(train_positions))]
+
+
+def setting(model, name):
+    """The candidate setting whose printed name (model/fit.label) is name."""
+    for cand in f2.candidates(model):
+        if fit.label(cand) == name:
+            return cand
+    raise ValueError(f"{model} has no setting named {name!r}")
+
+
+def feature_groups():
+    """feature -> (its columns in BASE, how it is shuffled)."""
+    g = {"severity": ([BASE.index(c) for c in ft.SEVERITY], "within")}
+    for c in BASE:
+        if c not in ft.SEVERITY:
+            g[c] = ([BASE.index(c)], "across" if c in ft.FIRE_LEVEL else "within")
+    return g
+
+
+def gap(random_scores, grouped_scores):
+    """Mean of the random folds' scores minus mean of the grouped folds'."""
+    return float(np.mean(np.asarray(random_scores, dtype=float)) - np.mean(np.asarray(grouped_scores, dtype=float)))
+
+
+def distance_values(x, w):
+    """25 weighted quantiles of distance to edge, 2% to 98%."""
+    return ex.weighted_quantiles(x, w, np.linspace(0.02, 0.98, PD_POINTS))
+
+
+# ------------------------------------------------------------ shared inputs
+
+def design_part(columns):
+    meta = json.loads((paths.MODEL_OUT / "design_columns.json").read_text())
+    design = np.load(paths.MODEL_OUT / "design.npy", mmap_mode="r")
+    return np.ascontiguousarray(design[:, [meta["columns"].index(c) for c in columns]])
+
+
+def set_columns():
+    return json.loads((paths.MODEL_OUT / "design_columns.json").read_text())["sets"][SET]
+
+
+def save_atomic(path, obj):
+    tmp = path.with_suffix(".tmp")
+    with open(tmp, "wb") as f:
+        pickle.dump(obj, f, protocol=5)
+    os.replace(tmp, path)
+
+
+# ------------------------------------------------------------ split checks
+
+def split_items(eng, strata):
+    """One dict per split with everything its fits need."""
+    import validate_v2 as v2
+    items = [("older_recent", "older to recent", older_recent_split(eng.fire_table))]
+    regions = pd.read_csv(paths.MODEL_OUT / "model_regions.csv").set_index("event_id")["region"]
+    check_regions(regions)
+    items += [("region", name, held) for name, held in region_splits(regions)]
+    out = []
+    for check, name, held in items:
+        pack = v2.build_pack(eng, strata, 0, 0, held, with_outcome=False)
+        e = pack["labels"]["main"]
+        fl = eng.fold([f for f in eng.fire_table.index if f not in set(held)])
+        cut = {v: {"chosen": fl.cutoffs["nbr"][v]["chosen_cutoff"], "best": fl.cutoffs["nbr"][v]["best_cutoff"],
+                   "clusters": fl.cutoffs["nbr"][v]["n_units"]} for v in VEG}
+        if cut != {v: dict(cut[v], chosen=pack["cutoffs"]["nbr"]["chosen"][v], best=pack["cutoffs"]["nbr"]["best"][v]) for v in VEG}:
+            raise SystemExit("the split's cutoffs differ between two runs of the label step")
+        out.append({"check": check, "split": name, "y": e["y"], "w_fit": e["w_train"], "w_score": e["w_test"],
+                    "train": e["train"], "test": e["test"], "inner": e["inner"], "cutoffs": cut})
+        print(f"prepared {check}: {name} ({len(held)} fires held out)", flush=True)
+    labeled, ri3 = eng.labeled["nbr"], eng.ri3["nbr"]
+    w = eng.full().train_weight["nbr"]
+    fold = random_fold_of_point(labeled)
+    for k in range(fd.RANDOM_SPLITS):
+        train, test = np.flatnonzero(labeled & (fold != k)), np.flatnonzero(fold == k)
+
+        def labels_from(positions):
+            mask = np.zeros(len(labeled), dtype=bool)
+            mask[positions] = True
+            fl = eng.full(point_mask=mask)
+            return lb.slow_labels(ri3, eng.veg, fl.chosen("nbr"), labeled), fl
+        y, fl = labels_from(train)
+        inner = [{"tr": tr, "va": va, "y": labels_from(tr)[0], "w_fit": w, "w_score": w}
+                 for tr, va in random_inner_positions(train)]
+        cut = {v: {"chosen": fl.cutoffs["nbr"][v]["chosen_cutoff"], "best": fl.cutoffs["nbr"][v]["best_cutoff"],
+                   "clusters": fl.cutoffs["nbr"][v]["n_units"]} for v in VEG}
+        out.append({"check": "random", "split": f"fold {k}", "y": y, "w_fit": w, "w_score": w, "train": train,
+                    "test": test, "inner": inner, "cutoffs": cut})
+    print("prepared random: five folds", flush=True)
+    return out
+
+
+def run_split_task(model, X, item, fire, path):
+    from threadpoolctl import threadpool_limits
+    with threadpool_limits(1):
+        res = f2.run_fold(model, f2.columns(model, set_columns()), f2.candidates(model), X, item["y"], item["w_fit"],
+                          fire, item["train"], item["test"], item["inner"])
+    res.update(check=item["check"], split=item["split"], model=model)
+    save_atomic(Path(path), res)
+    return res["seconds"]
+
+
+def run_splits(jobs=N_JOBS):
+    import duckdb
+    from joblib import Parallel, delayed
+    import compare_models as cm
+    from label_engine import LabelEngine
+    out = out_dir()
+    (out / "tasks").mkdir(parents=True, exist_ok=True)
+    start = time.perf_counter()
+    con = duckdb.connect(str(paths.WAREHOUSE), read_only=True)
+    eng = LabelEngine(con)
+    common = pickle.load(open(paths.MODEL_OUT / "common.pkl", "rb"))
+    if not np.array_equal(common["point_id"], eng.point_id):
+        raise SystemExit("point order differs between the validation and the label engine")
+    strata, _ = cm.make_folds(eng)
+    items = split_items(eng, strata)
+    con.close()
+    save_atomic(out / "split_items.pkl", [{k: v for k, v in it.items() if k != "inner"} for it in items])
+    X = {m: design_part(f2.columns(m, set_columns())) for m in MODELS}
+    todo = []
+    for it in items:
+        for m in MODELS:
+            path = out / "tasks" / f"{it['check']}__{it['split'].replace(' ', '_')}__{m}.pkl"
+            if not path.exists():
+                todo.append(delayed(run_split_task)(m, X[m], it, eng.fire, str(path)))
+    print(f"{len(items)} splits prepared in {(time.perf_counter() - start) / 60:.1f} min; {len(todo)} fits to run "
+          f"on {jobs} workers", flush=True)
+    start = time.perf_counter()
+    seconds = Parallel(n_jobs=jobs, batch_size=1)(todo)
+    print(f"ran {len(seconds)} fits in {(time.perf_counter() - start) / 60:.1f} min ({sum(seconds) / 3600:.2f} CPU-hours)", flush=True)
+
+
+# -------------------------------------------------------------- explanation
+
+def explain_task(model, r, k, dist_grid, path):
+    """Permutation importance and partial dependence of one model on one
+    fold's held-out fires, after refitting it with its saved setting."""
+    from threadpoolctl import threadpool_limits
+    with threadpool_limits(1):
+        root = paths.MODEL_OUT
+        e = pickle.load(open(root / "packs" / f"fold_{r}_{k}.pkl", "rb"))["labels"]["main"]
+        saved = pickle.load(open(root / "tasks" / f"main__corrected__{model}__{SET}__{r}_{k}.pkl", "rb"))
+        common = pickle.load(open(root / "common.pkl", "rb"))
+        fire, veg_of_fire = common["fire"], dict(zip(common["fire"], common["veg"]))
+        cols = f2.columns(model, set_columns())
+        X, base = design_part(cols), design_part(BASE)
+        train, test = e["train"], e["test"]
+        if not np.array_equal(expand(model, base[test]), X[test]):
+            raise SystemExit(f"{model}: the rebuilt rows differ from the design")
+        sp = f2.spec(model, cols)
+        est = sp.fit(setting(model, saved["best"]), X[train], e["y"][train], fit.unit_mean(e["w_train"][train]))
+        p = sp.predict(est, X[test])[None]
+        worst = float(np.max(np.abs(p - np.asarray(saved["p_test"], dtype=float))))
+        if not worst <= TOLERANCE:
+            raise SystemExit(f"{model}, repeat {r} fold {k}: the refit differs from the saved predictions by {worst:.3g}")
+        y, w, f = e["y"][test], e["w_test"][test], fire[test]
+        fire_veg = np.array([veg_of_fire[x] for x in f])
+
+        def predict(Z):
+            return sp.predict(est, expand(model, Z))[None]
+
+        def score(pred):
+            t = sc.fire_table(pred, y, w, f, (sc.MAIN_BUDGET,))
+            col, v = t[MAIN_COL].to_numpy(), np.array([veg_of_fire[x] for x in t.index])
+            return {"all": _mean(col), "forest": _mean(col[v == "forest"]), "shrubland": _mean(col[v == "shrubland"])}
+
+        imp = ex.permutation_importance(predict, base[test], f, feature_groups(), score, N_PERM, [42, r, k])
+        rows = []
+        sev_cols, dist_col = [BASE.index(c) for c in ft.SEVERITY], BASE.index("dist_to_edge_m")
+        for split in SPLITS:
+            m = np.ones(len(y), dtype=bool) if split == "all" else fire_veg == split
+            if not m.any():
+                continue
+            sev = ex.partial_dependence(predict, base[test][m], w[m], sev_cols, ex.SEVERITY_PATTERNS)
+            rows += [{"split": split, "feature": "severity", "value": c + 1, "risk": v} for c, v in enumerate(sev)]
+            d = ex.partial_dependence(predict, base[test][m], w[m], [dist_col], dist_grid[:, None])
+            rows += [{"split": split, "feature": "dist_to_edge_m", "value": g, "risk": v} for g, v in zip(dist_grid, d)]
+    res = {"model": model, "repeat": r, "fold": k, "importance": imp, "partial_dependence": pd.DataFrame(rows),
+           "refit_difference": worst, "setting": saved["best"]}
+    save_atomic(Path(path), res)
+    return worst
+
+
+def _mean(x):
+    x = np.asarray(x, dtype=float)
+    return float(np.nanmean(x)) if np.isfinite(x).any() else np.nan
+
+
+def run_explain(jobs=N_JOBS):
+    from joblib import Parallel, delayed
+    out = out_dir()
+    (out / "explain").mkdir(parents=True, exist_ok=True)
+    lab = pd.read_csv(paths.MODEL_OUT / "model_labels.csv")
+    labeled = lab["labeled_nbr"].to_numpy(dtype=bool)
+    dist = design_part(["dist_to_edge_m"])[:, 0]
+    dist_grid = distance_values(dist[labeled], lab["weight_nbr"].to_numpy(dtype=float)[labeled])
+    folds_ = sorted(tuple(int(v) for v in p.stem.split("_")[1:]) for p in (paths.MODEL_OUT / "packs").glob("fold_*.pkl"))
+    todo = []
+    for r, k in folds_:
+        for m in EXPLAINED:
+            path = out / "explain" / f"{m}__{r}_{k}.pkl"
+            if not path.exists():
+                todo.append(delayed(explain_task)(m, r, k, dist_grid, str(path)))
+    print(f"{len(folds_)} folds, {len(EXPLAINED)} models; {len(todo)} refits to run on {jobs} workers", flush=True)
+    start = time.perf_counter()
+    worst = Parallel(n_jobs=jobs, batch_size=1)(todo)
+    print(f"ran {len(worst)} refits in {(time.perf_counter() - start) / 60:.1f} min; largest difference from the saved "
+          f"held-out predictions: {max(worst) if worst else 0.0:.3g}", flush=True)
+
+
+# ------------------------------------------------------------------ report
+
+def report():
+    import manifest
+    out = out_dir()
+    root = paths.MODEL_OUT
+    common = pickle.load(open(root / "common.pkl", "rb"))
+    fire = common["fire"]
+    veg_of_fire = dict(zip(fire, common["veg"]))
+    name_of_fire = dict(zip(fire, common["fire_name"]))
+    group_of_fire = {f: "older" if o else "recent" for f, o in zip(fire, common["older"])}
+    items = pickle.load(open(out / "split_items.pkl", "rb"))
+    cv = pd.read_csv(root / "by_fire.csv").set_index("event_id")           # each fire's mean over the five repeats, set A
+    lines = []
+
+    score_rows, fire_rows, cut_rows, random_rows = [], [], [], []
+    for it in items:
+        te = it["test"]
+        y, w, f = it["y"][te], it["w_score"][te], fire[te]
+        per_fire, auc, best = {}, {}, {}
+        for m in MODELS:
+            res = pickle.load(open(out / "tasks" / f"{it['check']}__{it['split'].replace(' ', '_')}__{m}.pkl", "rb"))
+            t = sc.fire_table(np.asarray(res["p_test"], dtype=float), y, w, f)
+            per_fire[m], auc[m], best[m] = t[MAIN_COL], float(np.nanmean(t["auc"])), res["best"]
+            if it["check"] == "random":
+                veg = t.index.map(veg_of_fire)
+                random_rows.append({"fold": it["split"], "model": m, "main": _mean(t[MAIN_COL]),
+                                    "main_forest": _mean(t[MAIN_COL][veg == "forest"]),
+                                    "main_shrubland": _mean(t[MAIN_COL][veg == "shrubland"]), "auc_within": auc[m],
+                                    "fires": len(t), "test_points": len(te), "setting": res["best"]})
+        info = t[["n", "slow_share"]]
+        for ev in per_fire["severity"].index:
+            fire_rows.append({"check": it["check"], "split": it["split"], "event_id": ev, "fire_name": name_of_fire[ev],
+                              "veg_group": veg_of_fire[ev], "fire_group": group_of_fire[ev], "points": int(info.loc[ev, "n"]),
+                              "slow_share": float(info.loc[ev, "slow_share"]), **{m: float(per_fire[m][ev]) for m in MODELS}})
+        cut_rows.append({"check": it["check"], "split": it["split"],
+                         **{f"{v}_{k}": it["cutoffs"][v][k] for v in VEG for k in ("chosen", "best", "clusters")}})
+        if it["check"] == "random":
+            continue
+        for m in MODELS[1:]:
+            r = against_severity(per_fire[m], per_fire["severity"], veg_of_fire)
+            same = against_severity(cv[m].reindex(per_fire[m].index), cv["severity"].reindex(per_fire[m].index), veg_of_fire)
+            score_rows.append({"check": it["check"], "split": it["split"], "model": m, **r, "auc_within": auc[m],
+                               "auc_within_severity": auc["severity"], "setting": best[m],
+                               **{f"same_fires_30fold_{k}": v for k, v in same.items()
+                                  if k in ("score", "severity", "minus_severity", "fires_ahead", "minus_severity_forest",
+                                           "minus_severity_shrubland")}})
+    S, Fr, Cu, R = (pd.DataFrame(x) for x in (score_rows, fire_rows, cut_rows, random_rows))
+    S.to_csv(out / "split_scores.csv", index=False)
+    Fr.to_csv(out / "split_by_fire.csv", index=False)
+    Cu.to_csv(out / "split_cutoffs.csv", index=False)
+    R.to_csv(out / "random_folds.csv", index=False)
+    reg = S[S["check"] == "region"]
+    num = [c for c in ("score", "severity", "minus_severity", "score_forest", "severity_forest", "minus_severity_forest",
+                       "score_shrubland", "severity_shrubland", "minus_severity_shrubland", "same_fires_30fold_minus_severity")]
+    region_mean = reg.groupby("model", sort=False)[num].mean().reset_index()
+    region_mean.insert(1, "regions", reg.groupby("model", sort=False).size().to_numpy())
+    region_mean.to_csv(out / "region_mean.csv", index=False)
+
+    # random folds beside the 30 grouped folds (corrected scoring, set A)
+    G = pd.read_csv(root / "fold_scores.csv")
+    G = G[(G["label"] == "main") & (G["scoring"] == "corrected")]
+    rows = []
+    for m in MODELS:
+        g = G[(G["model"] == m) & (G["set"] == ("-" if m == "severity" else SET))]
+        rr, rs = R[R["model"] == m], R[R["model"] == "severity"]
+        gs = G[(G["model"] == "severity")]
+        row = {"model": m, "random_folds": len(rr), "grouped_folds": len(g)}
+        for col in ("main", "main_forest", "main_shrubland"):
+            row.update({f"random_{col}": float(rr[col].mean()), f"grouped_{col}": float(g[col].mean()),
+                        f"gap_{col}": gap(rr[col], g[col]),
+                        f"random_{col}_minus_severity": float(rr[col].mean() - rs[col].mean()),
+                        f"grouped_{col}_minus_severity": float(g[col].mean() - gs[col].mean())})
+        row["random_main_sd"] = float(rr["main"].std(ddof=1))
+        rows.append(row)
+    RG = pd.DataFrame(rows)
+    RG.to_csv(out / "random_gap.csv", index=False)
+
+    # explanation
+    files = sorted((out / "explain").glob("*.pkl"))
+    if files:
+        E = [pickle.load(open(p, "rb")) for p in files]
+        imp = pd.concat([e["importance"].assign(model=e["model"], repeat=e["repeat"], fold=e["fold"]) for e in E], ignore_index=True)
+        pdp = pd.concat([e["partial_dependence"].assign(model=e["model"], repeat=e["repeat"], fold=e["fold"]) for e in E],
+                        ignore_index=True)
+        imp_t = (imp.groupby(["model", "feature", "scheme", "split"], sort=False)
+                 .agg(importance=("importance", "mean"), sd_over_folds=("importance", "std"), base=("base", "mean"),
+                      folds=("importance", "count")).reset_index())
+        imp_t.to_csv(out / "importance.csv", index=False)
+        pd_t = (pdp.groupby(["model", "split", "feature", "value"], sort=False)
+                .agg(risk=("risk", "mean"), folds=("risk", "count")).reset_index())
+        pd_t.to_csv(out / "partial_dependence.csv", index=False)
+        worst = max(e["refit_difference"] for e in E)
+        lines.append(f"explanation: {len(E)} refits ({len(E) // len(EXPLAINED)} folds x {len(EXPLAINED)} models); largest "
+                     f"difference between a refit's held-out predictions and the saved ones: {worst:.3g}")
+
+    for it in items:
+        if it["check"] != "random":
+            part = S[(S["check"] == it["check"]) & (S["split"] == it["split"])]
+            lines.append(f"{it['check']}, {it['split']}: " + "; ".join(
+                f"{r.model} {r.score:.4f} against severity {r.severity:.4f} ({r.minus_severity:+.4f}, ahead in "
+                f"{r.fires_ahead} of {r.fires} fires; same fires in the 30 folds {r.same_fires_30fold_minus_severity:+.4f})"
+                for r in part.itertuples()))
+    lines.append("mean over the four regions, minus severity: " + "; ".join(
+        f"{r.model} {r.minus_severity:+.4f}" for r in region_mean.itertuples()))
+    lines.append("random five folds on points against the 30 grouped folds (gap = random minus grouped): " + "; ".join(
+        f"{r.model} {r.random_main:.4f} against {r.grouped_main:.4f} ({r.gap_main:+.4f})" for r in RG.itertuples()))
+    (out / "checks_report.txt").write_text("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    manifest.write(out, manifest.build({"main": paths.WAREHOUSE}, {"step": "checks report", "models": list(MODELS), "set": SET},
+                                       note="Phase 8 checks after the choice (docs/model_spec.md, section 12.2)."))
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--splits", action="store_true")
+    parser.add_argument("--explain", action="store_true")
+    parser.add_argument("--report", action="store_true")
+    parser.add_argument("--jobs", type=int, default=N_JOBS)
+    args = parser.parse_args(argv)
+    if args.splits:
+        run_splits(args.jobs)
+    if args.explain:
+        run_explain(args.jobs)
+    if args.report:
+        report()
+
+
+if __name__ == "__main__":
+    main()
