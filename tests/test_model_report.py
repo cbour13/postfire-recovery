@@ -41,6 +41,19 @@ Hand-worked:
     smaller than the logistic's SD (0.10) and than the other's (0.1311).
     Logistic against constrained boosting: 0.06, smaller than the logistic's
     SD (0.10) but not than constrained boosting's (0.02).
+  Step 2 of the choice read on one feature set for every model (a side
+    table added Nov 18 after the results were seen; the rule itself compares
+    each model on its own chosen set). Three folds, ratio 0.2, so the
+    standard error is sqrt(1/3 + 0.2) = 0.7302967 times the best model's SD.
+    Set B: severity mean 0.25, logistic and L2 logistic 0.40, interaction
+    logistic 0.47 (SD 0.1311488), the two boosting models 0.46. Best: the
+    interaction logistic; standard error 0.0957775; bar 0.3742225; the first
+    model in order at or above the bar is the logistic (0.40).
+    Set C: logistic and L2 logistic 0.31, interaction logistic 0.41, the two
+    boosting models 0.46 (SD 0.02). Best: constrained boosting (the earlier
+    of the two tied); standard error 0.0146059; bar 0.4453941; severity
+    0.25, the logistic models 0.31 and the interaction logistic 0.41 are all
+    below it, so step 2 lands on constrained boosting.
 """
 import sys
 from pathlib import Path
@@ -161,3 +174,22 @@ def test_difference_in_mean_against_the_fold_to_fold_sd():
     assert t.loc["logistic_x", "smaller_than_sd_first"] and t.loc["logistic_x", "smaller_than_sd_second"]
     assert t.loc["hgb_mono", "difference_in_mean"] == pytest.approx(0.06)
     assert t.loc["hgb_mono", "smaller_than_sd_first"] and not t.loc["hgb_mono", "smaller_than_sd_second"]
+
+
+def test_step_two_read_on_one_feature_set_for_every_model():
+    idx = pd.MultiIndex.from_tuples([(0, 0), (0, 1), (0, 2)], names=["repeat", "fold"])
+    boost = [0.44, 0.46, 0.48]
+    cols = {("severity", "-"): [0.20, 0.25, 0.30],
+            ("logistic", "B"): [0.30, 0.40, 0.50], ("logistic_l2", "B"): [0.30, 0.40, 0.50],
+            ("logistic_x", "B"): [0.35, 0.45, 0.61], ("hgb_mono", "B"): boost, ("hgb", "B"): boost,
+            ("logistic", "C"): [0.30, 0.31, 0.32], ("logistic_l2", "C"): [0.30, 0.31, 0.32],
+            ("logistic_x", "C"): [0.40, 0.41, 0.42], ("hgb_mono", "C"): boost, ("hgb", "C"): boost}
+    W = pd.DataFrame(cols, index=idx)
+    W.columns = pd.MultiIndex.from_tuples(W.columns, names=["model", "set"])
+    t = rp.step_two_on_each_set(W, 0.2).set_index("set")
+    assert list(t.index) == ["B", "C"]                    # a set without every model's column is left out
+    assert t.loc["B", "best"] == "logistic_x" and t.loc["B", "chosen"] == "logistic"
+    assert t.loc["B", "se"] == pytest.approx(0.0957775, abs=1e-7) and t.loc["B", "bar"] == pytest.approx(0.3742225, abs=1e-7)
+    assert t.loc["C", "best"] == "hgb_mono" and t.loc["C", "chosen"] == "hgb_mono"
+    assert t.loc["C", "se"] == pytest.approx(0.0146059, abs=1e-7) and t.loc["C", "bar"] == pytest.approx(0.4453941, abs=1e-7)
+    assert t.loc["C", "mean_logistic"] == pytest.approx(0.31) and t.loc["C", "margin_logistic"] == pytest.approx(0.31 - 0.4453941, abs=1e-7)

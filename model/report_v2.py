@@ -45,6 +45,13 @@ request (docs/deviations.md). It is reported; the registered rule decides:
                         beside each of the two models' fold-to-fold standard
                         deviations, and whether it is smaller
 
+One side table added on Nov 18 after the results were seen (not part of the
+rule, which compares each model on its own chosen feature set):
+  step_two_by_set.csv   step 2 of the choice read with every model on the
+                        same feature set, for A, B, C and C0: the best model,
+                        the bar, the model it lands on and each model's
+                        margin over the bar
+
 Set names: "C" is C with soil; "C0" is C without soil, a secondary set that
 stays outside Holm's adjustment and outside the choice.
 
@@ -324,6 +331,23 @@ def fold_sd_pairs(W, pairs=SD_CHECK_PAIRS, set_name="A"):
     return pd.DataFrame(rows)
 
 
+def step_two_on_each_set(W, ratio, sets=ALL_SETS[1:]):
+    """Step 2 of the choice (the simplest model within one standard error of
+    the best) read with every model on the same feature set, one row per
+    set. A side table: the rule itself puts each model on its own chosen
+    set. A set that lacks a model's column is left out."""
+    rows = []
+    for s in sets:
+        if any((m, s) not in W.columns for m in f2.MODEL_ORDER[1:]):
+            continue
+        table = pd.DataFrame({"severity": W[("severity", "-")], **{m: W[(m, s)] for m in f2.MODEL_ORDER[1:]}})
+        r = ms.choose_model(table, ratio)
+        rows.append({"set": s, "best": r["best"], "se": r["se"], "bar": r["bar"], "chosen": r["chosen"],
+                     "chosen_paired": r["chosen_paired"], **{f"mean_{k}": v for k, v in r["means"].items()},
+                     **{f"margin_{k}": v - r["bar"] for k, v in r["means"].items()}})
+    return pd.DataFrame(rows)
+
+
 def choice(W, ratio):
     """The two-step choice on a folds x (model, set) table."""
     rows, chosen = [], {}
@@ -485,6 +509,13 @@ def main(out):
         lines.append(f"{r.second} minus {r.first} on set {r.set}: {r.difference_in_mean:+.4f}; {r.first}'s standard deviation "
                      f"{r.sd_first:.4f} ({'smaller' if r.smaller_than_sd_first else 'not smaller'}), {r.second}'s {r.sd_second:.4f} "
                      f"({'smaller' if r.smaller_than_sd_second else 'not smaller'})")
+    by_set = step_two_on_each_set(wide(F, "main"), ratio)
+    by_set.to_csv(out / "step_two_by_set.csv", index=False)
+    model_step = ch_primary[ch_primary["step"] == "model"].iloc[0]
+    lines.append(f"the pick's mean minus the bar of step 2: {model_step[f'mean_{pick}'] - model_step['bar']:+.4f}")
+    lines.append("step 2 read with every model on one feature set (side table, not the rule): "
+                 + "; ".join(f"set {r['set']}: {r['chosen']} (bar {r['bar']:.4f}, logistic {r['mean_logistic']:.4f})"
+                             for _, r in by_set.iterrows()))
     (out / "report.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return F
