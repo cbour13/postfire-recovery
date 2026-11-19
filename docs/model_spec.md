@@ -219,3 +219,11 @@ For the chosen model and the two comparison models, all on set A, main label. **
 3. **Partial dependence for baseline NDVI** is added to check 5 of 12.2, for the three models, for all, forest and shrubland held-out fires. **(reading)** At 25 values, the weighted quantiles from 2% to 98% of the labeled points' baseline NDVI, built exactly as for distance to the edge. The refits are run again with the same seeds; the importance table and the existing partial-dependence rows must come out unchanged, or the step stops.
 4. **In the model card the Southern California lead is never quoted without its caveat** (its shrubland cutoff, tuned on 3 clusters, is -0.15, so the split scores a much rarer label).
 
+**Nov 18, 2026, 21:10. Christian's ruling on the tuning of the final fits.**
+
+- **The comparison fits keep the validation's own tuning, as saved.** Nothing is refitted.
+- **For the final fits, the "registered tuning" of section 6 is superseded by the validation's tuning.** Section 6 keeps the registered tuning for one purpose only: the comparison rows that tune and score the four registered models exactly as registered, beside the corrected scoring. It is not used for any saved fit.
+- **Why: the Nov 12 ruling on the leak.** As registered, the labels used to tune a model inside a fold came from a cutoff tuned on all of the fold's training fires, the inner validation fires included, so those fires helped set the cutoff they were then judged by. Christian ruled on Nov 12 that this be fixed (section 6, fix 2): each inner split redoes the label step on its own training fires. A final fit tuned with the registered tuning would bring that leak back into the choice of its setting. It would also not be the procedure whose held-out scores are reported.
+- **What stays as a diagnostic.** The inner scores under the registered tuning remain in the tuning files of the two comparison fits (column `inner_score_registered_tuning`). They choose different settings and are not used.
+- **Nothing else changes:** no fit, no table and no score.
+
