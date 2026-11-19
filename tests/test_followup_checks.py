@@ -36,6 +36,19 @@ Hand-worked:
     20: 2 points. A point whose risk ends at 17 is at risk at 15, not at 20.
   Baseline years. Summers 2012 to 2017: one falls in 2012 or earlier, four
     in 2013 to 2016. Summers 2015 to 2017: none and two.
+  Rambachan-Roth scale (row e, added later the same evening). Five pre-fire
+    coefficients, years -6 to -2, relative to year -1. HonestDiD's index s
+    names a consecutive change: s = -4 is -6 to -5, -3 is -5 to -4, -2 is -4
+    to -3, -1 is -3 to -2, 0 is -2 to -1. With the window -3 to -1, the
+    changes with both summers outside it are s = -4 and -3; the reading that
+    also allows a change ending in the window adds s = -2.
+    Coefficients 0.10, 0.07, 0.05, 0.04, 0.09 (then 0 at year -1): changes
+    -0.03, -0.02, -0.01, +0.05, -0.09. Largest of all: 0.09 (s = 0); outside
+    the window: 0.03 (s = -4); with s = -2 as well: still 0.03.
+    A toy case with tiny variance (0.000001 on every coefficient), post-fire
+    coefficients -1.0 and -0.8, target year 1, Mbar 1: the interval is the
+    identified set, -1.0 plus or minus 1 x the scale: -1.03 to -0.97 with
+    the outside scale, -1.09 to -0.91 with every change allowed.
 """
 import sys
 from pathlib import Path
@@ -162,3 +175,37 @@ def test_the_archived_results_folder_is_refused():
     with pytest.raises(SystemExit):
         fc.refuse_archive(result_paths.ARCHIVE)
     fc.refuse_archive(result_paths.ROOT / "data" / "results_v2")
+
+
+def test_which_change_each_index_names():
+    assert fc.change_of_s(5) == {-4: (-6, -5), -3: (-5, -4), -2: (-4, -3), -1: (-3, -2), 0: (-2, -1)}
+    assert fc.allowed_s(5, "outside") == [-4, -3]
+    assert fc.allowed_s(5, "touching") == [-4, -3, -2]
+    assert fc.allowed_s(5, "all") == [-4, -3, -2, -1, 0]
+
+
+def test_scale_from_toy_pre_fire_coefficients():
+    pre = [0.10, 0.07, 0.05, 0.04, 0.09]
+    assert fc.pre_changes(pre) == pytest.approx([-0.03, -0.02, -0.01, 0.05, -0.09])
+    assert fc.scale(pre, fc.allowed_s(5, "all")) == pytest.approx(0.09)
+    assert fc.scale(pre, fc.allowed_s(5, "outside")) == pytest.approx(0.03)
+    assert fc.scale(pre, fc.allowed_s(5, "touching")) == pytest.approx(0.03)
+
+
+def test_toy_interval_is_the_identified_set(tmp_path):
+    import json
+    import subprocess
+    case = {"group": "toy", "panel_group": "toy", "idx": "nbr", "weighting": "ipcw", "year": 1, "target": 1,
+            "num_pre": 5, "num_post": 2, "betahat": [0.10, 0.07, 0.05, 0.04, 0.09, -1.0, -0.8],
+            "sigma": (np.eye(7) * 1e-6).tolist(), "m_grid": [0.0], "largest_second_difference": 0.0}
+    (tmp_path / "cases.json").write_text(json.dumps([case]))
+    out = {}
+    for rule in ("outside", "all"):          # "all" also checks the union against HonestDiD's own function
+        b, k = tmp_path / f"bounds_{rule}.csv", tmp_path / f"breakdown_{rule}.csv"
+        subprocess.run(["Rscript", str(ROOT / "analysis" / "honestdid_scale.R"), str(tmp_path / "cases.json"), rule,
+                        str(b), str(k), "nobreakdown"], check=True, capture_output=True)
+        t = pd.read_csv(b)
+        out[rule] = t[t["M"] == 1].iloc[0]
+    assert out["outside"]["scale"] == pytest.approx(0.03) and out["all"]["scale"] == pytest.approx(0.09)
+    assert out["outside"]["lb"] == pytest.approx(-1.03, abs=0.006) and out["outside"]["ub"] == pytest.approx(-0.97, abs=0.006)
+    assert out["all"]["lb"] == pytest.approx(-1.09, abs=0.006) and out["all"]["ub"] == pytest.approx(-0.91, abs=0.006)

@@ -17,6 +17,9 @@ changed, and nothing here replaces a registered number.
      (older fires), with the points and fires at risk at each.
   d  The registered hazard model on robustness check j's six-summer baseline
      build: recent against older fires; and each recent fire's baseline years.
+  e  The Rambachan-Roth relative-magnitudes bounds with the scale taken only
+     from pre-fire changes outside the three-summer window
+     (analysis/honestdid_scale.R), beside the registered ones.
 
 NBR, the main warehouse, the registered thresholds and recovery outcome, the
 censoring weights of the Nov 17 rerun. Writes into the results folder under
@@ -229,6 +232,72 @@ def refuse_archive(results):
     if Path(results).resolve() == result_paths.ARCHIVE.resolve():
         raise SystemExit("RESULTS_DIR is not set: this would read and write the archived results. "
                          "Run with RESULTS_DIR=data/results_v2 FIGURES_DIR=docs/figures_v2.")
+
+
+# ------------------------- e. Rambachan-Roth scale outside the window
+
+RR_RULES = ("outside", "touching")
+
+
+def change_of_s(num_pre, first_year=-6):
+    """HonestDiD's index s -> the consecutive change it names (from, to), for
+    num_pre pre-fire coefficients starting at first_year, reference next."""
+    years = list(range(first_year, first_year + num_pre + 1))
+    return {k - num_pre + 1: (years[k], years[k + 1]) for k in range(num_pre)}
+
+
+def allowed_s(num_pre, rule):
+    """outside: changes with both summers before the three-summer window;
+    touching: also the one that ends in it; all: every change."""
+    all_s = list(range(-(num_pre - 1), 1))
+    return {"outside": all_s[:2], "touching": all_s[:3], "all": all_s}[rule]
+
+
+def pre_changes(pre):
+    """Consecutive changes of the pre-fire coefficients, the reference (0) last."""
+    return np.diff(np.r_[np.asarray(pre, dtype=float), 0.0]).tolist()
+
+
+def scale(pre, s_set):
+    """The largest absolute change among those named by s_set."""
+    ch = pre_changes(pre)
+    return float(max(abs(ch[len(ch) - 1 + s]) for s in s_set))
+
+
+def run_e(con):
+    import json
+    import subprocess
+    cases = json.loads((RESULTS / "honestdid_cases.json").read_text())
+    for c in cases:
+        if c["num_pre"] != 5 or change_of_s(5)[0] != (-2, -1):
+            raise SystemExit("a Rambachan-Roth case does not have the five pre-fire years -6 to -2")
+    bounds, breakdowns = [], []
+    for rule in RR_RULES:
+        b, k = OUT / f"e_bounds_{rule}.csv", OUT / f"e_breakdown_{rule}.csv"
+        subprocess.run(["Rscript", str(ROOT / "analysis" / "honestdid_scale.R"), str(RESULTS / "honestdid_cases.json"), rule,
+                        str(b), str(k)], check=True)
+        bounds.append(pd.read_csv(b))
+        breakdowns.append(pd.read_csv(k))
+    reg_b = pd.read_csv(RESULTS / "honestdid_bounds.csv")
+    reg_b = reg_b[reg_b["restriction"] == "relative_magnitudes"][["group", "panel_group", "year", "M", "lb", "ub"]]
+    reg_k = pd.read_csv(RESULTS / "honestdid_breakdown.csv")[["group", "panel_group", "year", "breakdown_mbar", "max_pre_change"]]
+    B = pd.concat(bounds, ignore_index=True).merge(reg_b.rename(columns={"lb": "registered_lb", "ub": "registered_ub"}),
+                                                   on=["group", "panel_group", "year", "M"], validate="many_to_one")
+    K = pd.concat(breakdowns, ignore_index=True).merge(
+        reg_k.rename(columns={"breakdown_mbar": "registered_breakdown_mbar", "max_pre_change": "registered_max_pre_change"}),
+        on=["group", "panel_group", "year"], validate="many_to_one")
+    changes = {(c["group"], c["panel_group"]): pre_changes(c["betahat"][:c["num_pre"]]) for c in cases}
+    names = change_of_s(5)
+    K["largest_change_years"] = [f"{names[int(np.argmax(np.abs(changes[(g, p)])) - 4)][0]} to "
+                                 f"{names[int(np.argmax(np.abs(changes[(g, p)])) - 4)][1]}"
+                                 for g, p in zip(K["group"], K["panel_group"])]
+    K["registered_scale_inside_window"] = [int(np.argmax(np.abs(changes[(g, p)]))) - 4 in (-1, 0)
+                                           for g, p in zip(K["group"], K["panel_group"])]
+    if not np.allclose(K["registered_scale"], K["registered_max_pre_change"], rtol=0, atol=1e-12):
+        raise SystemExit("the registered scale differs from the saved one")
+    B.to_csv(OUT / "e_honestdid_outside_window_bounds.csv", index=False)
+    K.to_csv(OUT / "e_honestdid_outside_window_breakdown.csv", index=False)
+    return B, K
 
 
 # ================================================================ pipelines
@@ -542,13 +611,13 @@ def run_d(con):
 def main(argv=None):
     import manifest
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=["a", "b", "c", "d"])
+    parser.add_argument("--only", choices=["a", "b", "c", "d", "e"])
     args = parser.parse_args(argv)
     refuse_archive(RESULTS)
     OUT.mkdir(parents=True, exist_ok=True)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 200)
-    for name, fn in (("a", run_a), ("b", run_b), ("c", run_c), ("d", run_d)):
+    for name, fn in (("a", run_a), ("b", run_b), ("c", run_c), ("d", run_d), ("e", run_e)):
         if args.only and args.only != name:
             continue
         start = time.perf_counter()
