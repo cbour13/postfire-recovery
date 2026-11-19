@@ -285,7 +285,6 @@ def main_comparison():
     con = duckdb.connect(str(paths.WAREHOUSE), read_only=True)
     eng = LabelEngine(con)
     points = con.execute(f"SELECT point_id, event_id, {', '.join(RAW)} FROM mart_point_recovery ORDER BY point_id").df()
-    con.close()
     if not np.array_equal(points["point_id"].to_numpy(), eng.point_id):
         raise SystemExit("point order differs between the warehouse and the label engine")
     full = eng.full()
@@ -304,7 +303,8 @@ def main_comparison():
     # the five inner splits of all 36 fires; stop if a censoring model cannot be fitted in one
     strata, _ = cm.make_folds(eng)
     all_fires = list(eng.fire_table.index)
-    inner, failed = ck.inner_entries(eng, strata, all_fires)
+    inner, failed = ck.inner_entries(eng, strata, all_fires)       # the label engine reads the warehouse here
+    con.close()
     name = eng.fire_table["fire_name"]
     for s in inner:
         print(f"inner split built: {len(np.unique(eng.fire[s['va']]))} validation fires, {len(s['va'])} validation points", flush=True)
