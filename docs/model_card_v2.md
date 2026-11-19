@@ -46,6 +46,11 @@ Source: `model_cutoffs_full.csv`, `label_shares.csv`. The shares use the weights
 - In every held-out test the cutoffs are tuned again on the training fires only, and the held-out fires are labeled with them.
 - The recent fires have not reached year 15. They are labeled with cutoffs learned on the older fires.
 - **Unstable labels.** A label is unstable when it differs from the main label in more than 10% of 199 bootstrap draws that redo the cutoffs. That is 6,266 of the 27,929 labeled points, 0.2226 of the labeled burned area (0.1988 in forest, 0.2528 in shrubland). Source: `label_shares.csv`. Scored on stable points only, the chosen model's lead over severity is +0.0666 (section 8).
+- **The label uses the recovery analysis's own rule, so that analysis's caveats apply to it** (added Nov 18 at Christian's request). The cutoff is tuned against "not recovered by year 15" as `docs/findings_v2.md` defines it: a point recovers the first time its NBR recovery index reaches its fire's bar, set from the fire's unburned controls, two observed summers in a row.
+  - The bar is lower in shrubland, because unburned shrubland varies more from year to year, so "not recovered" is rarer in shrubland partly for that reason.
+  - A recovery stands once confirmed, though some points fall below the bar again. Of recovered points with a later observed summer, 24.8% in forest and 39.7% in shrubland have a later summer below their bar (exploratory, added after the results were seen; `data/results_v2/followup/a1_fall_back.csv`).
+  - The pre-fire decline of burned points relative to their controls, and the drop in older shrubland's index at the 2012 to 2013 sensor switch, which the control adjustment does not cancel, are in the label as they are in the recovery analysis.
+- **Severity's strength as a predictor is partly built in** (added Nov 18 at Christian's request). MTBS severity classes are drawn from the drop in NBR across the fire, and the label is the NBR recovery index three years later. A point with a deep drop therefore tends to be both class 4 and slow, so part of the link between severity and the label, and between any model using severity and the label, is mechanical (`docs/findings_v2.md`, finding 1).
 
 ## 5. Features
 
@@ -362,6 +367,7 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 - **36 fires in 33 clusters.** The intervals are wide; the fold-to-fold standard deviation of every model's score, 0.060 to 0.085, is larger than the differences between the non-severity models (sections 6 and 7).
 - **The 20% budget is a setting of this project,** not a tested optimum; gains at 10% and 30% are in section 7.
 - **Transfer follows the vegetation.** With a forest region held out the chosen model's lead is +0.0011 (North) and +0.0133 (Sierra Nevada) (section 8.3).
+- **The label carries the recovery rule's caveats, and severity's link to it is partly built in,** because severity and the label both come from NBR (section 4).
 - **The split checks are incomplete for the comparison models.** Four cells are left empty because a censoring model cannot be fitted in one inner tuning split (note 1 of section 8.3), and the Southern California split scores a much rarer label (note 2 of section 8.3).
 
 ## 13. Files
@@ -384,7 +390,6 @@ The Nov 10 card made these statements. None has a source in the project, so none
 - That replanting usually happens 1 to 3 years after a fire.
 - That severity is the rule of thumb managers already use.
 - That MTBS severity maps come from imagery taken in the next growing season.
-- That MTBS severity is built on the change in NBR, so part of the link between severity and the label is built in.
 - That NBR cannot tell a returning forest from the shrub that replaces it.
 - That a random ranking scores 0.20 at a 20% budget. This follows from the score's definition and is not a measured number; it is left for Christian to decide whether to state it.
 - That a land manager has a fixed treatment budget of 20% of the burned area. The 20% is kept only as this project's setting.
