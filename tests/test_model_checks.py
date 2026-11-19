@@ -29,6 +29,11 @@ Hand-worked:
     splits). Severity and the logistic have one setting and need no inner
     split, so they run. The interaction logistic and constrained boosting
     are tuned on the inner splits, so they run only when all five exist.
+  Means over regions. Model a ran in regions X, Y and Z with differences
+    from severity of 0.1, 0.2 and 0.3: mean 0.2 over its three regions.
+    Model b ran in X and Y with 0.3 and 0.5 and was not run in Z: mean 0.4
+    over its two regions. Over the regions where every model ran (X and Y):
+    a 0.15, b 0.4.
 """
 import sys
 from pathlib import Path
@@ -168,3 +173,15 @@ def test_a_tuned_model_needs_every_inner_split():
         assert ck.can_run(model, whole) and ck.can_run(model, short)
     for model in ("logistic_x", "hgb_mono"):
         assert ck.can_run(model, whole) and not ck.can_run(model, short)
+
+
+def test_means_over_regions_by_hand():
+    S = pd.DataFrame({"check": ["region"] * 6, "split": ["X", "Y", "Z", "X", "Y", "Z"], "model": ["a"] * 3 + ["b"] * 3,
+                      "minus_severity": [0.1, 0.2, 0.3, 0.3, 0.5, np.nan],
+                      "not_run": [np.nan] * 5 + ["an inner tuning split could not be built"]})
+    t = ck.region_means(S, ["minus_severity"]).set_index(["over", "model"])
+    own, common = "regions where the model ran", "regions where every model ran"
+    assert t.loc[(own, "a"), "regions"] == 3 and t.loc[(own, "a"), "minus_severity"] == pytest.approx(0.2)
+    assert t.loc[(own, "b"), "regions"] == 2 and t.loc[(own, "b"), "minus_severity"] == pytest.approx(0.4)
+    assert t.loc[(common, "a"), "regions"] == 2 and t.loc[(common, "a"), "minus_severity"] == pytest.approx(0.15)
+    assert t.loc[(common, "b"), "minus_severity"] == pytest.approx(0.4)

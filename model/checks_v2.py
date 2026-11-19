@@ -177,6 +177,25 @@ def can_run(model, item):
     return len(f2.candidates(model)) == 1 or not item["inner_failed"]
 
 
+def region_means(S, columns):
+    """Per model, the mean of the given columns over the regions where the
+    model ran, and over the regions where every model ran. S: the split
+    scores (one row per split and model; not_run filled where a cell was not
+    run)."""
+    reg = S[S["check"] == "region"]
+    ran = reg[reg["not_run"].isna()]
+    every = ran.groupby("split")["model"].nunique()
+    common = every.index[every == reg["model"].nunique()]
+    parts = []
+    for over, part in (("regions where the model ran", ran), ("regions where every model ran", ran[ran["split"].isin(common)])):
+        g = part.groupby("model", sort=False)
+        t = g[list(columns)].mean()
+        t.insert(0, "regions", g.size())
+        t.insert(0, "over", over)
+        parts.append(t.reset_index())
+    return pd.concat(parts, ignore_index=True)[["over", "model", "regions"] + list(columns)]
+
+
 def gap(random_scores, grouped_scores):
     """Mean of the random folds' scores minus mean of the grouped folds'."""
     return float(np.mean(np.asarray(random_scores, dtype=float)) - np.mean(np.asarray(grouped_scores, dtype=float)))
@@ -484,11 +503,9 @@ def report():
     R.to_csv(out / "random_folds.csv", index=False)
     if "not_run" not in S.columns:
         S["not_run"] = np.nan
-    reg = S[(S["check"] == "region") & S["not_run"].isna()]
-    num = [c for c in ("score", "severity", "minus_severity", "score_forest", "severity_forest", "minus_severity_forest",
-                       "score_shrubland", "severity_shrubland", "minus_severity_shrubland", "same_fires_30fold_minus_severity")]
-    region_mean = reg.groupby("model", sort=False)[num].mean().reset_index()
-    region_mean.insert(1, "regions", reg.groupby("model", sort=False).size().to_numpy())
+    num = ["score", "severity", "minus_severity", "score_forest", "severity_forest", "minus_severity_forest",
+           "score_shrubland", "severity_shrubland", "minus_severity_shrubland", "same_fires_30fold_minus_severity"]
+    region_mean = region_means(S, num)
     region_mean.to_csv(out / "region_mean.csv", index=False)
 
     # random folds beside the 30 grouped folds (corrected scoring, set A)
@@ -536,8 +553,9 @@ def report():
                 f"{r.model} {r.score:.4f} against severity {r.severity:.4f} ({r.minus_severity:+.4f}, ahead in "
                 f"{int(r.fires_ahead)} of {int(r.fires)} fires; same fires in the 30 folds {r.same_fires_30fold_minus_severity:+.4f})"
                 for r in part.itertuples()))
-    lines.append("mean over the regions where the model ran, minus severity: " + "; ".join(
-        f"{r.model} {r.minus_severity:+.4f} ({r.regions} regions)" for r in region_mean.itertuples()))
+    for over, part in region_mean.groupby("over", sort=False):
+        lines.append(f"mean over the {over}, minus severity: " + "; ".join(
+            f"{r.model} {r.minus_severity:+.4f} ({r.regions} regions)" for r in part.itertuples()))
     lines.append("random five folds on points against the 30 grouped folds (gap = random minus grouped): " + "; ".join(
         f"{r.model} {r.random_main:.4f} against {r.grouped_main:.4f} ({r.gap_main:+.4f})" for r in RG.itertuples()))
     (out / "checks_report.txt").write_text("\n".join(lines) + "\n")
