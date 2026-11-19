@@ -60,6 +60,12 @@ Hand-worked:
     0.3: means 0.35 and 0.35, lead 0, ahead in 1 of 2. Fires H and I,
     shrubland and recent, score 0.6 and 0.1 against 0.2 and 0.1: means 0.35
     and 0.15, lead +0.2, ahead in 1 of 2 (a tie is not ahead).
+  Shares of the labeled burned area (a table added Nov 18 for the model
+    card). Two forest points with weights 1 and 3, the first slow, the second
+    unstable: slow share 1/4 = 0.25, unstable share 3/4 = 0.75. Two shrubland
+    points with weights 2 and 2, both slow, neither unstable: 1.0 and 0. All
+    four: slow (1 + 2 + 2) / 8 = 0.625, unstable 3/8 = 0.375. A point without
+    a label is left out.
 """
 import sys
 from pathlib import Path
@@ -211,3 +217,15 @@ def test_lead_by_vegetation_and_fire_group_by_hand():
     assert a["severity"] == pytest.approx(0.35) and a["score"] == pytest.approx(0.35) and a["minus_severity"] == pytest.approx(0.0)
     assert (b["fires"], b["fires_ahead"]) == (2, 1)
     assert b["severity"] == pytest.approx(0.15) and b["score"] == pytest.approx(0.35) and b["minus_severity"] == pytest.approx(0.2)
+
+
+def test_shares_of_the_labeled_burned_area_by_hand():
+    lab = pd.DataFrame({"veg_group": ["forest", "forest", "shrubland", "shrubland", "forest"],
+                        "labeled_nbr": [True, True, True, True, False], "slow_nbr": [1.0, 0.0, 1.0, 1.0, np.nan],
+                        "weight_nbr": [1.0, 3.0, 2.0, 2.0, 0.0], "unstable": [False, True, False, False, False]})
+    t = rp.label_share_table(lab).set_index("veg_group")
+    assert t.loc["forest", ["labeled_points", "slow_points", "unstable_points"]].tolist() == [2, 1, 1]
+    assert t.loc["forest", "slow_share"] == pytest.approx(0.25) and t.loc["forest", "unstable_share"] == pytest.approx(0.75)
+    assert t.loc["shrubland", "slow_share"] == pytest.approx(1.0) and t.loc["shrubland", "unstable_share"] == pytest.approx(0.0)
+    assert t.loc["all", "labeled_points"] == 4 and t.loc["all", "slow_share"] == pytest.approx(0.625)
+    assert t.loc["all", "unstable_share"] == pytest.approx(0.375)

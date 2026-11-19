@@ -53,6 +53,9 @@ rule, which compares each model on its own chosen feature set):
                         margin over the bar
   lead_by_group.csv     each model's lead over severity by vegetation group
                         and fire group, from by_fire.csv
+  label_shares.csv      labeled points and the shares of the labeled burned
+                        area that are slow and that carry an unstable label,
+                        by vegetation group, from model_labels.csv
 
 Set names: "C" is C with soil; "C0" is C without soil, a secondary set that
 stays outside Holm's adjustment and outside the choice.
@@ -282,6 +285,21 @@ def lead_by_group(by_fire, models):
     return pd.DataFrame(rows)
 
 
+def label_share_table(lab):
+    """Per vegetation group and for all: labeled points, slow points, the
+    share of the labeled burned area (the labels' weights) that is slow, and
+    the same for points with an unstable label. lab: model_labels.csv."""
+    d = lab[lab["labeled_nbr"].astype(bool)]
+    rows = []
+    for name, g in [("all", d)] + list(d.groupby("veg_group", sort=True)):
+        w = g["weight_nbr"].to_numpy(dtype=float)
+        slow, unstable = g["slow_nbr"].to_numpy(dtype=float), g["unstable"].to_numpy(dtype=bool)
+        rows.append({"veg_group": name, "labeled_points": len(g), "slow_points": int(slow.sum()),
+                     "slow_share": float((w * slow).sum() / w.sum()), "unstable_points": int(unstable.sum()),
+                     "unstable_share": float((w * unstable).sum() / w.sum())})
+    return pd.DataFrame(rows)
+
+
 def calibration_tables(B, pooled):
     """Calibration fire by fire. Per (model, set): each fire's intercept and
     slope (its median over the repeats), their spread across fires, and the
@@ -462,6 +480,7 @@ def main(out):
 
     # the two labels on the full data, and single-feature AUCs
     lab = pd.read_csv(out / "model_labels.csv")
+    label_share_table(lab).to_csv(out / "label_shares.csv", index=False)
     both = lab[lab["labeled_nbr"] & lab["labeled_ndvi"]]
     rows = []
     for name, g in [("all", both)] + list(both.groupby("veg_group")):
