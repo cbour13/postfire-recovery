@@ -72,3 +72,7 @@ Words used below, all as in the registered rule (`sql/rules/recovery.sql`):
 ## What is not done
 
 No registered number is recomputed under a new definition and presented as the registered one. `docs/findings_v2.md`, `docs/hypotheses.md` and the model files are not touched.
+
+## A note on the record
+
+The header gives 21:38 as the time of writing. That is wrong: I typed it before reading the clock. The file was written and committed at 21:30 (`caf8f48`), before anything was run.
