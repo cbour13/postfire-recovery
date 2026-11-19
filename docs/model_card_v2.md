@@ -383,9 +383,14 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 | Code | `model/` (validation `validate_v2.py`, report `report_v2.py`, final fit `final_fit.py`, checks `checks_v2.py`) |
 | Tests | `tests/test_model_*.py` |
 
-## 14. Left out of this draft for lack of a source
+## 14. Statements waiting for a checked reference
 
-The Nov 10 card made these statements. None has a source in the project, so none is repeated here. They can return with a source from the checked reference list.
+Two statements are made in this draft and in `docs/findings_v2.md` at Christian's request (Nov 18) and have no source in the project yet. They wait for a source from the checked reference list:
+
+- That MTBS severity classes are drawn from the drop in NBR across the fire (section 4; findings, finding 1).
+- That MTBS labels severity class 1 "unburned to low" (findings, finding 1). The project records this from the product's class coding in `model/features.py`, not from an MTBS document.
+
+The Nov 10 card made the statements below. None has a source in the project, so none is repeated here. They can return with a source from the checked reference list.
 
 - That replanting usually happens 1 to 3 years after a fire.
 - That severity is the rule of thumb managers already use.

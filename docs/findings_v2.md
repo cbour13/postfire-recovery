@@ -39,11 +39,8 @@ The corrections were checked before use and did not pass every check; see Limits
 | H4's shares: forest, shrubland | 37.0%, 90.2% | 36.6%, 89.9% |
 | H5: fire effect, recent minus older | -0.004 (-0.107 to 0.098), Holm p = 1 | -0.010 (-0.124 to 0.104), Holm p = 1 |
 | Older forest, severity 4: recovered by year 15 | 34.2% (23.9% to 47.4%) | 33.3% (22.9% to 45.8%) |
-| Older forest, severity 4: not recovered by 2026 | 53.7% (39.9% to 66.5%) | 54.9% (41.2% to 68.3%) |
 | Older forest, all severities: recovered by year 15 | 50.2% (41.7% to 61.4%) | 49.5% (40.6% to 60.6%) |
-| Older forest, all severities: not recovered by 2026 | 39.4% (29.0% to 46.6%) | 40.1% (29.3% to 47.5%) |
 | Older shrubland, all severities: recovered by year 15 | 90.8% (86.0% to 94.4%) | 90.9% (85.9% to 94.1%) |
-| Older shrubland, all severities: not recovered by 2026 | 4.8% (2.2% to 6.8%) | 4.7% (2.5% to 7.0%) |
 | Median years to recovery: forest, shrubland | 15 (13 to not reached), 7 (6 to 8) | 16 (13 to not reached), 7 (6 to 8) |
 | Median RI at year 15, severity 4: forest, shrubland | 0.83 (0.78 to 0.86), 0.84 (0.76 to 0.94) | 0.82 (0.77 to 0.85), 0.80 (0.73 to 0.90) |
 | H4 with one common threshold | -0.163 (-0.301 to -0.013), p = 0.037 | -0.136 (-0.269 to 0.007), p = 0.061 |
@@ -57,6 +54,8 @@ The corrections were checked before use and did not pass every check; see Limits
 | Jump in RI at the 2012 to 2013 sensor switch, older shrubland | -0.272 (SE 0.091), p = 0.006 | -0.267 (SE 0.100), p = 0.013 |
 | Pre-fire drift: RI above the baseline at year -6 | 0.050, joint p = 0.042 | 0.055, joint p = 0.035 |
 | If every management-censored point had recovered: H4, forest severity-4 share | -0.435 (Holm p = 0.0008), 47.5% | -0.436 (Holm p = 0.0008), 46.8% |
+
+The share not recovered by 2026 is no longer shown: that estimator was dropped because it selects on the outcome, counting only points that recovered or whose natural record runs to 2026. Finding 3 gives the Kaplan-Meier share not recovered by year 15 instead. Its rows stay in `km_summary.csv` and `comparison.csv`.
 
 The full table has 1,477 rows (`data/results_v2/comparison.csv`). The rules for a flag were set before the rerun: a sign change, a p-value crossing 5%, or a move of more than half the archived interval's width. 37 rows are flagged. No Holm verdict changes and none of the 300 time-to-recovery rows is flagged. The flags:
 
@@ -111,6 +110,18 @@ Chart: `day4_km_by_severity.png`. Caveat: only the 18 older fires reach year 16;
 
 Year-3 RI changed by -0.0001 per km from the fire's edge (H2; -0.015 to 0.013). A fire's year-3 effect changed by 0.006 per 10 points of normal rain in years 1 and 2 (H3; -0.016 to 0.027), and recent fires' effects differed from older fires' by -0.004 (H5; -0.107 to 0.098). None was rejected (Holm p = 1 each), as in the archived version. With 36 fires, stage 2 could detect, with 80% power, a rain effect of 0.030 per 10 points and an older vs. recent difference of 0.144; smaller effects fit the data. The pre-registered secondary stage 2, weighting each fire effect by its precision (1 ÷ its squared standard error), found rain +0.016 per 10 points (p = 0.034; archived +0.018, p = 0.007). That disappears in the random-effects version (+0.007, p = 0.37), because the between-fire variance is 97% of the spread (I^2 = 96.6%): weighting by within-fire precision alone ignores how much fires truly differ. Chart: `day4_curves_older_recent.png`. Caveat: these intervals rule out large effects, not small ones, and H5 is confounded with sensor era, climate, and the pre-fire drift and baseline years of the recent fires (Limits). The distance is to the fire's outer perimeter, not to the nearest seed source: unburned and low-severity patches inside the fire count too. Year-3 NBR mostly sees shrubs and grass, not seedlings. A distance to the nearest low-severity patch is a next step. Finding 6 looks at rain year by year.
 
+H3 was also refitted with early rain measured other ways. H3 as registered is unchanged; these rows are robustness checks.
+
+| Rain in years 1 and 2 measured as | Fire's year-3 effect per 10 points | Interval | p |
+|---|---|---|---|
+| Registered: centre cell, the two water years | +0.0056 | -0.016 to 0.027 | 0.57 |
+| Fire-wide weather, the same two water years | +0.0041 | -0.018 to 0.026 | 0.69 |
+| From the ignition date through September 30 of summer 2's year | +0.0066 | -0.015 to 0.028 | 0.51 |
+| The 24 months from the ignition date | +0.0062 | -0.015 to 0.027 | 0.52 |
+| The grid cell that holds the centroid | +0.0051 | -0.017 to 0.027 | 0.61 |
+
+No way of measuring early rain changes H3. The last row exists because of a finding made while building the weather: for five fires the stored centre-cell series is the grid cell next to the centroid's (Limits). Results: `data/results_v2/rain/h3_robustness.csv`.
+
 ## 5. No evidence that management explains the forest gap
 
 Points first managed in year 3 or later (507 points, whose record ended by management with years 1 and 2 natural) had year-1 and year-2 RI within 0.014 (SE 0.048, p = 0.80) and 0.014 (SE 0.038, p = 0.76) of never-treated points in the same fires. That is no evidence that later treatment was aimed at the worst early damage, not evidence that it wasn't, and the test can't see earlier treatment, such as salvage before year 1. The bound comes from the tipping-point analysis, which covers every management-censored point in the H4 sample (604), whenever it was treated: no value of the treated land's recovery rate from twice the untreated rate to zero overturns H4 or lifts forest severity-4 recovery by year 15 above one half, and even if every management-censored point had recovered by year 15, H4 would be -0.435 (Holm p = 0.0008) and forest severity-4 recovery 47.5%. Archived values differ in the second or third decimal. Chart: `day4_tipping_point.png`. Caveat: FACTS records management only on Forest Service land, so BLM seeding and private work are not seen.
@@ -142,17 +153,7 @@ For each burned point and each post-fire year from year 2 on, the outcome is the
 - **It cannot be fully separated from the calendar year.** Wet and dry years are largely statewide: 73% of the variation in rain across fires and years is between calendar years, which is why version (b) is smaller. Anything else that differs by year across all fires is mixed into the main estimate.
 - **Temperature** is not distinguishable from zero in any version (+0.031 per deg C, p = 0.12 in the main one).
 
-H3 was also refitted with early rain measured other ways. H3 as registered is unchanged; these rows are robustness checks.
-
-| Rain in years 1 and 2 measured as | Fire's year-3 effect per 10 points | Interval | p |
-|---|---|---|---|
-| Registered: centre cell, the two water years | +0.0056 | -0.016 to 0.027 | 0.57 |
-| Fire-wide weather, the same two water years | +0.0041 | -0.018 to 0.026 | 0.69 |
-| From the ignition date through September 30 of summer 2's year | +0.0066 | -0.015 to 0.028 | 0.51 |
-| The 24 months from the ignition date | +0.0062 | -0.015 to 0.027 | 0.52 |
-| The grid cell that holds the centroid | +0.0051 | -0.017 to 0.027 | 0.61 |
-
-No way of measuring early rain changes H3. The last row exists because of a finding made while building the weather: for five fires the stored centre-cell series is the grid cell next to the centroid's (Limits). Results: `data/results_v2/rain/`. Caveat: the yearly model is an association within fires over time. Where the brief left a detail open, the reading taken is marked in the specification, and each can be changed and rerun.
+Results: `data/results_v2/rain/`. Caveat: the yearly model is an association within fires over time. Where the brief left a detail open, the reading taken is marked in the specification, and each can be changed and rerun.
 
 ## What holds up and what doesn't
 
@@ -240,7 +241,7 @@ No other comparison with published recovery results is drafted, because the pape
 - **Management records** cover Forest Service land only.
 - **Pre-fire drift.** Burned points were declining relative to their controls before the fire, not rising: their index was 0.050 above the baseline at year -6 (0.015 to 0.094) and fell to it by the baseline summers. The decline is mostly in recent fires. At year -6 it is +0.066 (0.002 to 0.139) in recent forest against +0.007 (-0.000 to 0.021) in older forest, and in shrubland +0.040 (0.009 to 0.111) in recent and +0.029 (-0.025 to 0.082) in older fires. It can bias the results either way, and the data do not say which. If the decline went on after the fire, the index understates recovery, most in recent forest: H5 would then be biased toward recent fires being lower, and the recent-forest hazard ratio of 2.38 would understate their faster recovery. If instead the baseline summers were a temporary low that the burned points would have climbed out of, as dry baseline years could produce (What holds up, recent forest fires), the index overstates recovery after them, again most in recent forest, and H5 and the hazard ratio would be biased toward recent fires. The drift also limits what can be said about shrubland beyond year 10.
 - **Only the 18 older fires reach year 16**, nine per vegetation group, so every long-run number rests on nine fires.
-- **Weather.** The registered rain measure is read at one grid cell at each fire's centre and counts whole water years, so a June fire's first three months are not counted and a December fire's first year includes two months before ignition. Finding 6 reports both alternatives. For five fires (THOMAS, ALAMO, EL DORADO, POWER, COYOTE) that one cell is the cell next to the one that holds the centroid, about 4 km to the north or east; at the centroid's own cell their registered rain would differ by -5.8 to +5.0 points of normal, and H3 would be +0.0051 instead of +0.0056. gridMET marks September 12 to 30, 2026 as provisional, and it has revised the temperatures of September 30 since the centre-cell series was downloaded on Nov 8; the stored series is kept.
+- **Weather.** The registered rain measure is read at one grid cell at each fire's centre and counts whole water years, so a June fire's first three months are not counted and a December fire's first year includes two months before ignition. Finding 4 reports both alternatives for H3. For five fires (THOMAS, ALAMO, EL DORADO, POWER, COYOTE) that one cell is the cell next to the one that holds the centroid, about 4 km to the north or east; at the centroid's own cell their registered rain would differ by -5.8 to +5.0 points of normal, and H3 would be +0.0051 instead of +0.0056. gridMET marks September 12 to 30, 2026 as provisional, and it has revised the temperatures of September 30 since the centre-cell series was downloaded on Nov 8; the stored series is kept.
 
 ## Deviations from the pre-registration
 
@@ -249,7 +250,7 @@ The dated log is `docs/deviations.md`. In short:
 - **The main version is the corrected one.** The pre-registration did not foresee a sensor correction. The corrected results are the main version and the archived results are reported beside them, as decided in plan brief v13.
 - **The NDVI correction is an override of a pre-set rule,** and the tolerance behind that rule was later stated to be stricter than intended (Limits).
 - **The NDVI inclusion screens read the corrected NDVI,** decided on Nov 17 before any result under the new rule existed. The registered screens read the stored NDVI, which carries the Earth Engine tutorial's band coefficients. The kept sample now differs from the registered one by 21 points. Against the results under the registered screens, kept in `data/results_v2_registered_screens_2026-11-17/`, one of 1,505 rows is flagged, a sign change of a coefficient at zero, and no verdict changes.
-- **Rows added after results were seen,** each labelled as such in the log: the forest-only correction, the two control-trend cutoffs, the NDVI row without 1,169 points, the four MODIS diagnostics, and the rain model of finding 6 with H3's extra rows, whose specification, including its dated additions, was committed before any of its results. On Nov 18, after Christian's critique: falling back after recovery, H4 on the year-15 state, the share of the drop regained with H1 refitted on it, the Kaplan-Meier share not recovered at year 20, the hazard ratio on the six-summer baseline, and the Rambachan-Roth bounds with their scale taken from outside the baseline window, all specified in `docs/followup_checks_spec.md` before they were run.
+- **Rows added after results were seen,** each labelled as such in the log: the forest-only correction, the two control-trend cutoffs, the NDVI row without 1,169 points, the four MODIS diagnostics, and the rain model of finding 6 and H3's extra rows in finding 4, whose specification, including its dated additions, was committed before any of its results. On Nov 18, after Christian's critique: falling back after recovery, H4 on the year-15 state, the share of the drop regained with H1 refitted on it, the Kaplan-Meier share not recovered at year 20, the hazard ratio on the six-summer baseline, and the Rambachan-Roth bounds with their scale taken from outside the baseline window, all specified in `docs/followup_checks_spec.md` before they were run.
 - **H4's direction was visible before registration.** As `docs/hypotheses.md` says, Day 3 summaries already showed it: among moderate- and high-severity points in older fires, area-weighted and not weighted for censoring, 30.2% of forest and 88.3% of shrubland points had recovered by year 15 (NBR).
 - **Hand-coded wild bootstrap.** `docs/hypotheses.md` names the wildboottest package for H1 and H2. Its version 0.3.2 ignores regression weights, and stage 1 and H4 are weighted, so the wild cluster restricted bootstrap is coded by hand (`analysis/wild_bootstrap.py`), checked against wildboottest on unweighted data and against brute-force weighted refits.
 - **The 10/8 recent split.** The plan expected 9 fires in each vegetation x fire-group cell. The older fires are 9 forest and 9 shrubland, but the recent fires are 10 forest (8 clusters) and 8 shrubland; the labels were used as they are.
