@@ -34,6 +34,17 @@ before any result. They use only the saved held-out predictions:
   older_recent.csv      the primary score and its difference from severity
                         over older fires and over recent fires separately
 
+One check added on Nov 18 after the results were seen, at Christian's
+request (docs/deviations.md). It is reported; the registered rule decides:
+  fold_sd.csv           each model on set A: mean, the standard deviation of
+                        its 30 fold scores, the standard error of its mean in
+                        the rule's form, and its difference from severity
+                        with that difference's standard error
+  fold_sd_pairs.csv     logistic against the interaction logistic and against
+                        constrained boosting: the difference in mean score
+                        beside each of the two models' fold-to-fold standard
+                        deviations, and whether it is smaller
+
 Set names: "C" is C with soil; "C0" is C without soil, a secondary set that
 stays outside Holm's adjustment and outside the choice.
 
@@ -61,6 +72,7 @@ BUDGET_COLS = [sc.recall_col(b) for b in sc.BUDGETS]
 MAIN_COL = sc.recall_col(sc.MAIN_BUDGET)
 ALL_SETS = ("-",) + tuple(ms.SET_ORDER) + ("C0",)      # C0, C without soil, is the secondary set
 NAMED_FIRES = ("BOBCAT", "WALKER", "THOMAS")           # the three fires the Nov 9 to 10 run named
+SD_CHECK_PAIRS = (("logistic", "logistic_x"), ("logistic", "hgb_mono"))   # the pairs of the fold-to-fold check
 
 
 def _mean_over(col, keep):
@@ -279,6 +291,39 @@ def older_recent(F, ratio):
     return pd.concat(parts, ignore_index=True)
 
 
+def fold_sd_table(W, ratio, set_name="A"):
+    """Each model on one feature set: its mean, the standard deviation of its
+    own fold scores, the standard error of its mean in the form the
+    one-standard-error rule uses (the square root of 1/folds plus the ratio,
+    times that standard deviation), and its difference from severity only
+    with the standard error of that difference (the corrected t-test's)."""
+    sev = W[("severity", "-")]
+    rows = []
+    for model in f2.MODEL_ORDER:
+        s = "-" if model == "severity" else set_name
+        col = W[(model, s)]
+        sd = float(col.std(ddof=1))
+        row = {"model": model, "set": s, "folds": int(col.notna().sum()), "mean": float(col.mean()), "sd_across_folds": sd,
+               "se_of_mean": float(np.sqrt(1 / col.notna().sum() + ratio) * sd), "minus_severity": np.nan, "se_of_difference": np.nan}
+        if model != "severity":
+            row.update(minus_severity=mean_difference(col, sev), se_of_difference=cp.corrected_ttest((col - sev).to_numpy(), ratio)["se"])
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def fold_sd_pairs(W, pairs=SD_CHECK_PAIRS, set_name="A"):
+    """For each pair of models on one feature set: the second's mean minus
+    the first's (from unrounded fold scores), each model's fold-to-fold
+    standard deviation, and whether the difference is smaller than each."""
+    rows = []
+    for first, second in pairs:
+        a, b = W[(first, set_name)], W[(second, set_name)]
+        d, sd_a, sd_b = mean_difference(b, a), float(a.std(ddof=1)), float(b.std(ddof=1))
+        rows.append({"first": first, "second": second, "set": set_name, "difference_in_mean": d, "sd_first": sd_a, "sd_second": sd_b,
+                     "smaller_than_sd_first": bool(abs(d) < sd_a), "smaller_than_sd_second": bool(abs(d) < sd_b)})
+    return pd.DataFrame(rows)
+
+
 def choice(W, ratio):
     """The two-step choice on a folds x (model, set) table."""
     rows, chosen = [], {}
@@ -430,6 +475,16 @@ def main(out):
                   f"the slope's quartiles are {c['slope_q25']:.2f}, {c['slope_median']:.2f}, {c['slope_q75']:.2f}",
                   f"the pick over older fires: {s.loc['older', 'diff']:+.4f} over severity (p {s.loc['older', 'p']:.4f}); over recent "
                   f"fires: {s.loc['recent', 'diff']:+.4f} (p {s.loc['recent', 'p']:.4f})"]
+    # the fold-to-fold check added on Nov 18 after the results were seen; reported, the rule decides
+    sd_table, sd_pairs = fold_sd_table(wide(F, "main"), ratio), fold_sd_pairs(wide(F, "main"))
+    sd_table.to_csv(out / "fold_sd.csv", index=False)
+    sd_pairs.to_csv(out / "fold_sd_pairs.csv", index=False)
+    lines.append("fold-to-fold standard deviation of the primary score on set A (reported check): "
+                 + ", ".join(f"{r.model} {r.sd_across_folds:.4f}" for r in sd_table.itertuples()))
+    for r in sd_pairs.itertuples():
+        lines.append(f"{r.second} minus {r.first} on set {r.set}: {r.difference_in_mean:+.4f}; {r.first}'s standard deviation "
+                     f"{r.sd_first:.4f} ({'smaller' if r.smaller_than_sd_first else 'not smaller'}), {r.second}'s {r.sd_second:.4f} "
+                     f"({'smaller' if r.smaller_than_sd_second else 'not smaller'})")
     (out / "report.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     return F

@@ -27,6 +27,20 @@ Hand-worked:
     point higher). Mean over fires 0.625.
   Test-to-train ratio. Folds with 5, 6, 5, 6, 5, 6 test clusters of 33: mean
     5.5, ratio 5.5 / 27.5 = 0.2.
+  Fold-to-fold standard deviation (check added Nov 18 after the results were
+    seen, at Christian's request). Three folds, ratio 0.2. Logistic 0.30,
+    0.40, 0.50: mean 0.40, SD 0.10 (deviations -0.1, 0, 0.1; squares sum to
+    0.02; divided by 2 is 0.01). Its standard error in the rule's form is
+    sqrt(1/3 + 0.2) x 0.10 = 0.0730297. Interaction logistic 0.35, 0.45,
+    0.61: mean 0.47, SD sqrt((0.0144 + 0.0004 + 0.0196) / 2) = sqrt(0.0172)
+    = 0.1311488. Constrained boosting 0.44, 0.46, 0.48: mean 0.46, SD 0.02.
+    Severity 0.20, 0.25, 0.30: mean 0.25, SD 0.05; logistic minus severity
+    is 0.10, 0.15, 0.20: mean 0.15, SD 0.05, standard error of the difference
+    sqrt(1/3 + 0.2) x 0.05 = 0.0365148.
+    Logistic against the interaction logistic: the means differ by 0.07,
+    smaller than the logistic's SD (0.10) and than the other's (0.1311).
+    Logistic against constrained boosting: 0.06, smaller than the logistic's
+    SD (0.10) but not than constrained boosting's (0.02).
 """
 import sys
 from pathlib import Path
@@ -116,3 +130,34 @@ def test_holm_family_leaves_out_the_secondary_set():
     adj = rp.holm_in_family(out)
     assert adj.iloc[1:4].tolist() == pytest.approx([0.03, 0.06, 0.06])
     assert np.isnan(adj.iloc[0]) and np.isnan(adj.iloc[4])
+
+
+def _three_folds():
+    cols = {("severity", "-"): [0.20, 0.25, 0.30], ("logistic", "A"): [0.30, 0.40, 0.50],
+            ("logistic_l2", "A"): [0.30, 0.40, 0.50], ("logistic_x", "A"): [0.35, 0.45, 0.61],
+            ("hgb_mono", "A"): [0.44, 0.46, 0.48], ("hgb", "A"): [0.44, 0.46, 0.48]}
+    W = pd.DataFrame(cols, index=pd.MultiIndex.from_tuples([(0, 0), (0, 1), (0, 2)], names=["repeat", "fold"]))
+    W.columns = pd.MultiIndex.from_tuples(W.columns, names=["model", "set"])
+    return W
+
+
+def test_fold_to_fold_sd_beside_the_standard_errors():
+    t = rp.fold_sd_table(_three_folds(), 0.2).set_index("model")
+    assert t.loc["logistic", "mean"] == pytest.approx(0.40)
+    assert t.loc["logistic", "sd_across_folds"] == pytest.approx(0.10)
+    assert t.loc["logistic", "se_of_mean"] == pytest.approx(0.0730297, abs=1e-7)
+    assert t.loc["logistic_x", "sd_across_folds"] == pytest.approx(0.1311488, abs=1e-7)
+    assert t.loc["hgb_mono", "sd_across_folds"] == pytest.approx(0.02)
+    assert t.loc["severity", "sd_across_folds"] == pytest.approx(0.05)
+    assert t.loc["logistic", "minus_severity"] == pytest.approx(0.15)
+    assert t.loc["logistic", "se_of_difference"] == pytest.approx(0.0365148, abs=1e-7)
+    assert np.isnan(t.loc["severity", "minus_severity"])
+
+
+def test_difference_in_mean_against_the_fold_to_fold_sd():
+    t = rp.fold_sd_pairs(_three_folds()).set_index("second")
+    assert list(t.index) == ["logistic_x", "hgb_mono"] and (t["first"] == "logistic").all()
+    assert t.loc["logistic_x", "difference_in_mean"] == pytest.approx(0.07)
+    assert t.loc["logistic_x", "smaller_than_sd_first"] and t.loc["logistic_x", "smaller_than_sd_second"]
+    assert t.loc["hgb_mono", "difference_in_mean"] == pytest.approx(0.06)
+    assert t.loc["hgb_mono", "smaller_than_sd_first"] and not t.loc["hgb_mono", "smaller_than_sd_second"]
