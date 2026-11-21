@@ -47,9 +47,12 @@ References (docs/references_checked.md):
     https://gis.data.cnra.ca.gov/api/download/v1/items/bd68c63f1905437a879115380b1f0201/shapefile?layers=0;
     downloaded Nov 7, 2026 (file date of Land_Ownership.zip); the shapefile files inside are
     dated June 23, 2026; no version number recorded; used Nov 7, 2026.
-  U.S. Geological Survey Gap Analysis Project, PAD-US 4.1 data release (edition 4.1,
-    publication date March 31, 2025, from the FGDC metadata in the download), California state
-    files (PADUS4_1_State_CA_GDB_KMZ.zip),
+  U.S. Geological Survey (USGS) Gap Analysis Project (GAP), 2024, Protected Areas Database of
+    the United States (PAD-US) 4.1: U.S. Geological Survey (USGS),
+    https://doi.org/10.5066/P96WBCHS (citation as given in VersHist-PAD-US.txt in the download;
+    the same file dates version 4.1 "Revised - March 2025", and the FGDC metadata in the
+    download gives edition 4.1, publication date March 31, 2025). California state files
+    (PADUS4_1_State_CA_GDB_KMZ.zip),
     https://www.sciencebase.gov/catalog/item/6759abcfd34edfeb8710a004; downloaded Nov 7, 2026
     (file date of the zip); used Nov 7, 2026.
   Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,

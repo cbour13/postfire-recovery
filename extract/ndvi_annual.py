@@ -33,7 +33,8 @@ References (docs/references_checked.md):
     Nov 8 to 16, 2026: summer composites Nov 8, per-satellite pairs for the calibration and
     checks Nov 10 to 12, every clear scene with its angles Nov 13 to 16. Scale and offset from
     https://usgs.gov/faqs/how-do-i-use-scale-factor-landsat-level-2-science-products. Product
-    guide version: not recorded in the project.
+    guides: Landsat 4-7 Collection 2 Level 2 Science Product Guide; Landsat 8-9 Collection 2
+    Level 2 Science Product Guide.
   Google Earth Engine. Reference: Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S.,
     Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for
     everyone. Remote Sensing of Environment, 202, 18–27.

@@ -16,14 +16,17 @@ theta_s' tan theta_v' sin phi)^2) / (sec theta_s' + sec theta_v') clamped to
 theta_v' cos phi), theta' = arctan((b/r) tan theta), h/b = 2 and b/r = 1 as in
 MODIS processing.
 
-Normalization, Roy Eq. (7): NBAR = c x rho_observed, c = rho_model(target) /
-rho_model(observed); at nadir view the azimuth drops out. Coefficients: Roy's
-Table 5 (global 12-month fixed MODIS parameters), red, NIR and SWIR2, in
-calibration/brdf_roy2016.csv; the HLS v2.0 User Guide's Table 4 prints the same numbers.
+Normalization, Roy Eq. (6): NBAR = c x rho_observed, with c from Eq. (7), c =
+rho_model(target) / rho_model(observed); at nadir view the azimuth drops out.
+Coefficients: Roy's Table 5 (global 12-month fixed MODIS parameters), red, NIR
+and SWIR2, in calibration/brdf_roy2016.csv; Table 4 of Ju, Neigh, et al.,
+Harmonized Landsat and Sentinel-2 (HLS) Product User Guide, Version 2.0,
+prints the same numbers.
 
-Target geometry (Christian, Nov 13, following HLS v2.0 section 4.4): nadir
-view, and the solar zenith predicted for the Landsat overpass at each point's
-latitude and date. How it is computed, to be reported:
+Target geometry (Christian, Nov 13, following section 4.4 of Ju, Neigh, et
+al., Harmonized Landsat and Sentinel-2 (HLS) Product User Guide, Version 2.0):
+nadir view, and the solar zenith predicted for the Landsat overpass at each
+point's latitude and date. How it is computed, to be reported:
   * Overpass time: Landsat 8 and 9 cross the equator on the descending node
     at 10:11 mean local solar time, the crossing observed in this project's
     scene export (Christian's Q11, Nov 14). For a circular
