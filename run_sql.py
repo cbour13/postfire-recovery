@@ -68,10 +68,14 @@ is unchanged).
       trend fit instead of at or below 0 (builds 8 and 9, Christian's Q1).
   --block-size M   the bootstrap block size fixed at M metres instead of the
       correlogram rule (build 5); int_block_size keeps the rule's answer.
+  --nbr-line PATH   read the index-level NBR line from this file instead of the
+      tracked Nov 10 line (exploratory: docs/followup_checks_2_spec.md, check e,
+      the line refitted on 2013 to 2018). The file has the tracked file's
+      columns. Such a build goes to data/warehouse_nbrline-<tag>.duckdb.
 
 Usage: .venv/bin/python run_sql.py [--nbr-correction C] [--ndvi V] [--correction-groups G ...]
                                    [--nbr-screen X] [--screen-scale S] [--trend-cutoff X]
-                                   [--block-size M] [--out PATH]
+                                   [--block-size M] [--nbr-line PATH] [--out PATH]
 """
 import os
 import shutil
@@ -200,9 +204,15 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
 
 
 def main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups=None,
-                       trend_cutoff=0.0):
+                       trend_cutoff=0.0, nbr_line=None):
     return (nbr_screen == DEFAULT_NBR_SCREEN and nbr_correction == DEFAULT_NBR_CORRECTION and ndvi == DEFAULT_NDVI
-            and block_size is None and screen_scale == "original" and groups is None and not trend_cutoff)
+            and block_size is None and screen_scale == "original" and groups is None and not trend_cutoff
+            and nbr_line is None)
+
+
+def line_tag(nbr_line):
+    """A short name for a line file: nbr_l7_to_l8_2013_2018.csv -> 2013-2018."""
+    return Path(nbr_line).stem.removeprefix("nbr_l7_to_l8_").replace("_", "-")
 
 
 def groups_sql(groups):
@@ -217,7 +227,7 @@ def groups_sql(groups):
 
 
 def output_path(nbr_screen, out, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEFAULT_NDVI, block_size=None,
-                screen_scale="original", groups=None, trend_cutoff=0.0):
+                screen_scale="original", groups=None, trend_cutoff=0.0, nbr_line=None):
     """Where the build goes: the main warehouse only for the main specification
     (default cutoff, index-level NBR line and band-corrected NDVI on every
     fire, block size from the rule, screens on the original scale, trend
@@ -226,7 +236,8 @@ def output_path(nbr_screen, out, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEF
         raise SystemExit(f"--nbr-correction must be one of {NBR_CORRECTIONS} and --ndvi one of {NDVI_OPTIONS}")
     if trend_cutoff and screen_scale != "original":
         raise SystemExit("--trend-cutoff is only defined with the screens on the original scale")
-    default = main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff)
+    default = main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff,
+                                 nbr_line)
     if out is None:
         if default:
             return WAREHOUSE
@@ -247,6 +258,8 @@ def output_path(nbr_screen, out, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEF
             name += f"_trend{round(trend_cutoff * 100):03d}"
         if block_size is not None:
             name += f"_block{round(block_size)}"
+        if nbr_line is not None:
+            name += f"_nbrline-{line_tag(nbr_line)}"
         return ROOT / "data" / f"{name}.duckdb"
     out = Path(out).resolve()
     if out == WAREHOUSE and not default:
@@ -309,7 +322,7 @@ def sample_gate_problems(bad, expected):
 
 
 def start_build(build=BUILD, interim_build=INTERIM_BUILD, nbr_correction=DEFAULT_NBR_CORRECTION,
-                ndvi=DEFAULT_NDVI, groups=None):
+                ndvi=DEFAULT_NDVI, groups=None, nbr_line=None):
     """A fresh build file holding the raw tables; returns a connection to it."""
     if not WAREHOUSE.exists():
         raise SystemExit(f"{WAREHOUSE.relative_to(ROOT)} not found: run extract/load_raw.py "
@@ -324,7 +337,7 @@ def start_build(build=BUILD, interim_build=INTERIM_BUILD, nbr_correction=DEFAULT
         con.execute(f"CREATE TABLE {table} AS SELECT * FROM current.{table}")
     con.execute("DETACH current")
     load_raw_ownership(con)
-    load_nbr_calibration(con)
+    load_nbr_calibration(con, path=nbr_line or NBR_CALIBRATION_CSV)
     load_correction_switches(con, nbr_correction, ndvi, groups)
     load_corrected_medians(con, required=(nbr_correction == "bandmap" or ndvi == "corrected"))
     for table in DAY2_RAW_TABLES + LOADED_RAW_TABLES:
@@ -429,11 +442,12 @@ def run_tests(con):
 
 def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN,
           nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEFAULT_NDVI, block_size=None, screen_scale="original",
-          groups=None, trend_cutoff=0.0):
+          groups=None, trend_cutoff=0.0, nbr_line=None):
     """Steps 0 to 5, all in build_file; raises SystemExit on any failure."""
-    con = start_build(build_file, interim_build, nbr_correction, ndvi, groups)
+    con = start_build(build_file, interim_build, nbr_correction, ndvi, groups, nbr_line)
+    line = None if nbr_line is None else read_calibration(nbr_line)   # the screens' translation uses the build's line
     run_sql_files(con, STAGING_DIR, STAGING_FILES,
-                  lambda name: staging_sql(name, nbr_screen, screen_scale))
+                  lambda name: staging_sql(name, nbr_screen, screen_scale, line))
     con.close()
 
     # Intermediate models are Python (weights, regressions, bootstrap), so they
@@ -455,7 +469,7 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
     # that change a screen differ by design, so every build reports the count.
     bad = kept_sample_mismatches(con)
     con.close()
-    if main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff):
+    if main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff, nbr_line):
         expected = expected_sample_changes()
         problems = sample_gate_problems(bad, expected)
         if len(problems):
@@ -471,22 +485,22 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
               f"({int(bad['keep'].fillna(False).sum()):,} kept here but not there)")
 
 
-def describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff):
-    return (f"NBR {nbr_correction}, NDVI {ndvi}"
+def describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff, nbr_line=None):
+    return (f"NBR {nbr_correction}{'' if nbr_line is None else ' with the line of ' + Path(nbr_line).name}, NDVI {ndvi}"
             f"{'' if groups is None else ' for ' + ', '.join(groups) + ' fires only'}; NBR screen {nbr_screen:.2f} "
             f"on the {screen_scale} scale; trend cutoff {trend_cutoff:.2f}; block size "
             f"{'from the rule' if block_size is None else f'fixed at {block_size:,.0f} m'}")
 
 
 def build_elsewhere(out, nbr_screen, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEFAULT_NDVI, block_size=None,
-                    screen_scale="original", groups=None, trend_cutoff=0.0):
+                    screen_scale="original", groups=None, trend_cutoff=0.0, nbr_line=None):
     """Steps 0 to 5 into out (any build but the main one, or --out); the main
     warehouse, its report files and docs/data_quality.md are not touched."""
     build_file = out.with_name(out.stem + ".tmp.duckdb")
     interim_build = INTERIM / f"{out.stem}_reports.tmp"
     try:
         build(build_file, interim_build, nbr_screen, nbr_correction, ndvi, block_size, screen_scale,
-              groups, trend_cutoff)
+              groups, trend_cutoff, nbr_line)
     except BaseException:
         print(f"Build failed: {out} was not changed; the failed build is in {build_file}.")
         raise
@@ -496,7 +510,7 @@ def build_elsewhere(out, nbr_screen, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi
     reports = INTERIM / f"{out.stem}_reports"
     shutil.rmtree(reports, ignore_errors=True)
     os.replace(interim_build, reports)
-    print(f"wrote {out} ({describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff)}) "
+    print(f"wrote {out} ({describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff, nbr_line)}) "
           f"and its report files in {reports}")
 
 
@@ -516,11 +530,16 @@ def main(argv=None):
                         help="leave control summers with raw NBR at or below this out of the trend fit")
     parser.add_argument("--block-size", type=float, default=None,
                         help="fix the bootstrap block size in metres instead of the correlogram rule")
+    parser.add_argument("--nbr-line", default=None,
+                        help="read the index-level NBR line from this file instead of the tracked one (exploratory)")
     parser.add_argument("--out", default=None)
     args = parser.parse_args(argv)
     groups = None if args.correction_groups is None else tuple(args.correction_groups)
+    nbr_line = None if args.nbr_line is None else Path(args.nbr_line).resolve()
+    if nbr_line is not None and args.nbr_correction != "indexmap":
+        raise SystemExit("--nbr-line only applies with --nbr-correction indexmap")
     out = output_path(args.nbr_screen, args.out, args.nbr_correction, args.ndvi, args.block_size,
-                      args.screen_scale, groups, args.trend_cutoff)
+                      args.screen_scale, groups, args.trend_cutoff, nbr_line)
     start = time.perf_counter()
     # Print each line as it comes, so this script's output stays in order with
     # the scripts it runs.
@@ -531,7 +550,7 @@ def main(argv=None):
     check_file_list(MARTS_DIR, MART_FILES)
     if out != WAREHOUSE:
         build_elsewhere(out, args.nbr_screen, args.nbr_correction, args.ndvi, args.block_size,
-                        args.screen_scale, groups, args.trend_cutoff)
+                        args.screen_scale, groups, args.trend_cutoff, nbr_line)
         print(f"built and tested in {time.perf_counter() - start:.1f} s")
         return
 
