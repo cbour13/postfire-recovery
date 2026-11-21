@@ -32,6 +32,14 @@ Words used below, as in the registered rule (`sql/rules/recovery.sql`) and the f
 - **Reported beside,** from the saved results: the registered H4, and H4 with the common bar and the first passage (check k).
 - **Not changed:** the censoring weights. They describe leaving the record and do not depend on the bar.
 
+**Added on Nov 21, 2026, after check a's results were seen, at Christian's request; committed before it is coded or run.** One more row for check a: the common bar pooled with equal weight per fire.
+
+- **The bar.** For each bin, the weighted 10th percentile of all fires' control-summers in the bin, as for the common bar, but with each fire's control-summers in the bin together carrying the same total weight. In the common bar each control-summer carries its control weight, so a fire with more controls in a bin counts for more (in the bins 1 to 5 and 6 to 10 a fire's total control weight ranges from about 350 to about 4,800).
+- **(reading)** Within a fire, the control-summers keep their control weights' relative sizes: each control-summer's weight is divided by its fire's total control weight in the bin. Only the weighting between fires changes, and the controls still resemble the burned points they stand for. **The other reading, reported beside:** every control-summer of a fire equal, weight 1 divided by the number of the fire's control-summers in the bin.
+- **Judged on** (i) the year-15 summer and (ii) the mean of years 14 to 16, exactly as in check a, with H4's test.
+- **Added by me:** the same bar with the registered first passage (the recovery rule rerun with these bars, as robustness check k does), so that the step from the first passage to the state can be read under this bar too.
+- **Reported:** the bars by bin beside the common bar's, and the rows beside check a's. Results in `followup2/a_h4_common_bar_equal_fire_weight.csv`.
+
 ## b. Fall-back benchmark on the control points
 
 **Question.** In the first round, a share of recovered burned points later dropped below their bar. How often does land that never burned do the same under the same rule? By construction about one control-summer in ten is below its bar, since the bar is the 10th percentile of the controls' index in the bin (partially pooled).
