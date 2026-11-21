@@ -48,3 +48,27 @@ def test_inserted_category_by_hand():
         rule_g.insert_category("A = 1\n", ["6101"])
     with pytest.raises(SystemExit):
         rule_g.insert_category(src + src, ["6101"])
+
+
+def test_fire_family_code_by_hand():
+    """Amendment 3a. Code 1116 joins the fire family: in the code table it gets
+    the family's category and counts as fire, so it is neither management
+    nor in the rule-g rows; in the areas script's text it is added to the
+    one FACTS_FIRE_CODES line, and the burn codes' line is untouched."""
+    frozen = pd.DataFrame({"activity_code": ["4431", "1117"], "activity": ["Plant Trees", "Wildfire"],
+                           "category": ["planting", rule_g.FIRE_CATEGORY], "counts_as": ["management", "fire"],
+                           "records": ["640", "2"], "records_counted_as_management": ["640", "0"]})
+    out = rule_g.code_table(frozen, {"6101": "Wildlife Habitat Prescribed fire"}, {"1116": "Wildland Fire Use"})
+    row = out.set_index("activity_code").loc["1116"]
+    assert row["category"] == rule_g.FIRE_CATEGORY == "fire (in the combined perimeter layer)" and row["counts_as"] == "fire"
+    assert out.loc[out["counts_as"] == "management", "activity_code"].tolist() == ["4431", "6101"]
+    with pytest.raises(SystemExit):
+        rule_g.code_table(frozen, {"1116": "x"}, {"1116": "Wildland Fire Use"})
+    src = 'FACTS_FIRE_CODES = ["1111", "1117"]\nFACTS_BURN_CODES = ["1111"]\n'
+    new = rule_g.insert_fire_codes(src, ["1116"])
+    assert new == 'FACTS_FIRE_CODES = ["1111", "1117", "1116"]\nFACTS_BURN_CODES = ["1111"]\n'
+    assert rule_g.insert_fire_codes(src, []) == src
+    with pytest.raises(SystemExit):
+        rule_g.insert_fire_codes("A = 1\n", ["1116"])
+    with pytest.raises(SystemExit):
+        rule_g.insert_fire_codes(src, ["1117"])
