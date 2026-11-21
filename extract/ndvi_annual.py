@@ -67,7 +67,10 @@ OUT_DIR = str(pp.LANDSAT_DIR)
 SPOTCHECK_PNG = str(pp.FIGURES / "day2_spotcheck.png")
 YEARS_BEFORE = 7                # first summer: ignition year minus 7
 LAST_SUMMER = 2026
-PARALLEL_REQUESTS = 8
+PARALLEL_REQUESTS = 4          # restricted mode's concurrency limit (rule q fix, Nov 21; was 8)
+ATTEMPTS = 8                   # tries per request, waiting 10, 20, ... s between them (was 4)
+TEMPORARY_ERRORS = ("internal error", "timed out", "too many concurrent", "too many requests",
+                    "concurrency limit")   # as extract/harmonization_check.TEMPORARY_ERRORS
 MIN_CLEAR = 3                   # used only for the check 5 report; nothing is dropped
 SEED = 42
 COLUMNS = ["point_id", "summer_year", "ndvi", "nbr", "clear_scenes", "n_l5", "n_l7", "n_l8", "n_l9", "sensor_era"]
@@ -155,13 +158,13 @@ def sample_summer(task):
     """Sample one summer at one fire's points; temporary Earth Engine errors are retried."""
     summer, features = task
     image = summer_image(summer, features)
-    for attempt in range(4):
+    for attempt in range(ATTEMPTS):
         try:
             result = image.reduceRegions(features, ee.Reducer.first(), scale=30).getInfo()["features"]
             break
         except ee.EEException as error:
-            temporary = any(w in str(error).lower() for w in ("internal error", "timed out", "too many concurrent"))
-            if not temporary or attempt == 3:
+            temporary = any(w in str(error).lower() for w in TEMPORARY_ERRORS)
+            if not temporary or attempt == ATTEMPTS - 1:
                 raise
             retries.append(f"summer {summer}: {str(error)[:60]}")
             time.sleep(10 * (attempt + 1))
@@ -188,6 +191,11 @@ for fire in fires.itertuples():
         for pid, lon, lat in zip(here["point_id"], here["longitude"], here["latitude"])
     ])
     summers = range(int(fire.ignition_date[:4]) - YEARS_BEFORE, LAST_SUMMER + 1)
+    # Resume (rule q fix, Nov 21): a fire whose file is already complete is not requested again.
+    saved = f"{OUT_DIR}/point_summer_{fire.event_id}.csv"
+    if os.path.exists(saved) and len(pd.read_csv(saved, usecols=["point_id"])) == len(here) * len(summers):
+        print(f"{fire.fire_name}: already saved, skipped")
+        continue
     with ThreadPoolExecutor(max_workers=PARALLEL_REQUESTS) as pool:
         rows = [row for result in pool.map(sample_summer, [(s, features) for s in summers]) for row in result]
     requests += len(summers)
