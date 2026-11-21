@@ -191,3 +191,36 @@ Line 27 read: "are those `docs/plan.md` records for choosing the 36 (lines 81, 1
 - each group's seeded order;
 - the drawn fires, with any shortfall;
 - the clusters.
+
+## Amendment 2 (Nov 21, 2026)
+
+**Christian decided this amendment on Nov 21, 2026, after the redraw (commit `323f7f5`) and before any extraction. No external fire has been extracted and no external outcome exists. It was written from 13:25 and committed before the extraction started.**
+
+**Why.** Amendment 1's wording for the breakdown, taken from the planning chat, was imprecise. It compared every test fire, forest or shrubland, with the three ecoregions of the 36's shrubland fires. The intent is to compare each test fire with the ecoregions of the 36's fires in its own vegetation group.
+
+### The breakdown, restated
+
+This replaces the first sentence of amendment 1, section 2, and nothing else. Every result under rules j to o is also given, beside the full set, for the test fires that lie inside an ecoregion holding one of the 36's fires of their own vegetation group:
+- **A shrubland test fire** is inside if it lies in ecoregion 6, 8 or 85, as before.
+- **A forest test fire** is inside if it lies in one of the six ecoregions that hold the 36's forest fires:
+  - 1, Coast Range (1 of the 36's forest fires);
+  - 4, Cascades (2);
+  - 5, Sierra Nevada (9);
+  - 8, Southern California Mountains (1);
+  - 9, Eastern Cascades Slopes and Foothills (1);
+  - 78, Klamath Mountains/California High North Coast Range (5).
+
+The vegetation group is the fire's group in the draw (the 50% forest rule). Placement is unchanged: the representative point of the MTBS perimeter, for the 36 and the test fires alike.
+
+**The drawn fires.** 15 of the 20 are inside:
+
+| Group | Inside | Outside |
+|---|---|---|
+| Forest-older | LIME COMPLEX (TELEPHONE), BLUE 2, CANOE, TEHIPITE, FREDS | none |
+| Forest-recent | HAYPRESS, STONE, CZU AUG LIGHTNING, ISLAND | WALLBRIDGE (ecoregion 6) |
+| Shrubland-older | HORSE, PERKINS, SESNON | WHITE, CLOVER (ecoregion 5) |
+| Shrubland-recent | DOLAN, INDIA, KINCADE | STEELE (ecoregion 9), COLES FLAT (ecoregion 14) |
+
+A replacement under rule f is placed by the same rule, from its ecoregion in `extract/external_order.csv`.
+
+**Not changed.** The draw, the screens, rules a to q, amendment 1's other sections and their readings all stand. The column `in_shrubland_ecoregions` in the draw's files keeps amendment 1's meaning; the breakdown is computed from `eco_l3_code` and the vegetation group.
