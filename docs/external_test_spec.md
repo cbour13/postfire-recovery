@@ -24,7 +24,7 @@ Readings for the draw:
   - Older: wildfires with an MTBS ID beginning "CA", ignited 2000-01-01 to 2010-12-31, the 150 largest by acres (`extract/build_older_candidates.py`). After its three named exclusions (MINE/OTAY, LICK and LOCKHEED, each with its reason) 147 remain. That pool, with the land-cover, severity and reburn values measured for it on Nov 6, is `extract/candidates_older.csv`, and it is used as saved.
   - Recent: wildfires touching California, ignited 2017-01-01 to 2020-12-31, the 60 largest by acres (`extract/list_recent_candidates.py`). That list was printed and never saved, so it is queried again now. Its land-cover shares, severity hectares and reburn shares are measured with the same rules as the older pool's. The only differences are the 2016 land-cover map, as for the 36 recent fires, and the MTBS perimeters for the reburn step, which come from the saved California layer `data/external/mtbs_ca/mtbs_ca.gpkg`.
   - Taking the same pools keeps the test fires from the population the 36 came from: large fires.
-- **(reading) The written screens** are those `docs/plan.md` records for choosing the 36 (lines 81, 113, 128 and 133, and the 77-fire shortlist built on them):
+- **(reading) The written screens** are those `docs/plan.md` records for choosing the older 18 (lines 113, 128 and 133, which concern the older picks only, and the 77-fire shortlist built on them; line 81 gives the aim for both groups, "skip fires that burned mostly through towns"). Corrected by amendment 1; for recent fires, amendment 1 replaces them:
   1. a wildfire with an MTBS ID beginning "CA", whose perimeter lies wholly in California (the rule behind MINE/OTAY's exclusion);
   2. its ignition year's severity mosaic has pixels in classes 1 to 4 inside the perimeter (the rule behind LICK's and LOCKHEED's exclusion);
   3. developed land at most 10% (no developed flag: "skip fires that burned mostly through towns");
@@ -115,3 +115,79 @@ This specification. Then:
 - every screen's verdict for every pool fire;
 - each group's seeded order (`extract/external_order.csv`);
 - the drawn 20, with any shortfall (`extract/external_fires.csv`).
+
+## Amendment 1 (Nov 21, 2026)
+
+**Christian decided this amendment on Nov 21, 2026, after the first draw (commit `07e017b`) had been seen. No external fire had been extracted, so no external outcome existed. It was written from 13:10 and committed before the redraw and before any extraction.**
+
+**Why.** A read-only check after the first draw found that the 36 fires' two eras were chosen by different rules.
+- **The older 18** were chosen by hand on Nov 6. They came from the 77-fire shortlist that met the written screens (`docs/plan.md`, lines 128 and 133).
+- **The recent 18** were chosen by hand on Oct 21 (commit `c473d40`), before those screens existed, by the plan's simpler Day 0 recipe (`docs/plan.md`, lines 81, 107 and 109). Seven of them fail the written screens: ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR and COUNTY.
+- **The effect.** The first draw applied the written screens to both eras, so the recent test fires would have been cleaner than the recent training fires.
+- **The change.** Each era's test fires are now drawn by the rules that era's training fires were actually chosen by.
+
+### 1. Screens by era
+
+This replaces the reading "The screens apply to both eras" for recent fires.
+- **Older:** the written screens, unchanged. That is screens 1 to 8 of the readings for the draw, with the conifer-type reading for forest fires.
+- **Recent:** the documented recipe.
+  - MTBS wildfires ignited 2017 to 2020;
+  - among the 60 largest by acres;
+  - wholly in California, by screen 1 with its 1 m² tolerance;
+  - developed land at most 10% (screen 3).
+
+  There is no type, reburn or cover screen, as for the recent 18. Fires are grouped by the 50% forest rule on the 2016 map.
+- **Both eras:** the 5 km ring exclusion of rule b applies.
+- **(reading) "Among the 60 largest by acres"** means the first draw's recent pool: the 60 largest wildfires of 2017 to 2020 touching California, as `extract/list_recent_candidates.py` queries them. "Wholly in California" is then a screen on those 60, as screen 1 is on the older pool.
+- **(reading) Nothing is re-measured.** The redraw reuses the measurements saved with the first draw: land-cover shares, severity hectares, reburn shares and area outside California. No Earth Engine call is made. The ring touches are recomputed from the saved MTBS perimeters and must match the first draw's, or the redraw stops.
+- **(reading) "Wholly in California" keeps the other part of screen 1,** an MTBS ID beginning "CA".
+- **(reading) No severity screen.** The recipe has none. All 60 recent pool fires have severity pixels, so it would remove none. Rule f's stops still apply after extraction.
+
+### 2. A breakdown by ecoregion, reported only, declared before the redraw
+
+Every result under rules j to o is also given for the test fires inside the three EPA Level III ecoregions that hold all of the 36 fires' shrubland fires, beside the full set:
+- 6, Central California Foothills and Coastal Mountains;
+- 8, Southern California Mountains;
+- 85, Southern California/Northern Baja Coast.
+
+The ecoregions are those of the US Level III shapefile, `data/external/epa_eco_l3/us_eco_l3.shp`.
+
+- **Placement** (Christian's ruling, Nov 21, before the redraw). Each fire is placed by a representative point of its MTBS perimeter: a point guaranteed to lie inside it (shapely's representative point, in EPSG:3310). This holds for the 36 and the test fires alike.
+  - Placed this way, the 36's 17 shrubland fires lie in these three ecoregions: 6, 9 and 2 fires.
+  - Placed by centroid, as `model/regions.py` places fires for the model's region check, RANCH falls in 78, Klamath Mountains/California High North Coast Range, which holds 50.6% of its perimeter. The shrubland would then span four ecoregions.
+- **Correction.** The log entry of Nov 21, midday, says the first draw's fires were placed by their centroids. The code used representative points.
+- **(reading) Clusters in the subset** are rule h's clusters among the fires inside. A cluster member outside the three ecoregions is left out.
+- **(reading) Few clusters.** Where the subset has fewer than 3 clusters, an interval by test inversion is not possible (`external_test/frozen_pipeline.interval_possible`), and the estimate is reported alone.
+- **Reported only.** The breakdown changes no rule and no verdict.
+
+### 3. Rule j, a second reference
+
+The lead is also read against the 29-fire validation value: the logistic on set A without the seven fires, +0.034 (-0.009 to 0.077). It comes from `data/results_v2/without_seven/table.csv` (`docs/without_seven_spec.md`) and is read beside +0.061.
+- +0.061 stays the committed benchmark, and rule j's scale is unchanged.
+- **(reading)** Beside rule j's statement, the interval is also stated as smaller than, consistent with, or larger than +0.034, in the same way as for +0.061.
+
+### 4. The redraw
+
+The redraw starts from scratch, with `numpy.random.default_rng(20261121)`, exactly as rule d and its reading commit:
+- the groups in rule c's committed order: forest-older, forest-recent, shrubland-older, shrubland-recent;
+- each group's eligible fires sorted by MTBS ID;
+- the first 5 in each group's seeded order drawn.
+
+What to expect, stated before the redraw:
+- **Forest-older** has the same list and is drawn first, so its order comes out as before.
+- **Shrubland-older** also keeps its list. But it takes the generator after forest-recent, whose list changes, so its order may change.
+
+The first draw's files are kept unchanged and moved to `extract/external_draw_1_superseded/`, with a note marking them superseded. The new draw takes the canonical names. Both draws are logged in `docs/deviations.md`.
+
+### 5. Line 27 corrected
+
+Line 27 read: "are those `docs/plan.md` records for choosing the 36 (lines 81, 113, 128 and 133, ...)". Lines 113, 128 and 133 concern the older picks only, and the line now says so.
+
+### What is committed before anything is extracted, after this amendment
+
+- this amendment;
+- the first draw's files, marked superseded;
+- the redraw's eligible list, with every screen's verdict, which screens apply to each fire, and each pool fire's ecoregion;
+- each group's seeded order;
+- the drawn fires, with any shortfall;
+- the clusters.
