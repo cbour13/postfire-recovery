@@ -194,7 +194,7 @@ Line 27 read: "are those `docs/plan.md` records for choosing the 36 (lines 81, 1
 
 ## Amendment 2 (Nov 21, 2026)
 
-**Christian decided this amendment on Nov 21, 2026, after the redraw (commit `323f7f5`) and before any extraction. No external fire has been extracted and no external outcome exists. It was written from 13:25 and committed before the extraction started.**
+**Christian decided this amendment on Nov 21, 2026, after the redraw (commit `323f7f5`) and before any extraction. No external fire has been extracted and no external outcome exists. It was written from 13:21 and committed at 13:22, before the extraction started.**
 
 **Why.** Amendment 1's wording for the breakdown, taken from the planning chat, was imprecise. It compared every test fire, forest or shrubland, with the three ecoregions of the 36's shrubland fires. The intent is to compare each test fire with the ecoregions of the 36's fires in its own vegetation group.
 
