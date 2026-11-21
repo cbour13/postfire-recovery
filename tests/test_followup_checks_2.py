@@ -11,6 +11,17 @@ Hand-worked:
     One missing year 15 is not judged. A mean exactly at the mean bar counts
     as at or above (indexes 0.5, 0.75, 1.0 against bars 0.75 three times).
     With one summer the rule is the plain one: 0.8 against 0.8 is at the bar.
+  a, equal weight per fire (added later the same morning). Bin 1 to 5:
+    fire F has control-summers 0.2 and 0.9 with control weights 1 and 1,
+    fire G eighteen of 0.5 with weight 1 each. With control weights (the
+    common bar) 0.2 holds 1/20 of the weight, under 0.10, so the 10th
+    percentile is 0.5. With equal weight per fire F's two summers hold half
+    the weight, 0.25 each, so 0.2 reaches 0.10 and the bar is 0.2. Bin 6 to
+    10: F has 0.2 and 0.9 with control weights 1 and 9, G the same eighteen.
+    Keeping control weights within a fire, 0.2 holds 0.1 of F's half, 0.05
+    in all, and the bar is 0.5; with every control-summer of a fire equal it
+    holds 0.25 and the bar is 0.2. When every fire has the same total
+    control weight in a bin, equal weight per fire is the common bar.
   b. Later summers. The first round's four points. A: confirming summer 4,
     later summers 5 to 9 with at-or-above yes, no, yes, no, no: 5 later
     summers, 3 below, 4 successive pairs, 1 pair below twice (8 and 9).
@@ -130,6 +141,40 @@ def test_a_mean_exactly_at_the_mean_bar_counts_and_one_summer_is_the_plain_rule(
     assert judged.tolist() == [True] and above.tolist() == [True]
     judged, above = f2.window_state(np.array([[0.8], [0.79], [np.nan]]), np.array([[0.8], [0.8], [0.8]]))
     assert judged.tolist() == [True, True, False] and above.tolist() == [True, False, False]
+
+
+def _two_fires(f_weights_6_10):
+    rows = []
+    for b, fw in (("1-5", (1.0, 1.0)), ("6-10", f_weights_6_10)):
+        lo = 1 if b == "1-5" else 6
+        rows += [{"event_id": "F", "point_id": f"F{i}", "rel_year": lo, "ri_nbr": v, "weight": w}
+                 for i, (v, w) in enumerate(zip((0.2, 0.9), fw))]
+        rows += [{"event_id": "G", "point_id": f"G{i}", "rel_year": lo, "ri_nbr": 0.5, "weight": 1.0} for i in range(18)]
+    return pd.DataFrame(rows)
+
+
+def test_equal_weight_per_fire_by_hand():
+    c = _two_fires((1.0, 9.0))
+    within = f2.equal_fire_thresholds(c, "nbr", ["F", "G"], within="control weights").drop_duplicates("bin").set_index("bin")
+    equal = f2.equal_fire_thresholds(c, "nbr", ["F", "G"], within="equal").drop_duplicates("bin").set_index("bin")
+    import robustness as rb
+    common = rb.common_thresholds(c, "nbr", ["F", "G"]).drop_duplicates("bin").set_index("bin")
+    assert common.loc["1-5", "tau_pooled"] == 0.5 and common.loc["6-10", "tau_pooled"] == 0.5
+    assert within.loc["1-5", "tau_pooled"] == 0.2 and within.loc["6-10", "tau_pooled"] == 0.5
+    assert equal.loc["1-5", "tau_pooled"] == 0.2 and equal.loc["6-10", "tau_pooled"] == 0.2
+    full = f2.equal_fire_thresholds(c, "nbr", ["F", "G"])
+    assert set(full["event_id"]) == {"F", "G"} and len(full) == 4 and set(full["idx"]) == {"nbr"}
+
+
+def test_equal_weight_per_fire_is_the_common_bar_when_fires_weigh_the_same():
+    c = pd.DataFrame({"event_id": ["F", "F", "G", "G"], "point_id": ["a", "b", "c", "d"], "rel_year": [2] * 4,
+                      "ri_nbr": [0.2, 0.9, 0.5, 0.6], "weight": [1.0, 1.0, 1.0, 1.0]})
+    import robustness as rb
+    common = rb.common_thresholds(c, "nbr", ["F", "G"])
+    for how in ("control weights", "equal"):
+        assert f2.equal_fire_thresholds(c, "nbr", ["F", "G"], within=how)["tau_pooled"].tolist() == common["tau_pooled"].tolist()
+    with pytest.raises(ValueError):
+        f2.equal_fire_thresholds(c, "nbr", ["F", "G"], within="other")
 
 
 # ------------------------------------------------------------------------ b

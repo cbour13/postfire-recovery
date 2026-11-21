@@ -7,7 +7,9 @@ nothing here replaces a registered number.
   a  The common bar with the year-15 state. H4's test on H4's sample with the
      outcome "at or above the bar" judged on the year-15 summer and on the
      mean of years 14 to 16, under the common bar (robustness check k) and,
-     for comparison, each fire's own bar.
+     for comparison, each fire's own bar. a2 (added later the same morning):
+     the same with the common bar pooled with equal weight per fire, and the
+     first passage under that bar.
   b  Fall-back benchmark. The registered recovery rule run on the control
      points with their own fire's bars; the first round's fall-back shares
      for controls beside burned points, and the rate per later summer.
@@ -28,7 +30,7 @@ followup2/. Check e also writes calibration/nbr_l7_to_l8_2013_2018.csv and
 builds data/warehouse_nbrline-2013-2018.duckdb (run_sql.py --nbr-line).
 
 Usage: RESULTS_DIR=data/results_v2 FIGURES_DIR=docs/figures_v2 \\
-       .venv/bin/python analysis/followup_checks_2.py [--only a|b|c|d|e]
+       .venv/bin/python analysis/followup_checks_2.py [--only a|a2|b|c|d|e]
 The script stops if RESULTS_DIR is not set (it would point at the archive).
 """
 import argparse
@@ -85,6 +87,28 @@ def bars_for_years(thresholds, fire, years):
     t = thresholds.pivot(index="event_id", columns="bin", values="tau_pooled")
     fire = pd.Series(np.asarray(fire))
     return np.column_stack([fire.map(t[b]).to_numpy(dtype=float) for b in rm.year_bin(list(years))])
+
+
+def equal_fire_thresholds(control_ri, idx, fires, within="control weights"):
+    """The common bar pooled with equal weight per fire: for each bin, the
+    weighted 10th percentile of all fires' control-summers in the bin, each
+    fire's control-summers together carrying the same total weight. within:
+    "control weights" keeps the control weights' relative sizes inside a fire
+    (each divided by the fire's total control weight in the bin); "equal"
+    gives every control-summer of a fire the same weight (1 over the fire's
+    number of control-summers in the bin). One row per listed fire and bin,
+    as robustness.common_thresholds."""
+    if within not in ("control weights", "equal"):
+        raise ValueError(f"within must be 'control weights' or 'equal', not {within!r}")
+    c = control_ri.assign(bin=rm.year_bin(control_ri["rel_year"]))
+    c = c[c[f"ri_{idx}"].notna() & c["bin"].notna()]
+    rows = []
+    for label, g in c.groupby("bin", sort=True):
+        by_fire = g.groupby("event_id")["weight"]
+        w = g["weight"] / by_fire.transform("sum") if within == "control weights" else 1.0 / by_fire.transform("size")
+        tau = im.weighted_quantile(g[f"ri_{idx}"], w, im.QUANTILE)
+        rows += [{"event_id": f, "idx": idx, "bin": label, "tau_pooled": tau} for f in fires]
+    return pd.DataFrame(rows)
 
 
 def window_state(ri, bars):
@@ -464,6 +488,54 @@ def run_a(con):
                "shrubland_share": k["M3_shrubland_share"], "n_points": k["n_points_h4"], "n_draws": k["n_draws"]}]
     a = pd.DataFrame(beside + rows)
     a.to_csv(OUT / "a_h4_common_bar_state.csv", index=False)
+    return a
+
+
+def run_a_equal(con):
+    """a2: H4's test with the common bar pooled with equal weight per fire,
+    on the first passage and on the state around year 15, beside the common
+    bar pooled with the control weights."""
+    import h4
+    import robustness as rb
+    from points4c import Points
+    pts = Points(con)
+    inp = rb.load_inputs(con)
+    fires = inp.fires["event_id"].tolist()
+    bars = {"common bar (check k), control weights": rb.common_thresholds(inp.control_ri, "nbr", fires),
+            "equal weight per fire, control weights within a fire": equal_fire_thresholds(inp.control_ri, "nbr", fires),
+            "equal weight per fire, every control-summer of a fire equal (the other reading)":
+                equal_fire_thresholds(inp.control_ri, "nbr", fires, within="equal")}
+    forest = (pts.df["veg_group"] == "forest").to_numpy(float)
+    fire = pts.df["event_id"].to_numpy()
+    sample = pts.older & np.isin(pts.severity, (3, 4))
+    rows = []
+    for name, thr in bars.items():
+        by_bin = thr.drop_duplicates("bin").set_index("bin")["tau_pooled"]
+        tau = {f"bar_{b}": by_bin[b] for b in ("1-5", "6-10", "11-15", "16+")}
+        out = pts.outcomes(rb.recovery(inp, thr, "nbr"))
+        r = h4.test_h4(h4.H4Data(pts).build(out, thr, pts.ipcw, "upper"))
+        rows.append({"bar": name, "judged_on": "first passage, recovered by year 15", **r, **tau,
+                     "weights": "area x censoring weight at the settling summer (H4's)"})
+        for judged_on, years in (("the year-15 summer", (15,)), ("the mean of years 14 to 16", WINDOW_YEARS)):
+            ri = np.column_stack([pts.ri_at(t) for t in years])
+            judged, above = window_state(ri, bars_for_years(thr, fire, years))
+            d = fc.state_h4_inputs(pts.older, pts.severity, forest, fire, above, judged, pts.W[:, years[-1] - 1])
+            rows.append({"bar": name, "judged_on": judged_on, **h4.test_h4(d), **tau,
+                         "points_in_h4_sample": int(sample.sum()), "points_judged": int((sample & judged).sum()),
+                         "weights": f"area x censoring weight at year {years[-1]}"})
+    a = pd.DataFrame(rows)
+    # the common bar's rows must equal check k's saved row and check a's
+    k = pd.read_csv(RESULTS / "robustness.csv")
+    k = k[k["variant"] == "common_threshold"].iloc[0]
+    first = a[(a["bar"].str.startswith("common")) & (a["judged_on"].str.startswith("first"))].iloc[0]
+    if abs(first["estimate"] - k["M3_h4"]) > 1e-12 or abs(first["p"] - k["M3_h4_p"]) > 1e-12:
+        raise SystemExit("check k's saved row is not reproduced")
+    saved = pd.read_csv(OUT / "a_h4_common_bar_state.csv")
+    saved = saved[saved["bar"].str.startswith("common") & ~saved["judged_on"].str.startswith("first")].set_index("judged_on")
+    for _, r in a[a["bar"].str.startswith("common") & ~a["judged_on"].str.startswith("first")].iterrows():
+        if abs(r["estimate"] - saved.loc[r["judged_on"], "estimate"]) > 1e-12 or abs(r["p"] - saved.loc[r["judged_on"], "p"]) > 1e-12:
+            raise SystemExit("check a's common-bar rows are not reproduced")
+    a.to_csv(OUT / "a_h4_common_bar_equal_fire_weight.csv", index=False)
     return a
 
 
@@ -954,13 +1026,13 @@ def run_e(con):
 def main(argv=None):
     import manifest
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=["a", "b", "c", "d", "e"])
+    parser.add_argument("--only", choices=["a", "a2", "b", "c", "d", "e"])
     args = parser.parse_args(argv)
     fc.refuse_archive(RESULTS)
     OUT.mkdir(parents=True, exist_ok=True)
     pd.set_option("display.width", 250)
     pd.set_option("display.max_rows", 200)
-    for name, fn in (("a", run_a), ("b", run_b), ("c", run_c), ("d", run_d), ("e", run_e)):
+    for name, fn in (("a", run_a), ("a2", run_a_equal), ("b", run_b), ("c", run_c), ("d", run_d), ("e", run_e)):
         if args.only and args.only != name:
             continue
         start = time.perf_counter()
