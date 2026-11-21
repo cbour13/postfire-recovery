@@ -224,3 +224,38 @@ The vegetation group is the fire's group in the draw (the 50% forest rule). Plac
 A replacement under rule f is placed by the same rule, from its ecoregion in `extract/external_order.csv`.
 
 **Not changed.** The draw, the screens, rules a to q, amendment 1's other sections and their readings all stand. The column `in_shrubland_ecoregions` in the draw's files keeps amendment 1's meaning; the breakdown is computed from `eco_l3_code` and the vegetation group.
+
+## Amendment 3 (Nov 21, 2026)
+
+**Christian decided this amendment on Nov 21, 2026, after extraction and the integrity checks and before any outcome. No external outcome has been computed: no recovery index was read, and the analysis step and the evaluation have not run. It was written from 15:23 and committed before the points and build steps were rerun.**
+
+**Why.** The integrity stage flagged four things before any outcome (log entry of Nov 21, afternoon): what rule g does with code 1116, and three fires that lie outside what the 36 hold.
+
+### a. FACTS code 1116 is a fire code
+
+Code 1116, "Wildland Fire Use", is classed with its family (1117 to 1119) as fire, not management, because it is the fire's own record. Applied as management under rule g, it was the first management event at 609 of CLOVER's 1,000 burned points, 567 of TEHIPITE's and 3 of BLUE 2's.
+- Codes 4344 and 4395 stay management under rule g, as do the other seven codes with no rule: 2360, 4411, 6080, 6101, 6102, 6131 and 6450.
+- **(reading)** As for 1117 to 1119, a 1116 record does not join the combined perimeter layer, where only the prescribed-burn codes 1111 to 1113 go. It counts neither as management nor as a reburn.
+- The points and build steps are rerun for this, through the rule g wrapper (`external_test/rule_g.py`), which leaves every frozen file unchanged. Nothing is extracted again.
+
+### b. CLOVER keeps the frozen date rule; a second reported-only breakdown
+
+CLOVER keeps the frozen date rule: its summer of 2008 is year 1.
+
+Declared now, reported only: every result is also given without CLOVER, SESNON and ISLAND, the three fires flagged at integrity before any outcome.
+- **CLOVER** ignited before June 1, with fire records to September 30 of its ignition year.
+- **SESNON** passes balance at the floor with a largest standardized difference of 0.77, beyond any of the 36.
+- **ISLAND** has 35 kept burned points with a natural record at year 3.
+
+Readings:
+- **(reading)** This is a breakdown of the full set: the 20 fires as run, less the three. It is not crossed with the ecoregion breakdown of amendment 2.
+- **(reading)** Rule h's clusters in it are those among the 17 fires left.
+- **(reading)** "Every result" covers rules j to o, as for the ecoregion breakdown.
+
+### c. Labeled points per fire
+
+Reported only: each fire's score is given with its number of labeled points.
+
+### Not changed
+
+Rules a to q, the draw, amendments 1 and 2 and their readings all stand. The list as run has one replacement under rule f: LOYALTON for COLES FLAT (`extract/external_replacements.csv`). LOYALTON lies in ecoregion 5 and is outside the ecoregion breakdown, as COLES FLAT was.
