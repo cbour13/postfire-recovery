@@ -31,6 +31,9 @@ an ecoregion holding one of the 36's fires of their own vegetation group):
      builds its sample). Reported only.
   o  Sensor gaps: external_test/sensor_gaps.py, run before any outcome.
   p  No adjustment across j and l.
+A second reported-only breakdown (amendment 3b): the full set without CLOVER,
+SESNON and ISLAND. Each fire's score is listed with its number of labeled
+points (amendment 3c).
 
 Clusters are rule h's: test fires whose 5 km areas touch form one cluster
 (extract/external_candidates.clusters on the saved MTBS perimeters). The
@@ -59,6 +62,7 @@ ECO36 = {"forest": {"1", "4", "5", "8", "9", "78"}, "shrubland": {"6", "8", "85"
 N_DRAWS, SEED = 9999, 42
 MAIN_MODEL, MODELS = "logistic", ("logistic", "logistic_x", "hgb_mono")
 CANDIDATES_CSV = ROOT / "extract" / "external_candidates.csv"
+WITHOUT_THREE = ("CLOVER", "SESNON", "ISLAND")   # amendment 3b: flagged at integrity, before any outcome
 
 
 # ------------------------------------------------------------------ the rules
@@ -136,10 +140,21 @@ def subset_clusters(cluster, fires):
 
 # ------------------------------------------------------------- the run's fires
 
-def inside_fires(fires):
-    """The event_ids of a fire list inside the breakdown. Each fire's
-    ecoregion is the draw's (extract/external_candidates.csv, placed by a
-    point inside its perimeter); ECO36 must be the 36's own ecoregions there."""
+def subsets_for(fires, eco):
+    """The full set and the two reported-only breakdowns, name -> event_ids:
+    the fires inside an ecoregion of the 36's fires of their own vegetation
+    group (amendment 2; eco: event_id -> ecoregion code), and the full set
+    without CLOVER, SESNON and ISLAND (amendment 3b)."""
+    every = set(fires["event_id"])
+    inside = {e for e, g in zip(fires["event_id"], fires["veg_group"]) if is_inside(g, eco[e])}
+    rest = set(fires.loc[~fires["fire_name"].isin(WITHOUT_THREE), "event_id"])
+    return {"all test fires": every, "inside the 36's ecoregions (amendment 2)": inside,
+            "without CLOVER, SESNON and ISLAND (amendment 3)": rest}
+
+
+def ecoregions(fires):
+    """Each fire's ecoregion from the draw's file (extract/external_candidates.csv,
+    placed by a point inside its perimeter); ECO36 must be the 36's own there."""
     c = pd.read_csv(CANDIDATES_CSV, dtype={"eco_l3_code": str})
     of36 = c[c["is_one_of_the_36"]]
     found = {g: set(d["eco_l3_code"]) for g, d in of36.groupby("veg_group")}
@@ -149,7 +164,7 @@ def inside_fires(fires):
     missing = sorted(set(fires["event_id"]) - set(eco.index))
     if missing:
         raise SystemExit(f"STOP: no ecoregion for {missing}")
-    return {e for e, g in zip(fires["event_id"], fires["veg_group"]) if is_inside(g, eco[e])}
+    return {e: eco[e] for e in fires["event_id"]}
 
 
 def rule_h_clusters(event_ids):
@@ -164,7 +179,8 @@ def rule_h_clusters(event_ids):
 
 def score_rows(by_fire, fires, cluster, subset, name):
     """Rule j and k rows for one subset of fires."""
-    sev = by_fire[by_fire["model"] == "severity"].set_index("event_id")["recall_20"]
+    sev_rows = by_fire[by_fire["model"] == "severity"].set_index("event_id")
+    sev = sev_rows["recall_20"]
     info = fires.set_index("event_id")
     j_rows, k_rows, fire_rows = [], [], []
     for m in MODELS:
@@ -184,7 +200,9 @@ def score_rows(by_fire, fires, cluster, subset, name):
             fire_rows.append({"subset": name, "model": m, "event_id": e, "fire_name": info.loc[e, "fire_name"],
                               "veg_group": info.loc[e, "veg_group"], "fire_group": info.loc[e, "fire_group"],
                               "cluster": cluster[e], "severity": sev.get(e, np.nan), "score": score.get(e, np.nan),
-                              "lead": diff[e]})
+                              "lead": diff[e],
+                              "labeled_points": int(sev_rows["n"].get(e, 0)) if "n" in sev_rows else np.nan,
+                              "slow_share": sev_rows["slow_share"].get(e, np.nan) if "slow_share" in sev_rows else np.nan})
     return j_rows, k_rows, fire_rows
 
 
@@ -338,8 +356,7 @@ def main(run):
     frozen = fp.load_frozen()
     fires = pd.read_csv(run / "fires.csv")
     cluster = rule_h_clusters(fires["event_id"].tolist())
-    inside = inside_fires(fires)
-    subsets = {"all test fires": set(fires["event_id"]), "inside the 36's ecoregions (amendment 2)": inside}
+    subsets = subsets_for(fires, ecoregions(fires))
     con = duckdb.connect(str(run / "warehouse.duckdb"), read_only=True)
     by_fire = pd.read_csv(results / "scores_by_fire.csv")
     preds = pd.read_parquet(results / "predictions.parquet")
@@ -386,7 +403,7 @@ def main(run):
         tables[key] = pd.DataFrame(out[key])
         tables[key].to_csv(folder / file, index=False)
     (folder / "evaluation.json").write_text(json.dumps({
-        "fires": fires["event_id"].tolist(), "inside": sorted(inside), "clusters": cluster, "benchmarks": list(BENCHMARKS),
+        "fires": fires["event_id"].tolist(), "subsets": {k: sorted(v) for k, v in subsets.items()}, "clusters": cluster, "benchmarks": list(BENCHMARKS),
         "draws": N_DRAWS, "seed": SEED, "checks_against_the_frozen_step": checks,
         "written": pd.Timestamp.now().strftime("%Y-%m-%d %H:%M:%S")}, indent=1) + "\n")
     pd.set_option("display.width", 250)

@@ -21,7 +21,7 @@ A gap is the older satellite's corrected value minus the newer one's. Tables:
 by vegetation group (original tolerance 0.005) and by fifth of level
 (0.01; level is the mean of the pair's two uncorrected values, fifths over
 all pairs of the link, as in extract/band_calibration.gap_tables), for all
-fires and for the fires inside the breakdown. Reported against the
+fires and for each reported-only breakdown (amendments 2 and 3b). Reported against the
 tolerances; there is no pass rule.
 
 Usage: .venv/bin/python external_test/sensor_gaps.py data/results_external/NAME
@@ -112,7 +112,8 @@ def main(run):
     nl = pd.read_csv(NBR_LINE_CSV, float_precision="round_trip").iloc[0]
     line = (float(nl["intercept"]), float(nl["slope"]))
     source = "read_parquet('" + str(run / "raw" / "scenes" / "*" / "*.parquet") + "')"
-    inside = ev.inside_fires(pd.read_csv(run / "fires.csv"))
+    fires = pd.read_csv(run / "fires.csv")
+    subsets = dict(zip(("all", "inside", "without CLOVER, SESNON and ISLAND"), ev.subsets_for(fires, ev.ecoregions(fires)).values()))
     duck = duckdb.connect()
     groups, fifths = [], []
     for name, older, newer, lo, hi in LINKS:
@@ -120,7 +121,7 @@ def main(run):
         print(f"{name}: {len(pairs):,} pairs", flush=True)
         if pairs.empty:
             continue
-        for subset, part in (("all", pairs), ("inside", pairs[pairs["event_id"].isin(inside)])):
+        for subset, part in ((k, pairs[pairs["event_id"].isin(v)]) for k, v in subsets.items()):
             if part.empty:
                 continue
             for v in ("nbr", "ndvi"):

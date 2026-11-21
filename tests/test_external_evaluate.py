@@ -113,3 +113,32 @@ def test_nbr_line_and_gap_tables_by_hand():
     assert f["pairs"].tolist() == [2] * 5
     assert f.loc[1, "gap_mean"] == pytest.approx(0.002) and bool(f.loc[1, "within_0.01"])
     assert f.loc[5, "gap_mean"] == pytest.approx(0.018) and not bool(f.loc[5, "within_0.01"])
+
+
+def test_subsets_by_hand():
+    """Amendment 3b. Five fires: a forest fire in ecoregion 5 (inside), a
+    forest fire in 6 (outside), CLOVER (shrubland, ecoregion 5, outside),
+    SESNON (shrubland, 85, inside) and ISLAND (forest, 78, inside). The full
+    set has 5; the ecoregion breakdown the 3 inside; the breakdown without
+    CLOVER, SESNON and ISLAND the 2 others, whatever their ecoregion."""
+    fires = pd.DataFrame({"event_id": ["a", "b", "c", "s", "i"], "fire_name": ["A", "B", "CLOVER", "SESNON", "ISLAND"],
+                          "veg_group": ["forest", "forest", "shrubland", "shrubland", "forest"]})
+    eco = {"a": "5", "b": "6", "c": "5", "s": "85", "i": "78"}
+    s = ev.subsets_for(fires, eco)
+    assert list(s) == ["all test fires", "inside the 36's ecoregions (amendment 2)",
+                       "without CLOVER, SESNON and ISLAND (amendment 3)"]
+    assert s["all test fires"] == {"a", "b", "c", "s", "i"}
+    assert s["inside the 36's ecoregions (amendment 2)"] == {"a", "s", "i"}
+    assert s["without CLOVER, SESNON and ISLAND (amendment 3)"] == {"a", "b"}
+    assert ev.WITHOUT_THREE == ("CLOVER", "SESNON", "ISLAND")
+
+
+def test_labeled_points_per_fire():
+    """Amendment 3c. A fire with 40 labeled points, severity 0.30 and the
+    model 0.45: its row carries the lead 0.15 and the 40 points."""
+    by_fire = pd.DataFrame({"event_id": ["a", "a", "a", "a"], "model": ["severity", "logistic", "logistic_x", "hgb_mono"],
+                            "recall_20": [0.30, 0.45, 0.40, 0.35], "n": [40, 40, 40, 40], "slow_share": [0.5] * 4})
+    fires = pd.DataFrame({"event_id": ["a"], "fire_name": ["A"], "veg_group": ["forest"], "fire_group": ["older"]})
+    _, _, rows = ev.score_rows(by_fire, fires, {"a": "a"}, {"a"}, "all test fires")
+    main = [r for r in rows if r["model"] == "logistic"][0]
+    assert main["lead"] == pytest.approx(0.15) and main["labeled_points"] == 40 and main["slow_share"] == 0.5
