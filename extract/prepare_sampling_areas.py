@@ -617,7 +617,9 @@ AREAS_GPKG.parent.mkdir(parents=True, exist_ok=True)
 AREAS_GPKG.unlink(missing_ok=True)   # rebuilt in full on every run
 for layer in GEOMETRY_LAYERS:
     gdf = gpd.GeoDataFrame(fires[FIRE_INFO].copy(), geometry=[a[layer] for a in areas], crs=CA_ALBERS)
-    gdf.to_file(AREAS_GPKG, layer=layer, driver="GPKG", engine="pyogrio")
+    # Always MultiPolygon, as every layer of the 36-fire file is: the writer promotes a layer only
+    # when its shapes mix types, so a short fire list would otherwise get Polygons (docs/freeze.md).
+    gdf.to_file(AREAS_GPKG, layer=layer, driver="GPKG", engine="pyogrio", promote_to_multi=True)
 summary.to_csv(SUMMARY_CSV, index=False)
 # The approved code table (FACTS_CODES_CSV) is a fixed input now and is not rewritten.
 print(f"\nSaved {len(GEOMETRY_LAYERS)} layers to {AREAS_GPKG} and {len(summary)} fires to {SUMMARY_CSV}")

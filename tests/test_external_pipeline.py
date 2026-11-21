@@ -179,3 +179,19 @@ def test_linear_predictor_in_padded_blocks():
     assert fp.linear_predictor(X, beta, 2).tolist() == [-1.0, -1.0, -1.0]
     assert fp.linear_predictor(X, beta, 5).tolist() == [-1.0, -1.0, -1.0]
     assert fp.hazard(X, beta, 2) == pytest.approx(1 / (1 + np.e ** 1) * np.ones(3), abs=1e-12)
+
+
+def test_a_lone_polygon_is_written_as_a_one_part_multipolygon(tmp_path):
+    # The sampling-area layers are always MultiPolygon, as in the 36-fire file, so a short fire
+    # list whose perimeters are all simple polygons gets the same geometry type (docs/freeze.md).
+    import geopandas as gpd
+    import shapely
+    square = shapely.Polygon([(0, 0), (30, 0), (30, 30), (0, 30)])
+    path = tmp_path / "a.gpkg"
+    gpd.GeoDataFrame({"event_id": ["A"]}, geometry=[square], crs="EPSG:3310").to_file(
+        path, layer="perimeter", driver="GPKG", engine="pyogrio", promote_to_multi=True)
+    back = gpd.read_file(path, layer="perimeter").geometry.iloc[0]
+    assert back.geom_type == "MultiPolygon" and len(back.geoms) == 1
+    assert shapely.get_coordinates(back).tolist() == shapely.get_coordinates(square).tolist()
+    src = (ROOT / "extract" / "prepare_sampling_areas.py").read_text()
+    assert 'engine="pyogrio", promote_to_multi=True)' in src
