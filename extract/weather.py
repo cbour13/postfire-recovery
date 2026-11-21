@@ -27,10 +27,15 @@ import time
 import ee
 import pandas as pd
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))   # python -I leaves it off the path
+import pipeline_paths as pp  # noqa: E402  (where this run reads and writes; docs/freeze.md)
+
 ee.Initialize(project="postfire-recovery-512320")
 
-FIRES_TABLE = "data/raw/fires_table.csv"
-OUT_DIR = "data/raw/weather"
+FIRES_TABLE = str(pp.FIRES_TABLE_CSV)
+OUT_DIR = str(pp.WEATHER_DIR)
 START, END = "1990-10-01", "2026-09-30"
 BANDS = ["pr", "tmmn", "tmmx"]
 BLOCK_YEARS = 4   # days are requested in blocks; all 36 years at once exceed Earth Engine's memory limit

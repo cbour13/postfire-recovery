@@ -56,11 +56,12 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harmonization_check as hc  # noqa: E402
+import pipeline_paths as pp  # noqa: E402  (where this run reads and writes; docs/freeze.md)
 import harmonize as hz  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-POINTS_CSV = ROOT / "data" / "raw" / "points.csv"
-OUT_DIR = ROOT / "data" / "raw" / "scenes"
+POINTS_CSV = pp.POINTS_CSV
+OUT_DIR = pp.SCENES_DIR
 FIRST_SUMMER, LAST_SUMMER = 1995, 2026
 SUMMERS = {"L5": (1995, 2011), "L7": (1999, 2023), "L8": (2013, 2026), "L9": (2022, 2026)}
 LEVEL1 = {"L5": "LANDSAT/LT05/C02/T1", "L7": "LANDSAT/LE07/C02/T1",

@@ -14,7 +14,12 @@ import os
 import duckdb
 import pandas as pd
 
-WAREHOUSE = "data/warehouse.duckdb"
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))   # python -I leaves it off the path
+import pipeline_paths as pp  # noqa: E402  (where this run reads and writes; docs/freeze.md)
+
+WAREHOUSE = str(pp.RAW_WAREHOUSE)
 
 
 def csv(pattern):
@@ -26,18 +31,18 @@ def csv(pattern):
 
 # Table name: (DuckDB query, the source files it reads).
 TABLES = {
-    "raw_fires_table": (csv("data/raw/fires_table.csv"), ["data/raw/fires_table.csv"]),
-    "raw_fires_list": (csv("extract/fires.csv"), ["extract/fires.csv"]),
-    "raw_points": (csv("data/raw/points.csv"), ["data/raw/points.csv"]),
-    "raw_point_summer": (csv("data/raw/landsat/point_summer_*.csv"),
-                         sorted(glob.glob("data/raw/landsat/point_summer_*.csv"))),
+    "raw_fires_table": (csv(f"{pp.FIRES_TABLE_CSV}"), [f"{pp.FIRES_TABLE_CSV}"]),
+    "raw_fires_list": (csv(f"{pp.FIRES_CSV}"), [f"{pp.FIRES_CSV}"]),
+    "raw_points": (csv(f"{pp.POINTS_CSV}"), [f"{pp.POINTS_CSV}"]),
+    "raw_point_summer": (csv(f"{pp.LANDSAT_DIR}/point_summer_*.csv"),
+                         sorted(glob.glob(f"{pp.LANDSAT_DIR}/point_summer_*.csv"))),
     "raw_weather": ("SELECT regexp_extract(filename, '([^/]+)\\.json$', 1) AS event_id, * EXCLUDE (filename) "
-                    "FROM read_json_auto('data/raw/weather/*.json', filename = true)",
-                    sorted(glob.glob("data/raw/weather/*.json"))),
-    "raw_class_areas": (csv("data/interim/class_areas.csv"), ["data/interim/class_areas.csv"]),
-    "raw_sampling_area_summary": (csv("data/interim/sampling_area_summary.csv"),
-                                  ["data/interim/sampling_area_summary.csv"]),
-    "raw_facts_codes": (csv("data/interim/facts_management_codes.csv"), ["data/interim/facts_management_codes.csv"]),
+                    f"FROM read_json_auto('{pp.WEATHER_DIR}/*.json', filename = true)",
+                    sorted(glob.glob(f"{pp.WEATHER_DIR}/*.json"))),
+    "raw_class_areas": (csv(f"{pp.CLASS_AREAS_CSV}"), [f"{pp.CLASS_AREAS_CSV}"]),
+    "raw_sampling_area_summary": (csv(f"{pp.SUMMARY_CSV}"),
+                                  [f"{pp.SUMMARY_CSV}"]),
+    "raw_facts_codes": (csv(f"{pp.FACTS_CODES_CSV}"), [f"{pp.FACTS_CODES_CSV}"]),
 }
 
 

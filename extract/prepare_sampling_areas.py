@@ -71,21 +71,26 @@ import pandas as pd
 import pyogrio
 import shapely
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))   # python -I leaves it off the path
+import pipeline_paths as pp  # noqa: E402  (where this run reads and writes; docs/freeze.md)
+
 ee.Initialize(project="postfire-recovery-512320")
 
 # The project folder is one level above extract/, where this file lives.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-FIRES_CSV = PROJECT_ROOT / "extract" / "fires.csv"
-EXTERNAL = PROJECT_ROOT / "data" / "external"
+FIRES_CSV = pp.FIRES_CSV
+EXTERNAL = pp.EXTERNAL_LAYERS
 MTBS_CA_GPKG = EXTERNAL / "mtbs_ca" / "mtbs_ca.gpkg"
 CA_BOUNDARY_GPKG = EXTERNAL / "ca_boundary" / "ca_boundary.gpkg"
 FRAP_GDB = EXTERNAL / "frap" / "fire25_1.gdb"
 FACTS_GDB = EXTERNAL / "facts" / "Actv_CommonAttribute_PL_Region05.gdb"
 OWNERSHIP_SHP = EXTERNAL / "ownership" / "Land_Ownership.shp"
 PADUS_GDB = EXTERNAL / "padus" / "PADUS4_1_StateCA.gdb"
-AREAS_GPKG = PROJECT_ROOT / "data" / "interim" / "sampling_areas.gpkg"
-SUMMARY_CSV = PROJECT_ROOT / "data" / "interim" / "sampling_area_summary.csv"
-FACTS_CODES_CSV = PROJECT_ROOT / "data" / "interim" / "facts_management_codes.csv"
+AREAS_GPKG = pp.AREAS_GPKG
+SUMMARY_CSV = pp.SUMMARY_CSV
+FACTS_CODES_CSV = pp.FACTS_CODES_CSV
 
 # Where the files downloaded outside this script came from.
 SOURCE_URLS = {

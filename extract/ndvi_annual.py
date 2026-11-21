@@ -55,11 +55,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))   # python -I leaves it off the path
+import pipeline_paths as pp  # noqa: E402  (where this run reads and writes; docs/freeze.md)
+
 ee.Initialize(project="postfire-recovery-512320")
 
-POINTS_CSV = "data/raw/points.csv"
-OUT_DIR = "data/raw/landsat"
-SPOTCHECK_PNG = "docs/figures/day2_spotcheck.png"
+POINTS_CSV = str(pp.POINTS_CSV)
+OUT_DIR = str(pp.LANDSAT_DIR)
+SPOTCHECK_PNG = str(pp.FIGURES / "day2_spotcheck.png")
 YEARS_BEFORE = 7                # first summer: ignition year minus 7
 LAST_SUMMER = 2026
 PARALLEL_REQUESTS = 8
@@ -269,45 +274,48 @@ print(share.to_string())
 
 # 4 (the step). Spot check: NBR and NDVI by summer for the lowest severity-4 burned point_id
 #    in CUB COMPLEX (CUB) and THOMAS.
-fig, axes = plt.subplots(len(SPOTCHECK_FIRES), 1, figsize=(10, 7.5), facecolor=SURFACE)
+spot_fires = [n for n in SPOTCHECK_FIRES if n in set(points["fire_name"])]   # the spot check's fires, when listed
 spot_notes = []
-for ax, name in zip(axes, SPOTCHECK_FIRES):
-    severe = points[(points["fire_name"] == name) & ~points["is_control"] & (points["severity_class"] == 4)]
-    point_id = severe["point_id"].min()
-    series = data[data["point_id"] == point_id].sort_values("summer_year")
-    ignition = pd.Timestamp(severe["ignition_date"].iloc[0])
-    for index, color in [("nbr", NBR_COLOR), ("ndvi", NDVI_COLOR)]:
-        ax.plot(series["summer_year"], series[index], color=color, linewidth=2, label=index.upper())
-        few = series["clear_scenes"] < MIN_CLEAR
-        ax.scatter(series.loc[~few, "summer_year"], series.loc[~few, index], color=color, s=24, zorder=3)
-        ax.scatter(series.loc[few, "summer_year"], series.loc[few, index], facecolor=SURFACE, edgecolor=color,
-                   s=24, zorder=3)
-        ax.annotate(index.upper(), (series["summer_year"].iloc[-1], series[index].iloc[-1]), color=color,
-                    xytext=(6, 0), textcoords="offset points", va="center", fontsize=9)
-    fire_year = ignition.year + (ignition.dayofyear - 1) / 365
-    ax.axvline(fire_year, color=INK, linestyle="--", linewidth=1)
-    ax.text(fire_year, ax.get_ylim()[1], f" ignition {ignition.date()}", color=INK, fontsize=8, va="top")
-    ax.axvline(2012.5, color=MUTED, linestyle=":", linewidth=1.5)
-    ax.text(2012.5, ax.get_ylim()[0], " Landsat 7 to 8 switch", color=MUTED, fontsize=8, va="bottom")
-    ax.set_title(f"{name}: {point_id} (burned, severity 4)", loc="left", fontsize=10, color=INK)
-    ax.set_facecolor(SURFACE)
-    ax.tick_params(colors=MUTED, labelsize=8)
-    ax.spines[["top", "right"]].set_visible(False)
-    ax.spines[["left", "bottom"]].set_color("#c3c2b7")
-    ax.grid(axis="y", color="#e1e0d9", linewidth=0.5)
-    first_post = ignition.year if ignition < pd.Timestamp(year=ignition.year, month=6, day=1) else ignition.year + 1
-    last_pre = ignition.year if ignition > pd.Timestamp(year=ignition.year, month=8, day=31) else ignition.year - 1
-    before = series.loc[series["summer_year"] <= last_pre, "nbr"].dropna()   # summers that ended before ignition
-    after = series.loc[series["summer_year"] == first_post, "nbr"]
-    spot_notes.append(f"{name} {point_id}: NBR last summer before the fire {before.iloc[-1]:.3f}, "
-                      f"first summer after ({first_post}) {after.iloc[0]:.3f}")
-axes[-1].set_xlabel("Summer (June 1 to August 31)", color=INK, fontsize=9)
-axes[0].legend(frameon=False, fontsize=9, loc="lower left")
-fig.suptitle("Spot check: NBR and NDVI by summer. Hollow markers: fewer than 3 clear scenes.",
-             x=0.01, ha="left", fontsize=10, color=INK)
-fig.tight_layout()
-fig.savefig(SPOTCHECK_PNG, dpi=200, facecolor=SURFACE)
-plt.close(fig)
+if spot_fires:
+    fig, axes = plt.subplots(len(spot_fires), 1, figsize=(10, 7.5), facecolor=SURFACE, squeeze=False)
+    axes = axes[:, 0]
+    for ax, name in zip(axes, spot_fires):
+        severe = points[(points["fire_name"] == name) & ~points["is_control"] & (points["severity_class"] == 4)]
+        point_id = severe["point_id"].min()
+        series = data[data["point_id"] == point_id].sort_values("summer_year")
+        ignition = pd.Timestamp(severe["ignition_date"].iloc[0])
+        for index, color in [("nbr", NBR_COLOR), ("ndvi", NDVI_COLOR)]:
+            ax.plot(series["summer_year"], series[index], color=color, linewidth=2, label=index.upper())
+            few = series["clear_scenes"] < MIN_CLEAR
+            ax.scatter(series.loc[~few, "summer_year"], series.loc[~few, index], color=color, s=24, zorder=3)
+            ax.scatter(series.loc[few, "summer_year"], series.loc[few, index], facecolor=SURFACE, edgecolor=color,
+                       s=24, zorder=3)
+            ax.annotate(index.upper(), (series["summer_year"].iloc[-1], series[index].iloc[-1]), color=color,
+                        xytext=(6, 0), textcoords="offset points", va="center", fontsize=9)
+        fire_year = ignition.year + (ignition.dayofyear - 1) / 365
+        ax.axvline(fire_year, color=INK, linestyle="--", linewidth=1)
+        ax.text(fire_year, ax.get_ylim()[1], f" ignition {ignition.date()}", color=INK, fontsize=8, va="top")
+        ax.axvline(2012.5, color=MUTED, linestyle=":", linewidth=1.5)
+        ax.text(2012.5, ax.get_ylim()[0], " Landsat 7 to 8 switch", color=MUTED, fontsize=8, va="bottom")
+        ax.set_title(f"{name}: {point_id} (burned, severity 4)", loc="left", fontsize=10, color=INK)
+        ax.set_facecolor(SURFACE)
+        ax.tick_params(colors=MUTED, labelsize=8)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.spines[["left", "bottom"]].set_color("#c3c2b7")
+        ax.grid(axis="y", color="#e1e0d9", linewidth=0.5)
+        first_post = ignition.year if ignition < pd.Timestamp(year=ignition.year, month=6, day=1) else ignition.year + 1
+        last_pre = ignition.year if ignition > pd.Timestamp(year=ignition.year, month=8, day=31) else ignition.year - 1
+        before = series.loc[series["summer_year"] <= last_pre, "nbr"].dropna()   # summers that ended before ignition
+        after = series.loc[series["summer_year"] == first_post, "nbr"]
+        spot_notes.append(f"{name} {point_id}: NBR last summer before the fire {before.iloc[-1]:.3f}, "
+                          f"first summer after ({first_post}) {after.iloc[0]:.3f}")
+    axes[-1].set_xlabel("Summer (June 1 to August 31)", color=INK, fontsize=9)
+    axes[0].legend(frameon=False, fontsize=9, loc="lower left")
+    fig.suptitle("Spot check: NBR and NDVI by summer. Hollow markers: fewer than 3 clear scenes.",
+                 x=0.01, ha="left", fontsize=10, color=INK)
+    fig.tight_layout()
+    fig.savefig(SPOTCHECK_PNG, dpi=200, facecolor=SURFACE)
+    plt.close(fig)
 
 pd.set_option("display.width", 250)
 print("\nRows per fire:")

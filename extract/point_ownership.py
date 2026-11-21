@@ -33,10 +33,15 @@ import geopandas as gpd
 import pandas as pd
 import shapely
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))   # python -I leaves it off the path
+import pipeline_paths as pp  # noqa: E402  (where this run reads and writes; docs/freeze.md)
+
 ROOT = Path(__file__).resolve().parents[1]
-POINTS_GPKG = ROOT / "data" / "raw" / "points.gpkg"
-OWNERSHIP_SHP = ROOT / "data" / "external" / "ownership" / "Land_Ownership.shp"
-OUT_CSV = ROOT / "data" / "raw" / "point_ownership.csv"
+POINTS_GPKG = pp.POINTS_GPKG
+OWNERSHIP_SHP = pp.EXTERNAL_LAYERS / "ownership" / "Land_Ownership.shp"
+OUT_CSV = pp.OWNERSHIP_CSV
 CA_ALBERS = "EPSG:3310"
 LAYER_CRS = "EPSG:3857"
 COLUMNS = ["point_id", "owner_agency", "owner_level", "owner_group_raw", "owner_group"]

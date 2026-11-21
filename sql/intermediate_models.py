@@ -352,6 +352,47 @@ def partial_pool(tau_f, se_f, group, tau_pool):
     return sigma2, w, w * tau_f + (1 - w) * pool
 
 
+def frozen_pool(tau_f, se_f, group, tau_pool, sigma2):
+    """Each fire's threshold shrunk toward a pool fitted on other fires (the
+    frozen pipeline for the external test, docs/freeze.md): partial_pool's
+    w_f = sigma2 / (sigma2 + SE_f^2) and tau_hat_f = w_f tau_f + (1 - w_f)
+    tau_pool[group], with tau_pool and sigma2_between given instead of
+    estimated from the fires at hand. The same arithmetic as partial_pool and
+    labels.shrink_to_pool, so fires of the 36 get their stored thresholds."""
+    tau_f = np.asarray(tau_f, dtype=float)
+    se2 = np.asarray(se_f, dtype=float) ** 2
+    w = sigma2 / (sigma2 + se2) if sigma2 > 0 else np.zeros_like(se2)
+    pool = np.array([tau_pool[g] for g in np.asarray(group)], dtype=float)
+    return w * tau_f + (1 - w) * pool
+
+
+def frozen_weight(se_f, sigma2):
+    """frozen_pool's w_f."""
+    se2 = np.asarray(se_f, dtype=float) ** 2
+    return sigma2 / (sigma2 + se2) if sigma2 > 0 else np.zeros_like(se2)
+
+
+def frozen_lookup(table, idx, bin_label):
+    """({vegetation group: tau_pool}, sigma2_between) for one index and bin
+    ("all" for the one threshold per fire) from a frozen pooling table: idx,
+    bin, veg_group, tau_pool, sigma2_between. sigma2_between is one value per
+    index and bin."""
+    rows = table[(table["idx"] == idx) & (table["bin"] == bin_label)]
+    if rows.empty:
+        raise ValueError(f"the frozen pooling table has no rows for {idx}, {bin_label}")
+    sigma2 = rows["sigma2_between"].unique()
+    if len(sigma2) != 1:
+        raise ValueError(f"the frozen pooling table has {len(sigma2)} sigma2_between values for {idx}, {bin_label}")
+    return dict(zip(rows["veg_group"], rows["tau_pool"].astype(float))), float(sigma2[0])
+
+
+def read_frozen_pooling(path):
+    """The frozen pooling table (calibration/frozen/pooling.csv), or None."""
+    if path is None:
+        return None
+    return pd.read_csv(path, dtype={"idx": str, "bin": str, "veg_group": str}, float_precision="round_trip")
+
+
 # ------------------------------------------------------------- the pipeline
 
 def load_kept_points(con):
@@ -507,7 +548,7 @@ def block_table(table, fixed=None):
     return table.assign(block_size_rule_m=rule, block_size_m=size), size
 
 
-def fit_thresholds(ri, weights, xy, block_size, veg_groups):
+def fit_thresholds(ri, weights, xy, block_size, veg_groups, frozen=None):
     """Each fire's own threshold over all post-fire years, its block-bootstrap
     SE, its vegetation group's pool and the shrunk threshold (partial_pool).
 
@@ -515,6 +556,9 @@ def fit_thresholds(ri, weights, xy, block_size, veg_groups):
     is the weighted 10th percentile of the control RI of group g's fires. The
     detail table also has, for report only, tau_f recomputed without the
     control-summers whose RI is at or below 0 (the index was at or below 0).
+    frozen: a frozen pooling table (read_frozen_pooling), or None. When given,
+    tau_pool and sigma2_between come from it (bin "all") instead of from the
+    fires at hand, and each fire is shrunk by frozen_pool.
     """
     post = (ri[ri["is_control"] & (ri["rel_year"] >= 1)]
             .merge(weights[["point_id", "weight"]], on="point_id", validate="many_to_one")
@@ -527,8 +571,11 @@ def fit_thresholds(ri, weights, xy, block_size, veg_groups):
     for idx in INDICES:
         col = f"ri_{idx}"
         rows = post.dropna(subset=[col])
-        tau_pool = {g: weighted_quantile(part[col], part["weight"], QUANTILE)
-                    for g, part in rows.groupby("veg_group")}
+        if frozen is None:
+            tau_pool = {g: weighted_quantile(part[col], part["weight"], QUANTILE)
+                        for g, part in rows.groupby("veg_group")}
+        else:
+            tau_pool, sigma2_frozen = frozen_lookup(frozen, idx, "all")
         fires = []
         for event_id, f in rows.groupby("event_id", sort=True):
             draws = block_bootstrap_quantile(f[col], f["weight"], f["block"], QUANTILE, N_DRAWS, SEED)
@@ -541,8 +588,13 @@ def fit_thresholds(ri, weights, xy, block_size, veg_groups):
                           "tau_f_without_at_or_below_0": weighted_quantile(
                               f.loc[positive, col], f.loc[positive, "weight"], QUANTILE)})
         fires = pd.DataFrame(fires)
-        sigma2, w, tau_hat = partial_pool(fires["tau_f"], fires["se_f"], fires["veg_group"],
-                                          tau_pool)
+        if frozen is None:
+            sigma2, w, tau_hat = partial_pool(fires["tau_f"], fires["se_f"], fires["veg_group"],
+                                              tau_pool)
+        else:
+            sigma2 = sigma2_frozen
+            w = frozen_weight(fires["se_f"], sigma2)
+            tau_hat = frozen_pool(fires["tau_f"], fires["se_f"], fires["veg_group"], tau_pool, sigma2)
         out.append(fires.assign(tau_pool=fires["veg_group"].map(tau_pool), sigma2_between=sigma2,
                                 w_f=w, tau_hat_f=tau_hat, block_size_m=block_size))
     detail = pd.concat(out, ignore_index=True)
@@ -568,7 +620,7 @@ def threshold_by_years(ri, weights):
 
 
 def ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, detail,
-                    veg_groups):
+                    veg_groups, frozen=None):
     """Report only: thresholds of the fires whose target was moved, had their
     weights been exactly balanced instead.
 
@@ -583,7 +635,7 @@ def ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, de
     alt.loc[swap, "weight"] = exact_weights.loc[swap, "weight"]
     trends, _ = fit_control_trends(summers, alt)
     _, alt_detail = fit_thresholds(point_year_ri(summers, trends), alt, xy, block_size,
-                                   veg_groups)
+                                   veg_groups, frozen)
     keys = ["event_id", "idx"]
     cols = ["tau_f", "se_f", "w_f", "tau_hat_f", "tau_pool", "sigma2_between"]
     fires = (balance.groupby("event_id", as_index=False)
@@ -637,11 +689,13 @@ def trend_inclusion(con, screen_scale, trend_cutoff=0.0):
 
 
 def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None, screen_scale="original",
-         trend_cutoff=0.0):
+         trend_cutoff=0.0, frozen_pooling=None):
     """block_size: None for the registered correlogram rule; a number of metres
     fixes it for a robustness build (run_sql.py --block-size). screen_scale
     and trend_cutoff: which value and cutoff leave control-summers out of the
-    trend fit (trend_inclusion)."""
+    trend fit (trend_inclusion). frozen_pooling: the frozen pooling table's
+    path for the external test (run_sql.py --frozen-pooling), or None."""
+    frozen = read_frozen_pooling(frozen_pooling)
     interim = Path(interim)
     interim.mkdir(parents=True, exist_ok=True)
     con = duckdb.connect(str(warehouse))
@@ -675,10 +729,10 @@ def main(warehouse=WAREHOUSE, interim=INTERIM, block_size=None, screen_scale="or
     xy = to_albers(points)
     block, block_size_rule = fit_block_size(ri, xy)
     block, block_size = block_table(block, block_size)
-    thresholds, detail = fit_thresholds(ri, weights, xy, block_size, veg_groups)
+    thresholds, detail = fit_thresholds(ri, weights, xy, block_size, veg_groups, frozen)
     by_years = threshold_by_years(ri, weights)
     sensitivity = ess_sensitivity(summers, weights, exact_weights, balance, xy, block_size, detail,
-                                  veg_groups)
+                                  veg_groups, frozen)
     nonpositive = (detail[["event_id", "idx", "n_control_summers", "n_at_or_below_0", "tau_f",
                            "tau_f_without_at_or_below_0"]]
                    .merge(dropped, on=["event_id", "idx"], suffixes=("_post", "_trend_fit"))
@@ -714,5 +768,6 @@ if __name__ == "__main__":
     parser.add_argument("--block-size", type=float, default=None)
     parser.add_argument("--screen-scale", default="original")
     parser.add_argument("--trend-cutoff", type=float, default=0.0)
+    parser.add_argument("--frozen-pooling", default=None)
     a = parser.parse_args()
-    main(a.warehouse, a.interim, a.block_size, a.screen_scale, a.trend_cutoff)
+    main(a.warehouse, a.interim, a.block_size, a.screen_scale, a.trend_cutoff, a.frozen_pooling)

@@ -32,6 +32,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
+import intermediate_models as im  # noqa: E402  (the frozen pooling of the external test)
 from intermediate_models import (INDICES, N_DRAWS, QUANTILE, SEED, WAREHOUSE, YEAR_BINS,
                                  block_bootstrap_quantile, block_ids, partial_pool, to_albers,
                                  weighted_quantile)
@@ -62,7 +63,7 @@ def year_bins_table():
     })
 
 
-def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED):
+def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED, frozen=None):
     """Each listed fire's threshold per index and years-since-fire bin.
 
     control_ri: one row per kept control-summer, with event_id, veg_group
@@ -81,6 +82,11 @@ def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED):
     fires: the event_ids to use. A fire listed k times (its cluster drawn k
     times in a bootstrap sample) counts k times in tau_pool and
     sigma2_between; the output still has one row per fire.
+
+    frozen: a frozen pooling table (intermediate_models.read_frozen_pooling),
+    or None. When given, each bin's tau_pool and sigma2_between come from it
+    instead of from the listed fires, and each fire is shrunk by
+    intermediate_models.frozen_pool (the external test, docs/freeze.md).
     """
     copies = pd.Series(list(fires)).value_counts()
     rows = control_ri[control_ri["event_id"].isin(copies.index)]
@@ -94,9 +100,12 @@ def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED):
             in_bin = rows[(rows["bin"] == label) & rows[col].notna()]
             if in_bin.empty:
                 continue
-            pool_weight = in_bin["weight"] * in_bin["event_id"].map(copies)
-            tau_pool = {g: weighted_quantile(part[col], pool_weight.loc[part.index], QUANTILE)
-                        for g, part in in_bin.groupby("veg_group")}
+            if frozen is None:
+                pool_weight = in_bin["weight"] * in_bin["event_id"].map(copies)
+                tau_pool = {g: weighted_quantile(part[col], pool_weight.loc[part.index], QUANTILE)
+                            for g, part in in_bin.groupby("veg_group")}
+            else:
+                tau_pool, sigma2 = im.frozen_lookup(frozen, idx, label)
             per_fire = []
             for event_id, f in in_bin.groupby("event_id", sort=True):
                 draws = block_bootstrap_quantile(f[col], f["weight"], f["block"], QUANTILE,
@@ -108,6 +117,12 @@ def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED):
                                  "tau_f": weighted_quantile(f[col], f["weight"], QUANTILE),
                                  "se_f": draws.std(ddof=1)})
             per_fire = pd.DataFrame(per_fire)
+            if frozen is not None:
+                out.append(per_fire.assign(
+                    w_f=im.frozen_weight(per_fire["se_f"], sigma2), tau_pool=per_fire["veg_group"].map(tau_pool),
+                    sigma2_between=sigma2,
+                    tau_pooled=im.frozen_pool(per_fire["tau_f"], per_fire["se_f"], per_fire["veg_group"], tau_pool, sigma2)))
+                continue
             # Pool with each fire repeated as often as it is listed, then keep
             # the first copy of each (the copies get identical values).
             k = per_fire["event_id"].map(copies).to_numpy()
@@ -214,14 +229,17 @@ def disturbance_for_fires(con, fires):
     run_rule(con, "disturbance")
 
 
-def main(warehouse=WAREHOUSE):
+def main(warehouse=WAREHOUSE, frozen_pooling=None):
+    """frozen_pooling: the frozen pooling table's path for the external test
+    (run_sql.py --frozen-pooling), or None."""
+    frozen = im.read_frozen_pooling(frozen_pooling)
     con = duckdb.connect(str(warehouse))
     block_size = con.execute("SELECT DISTINCT block_size_m FROM int_block_size").fetchall()
     assert len(block_size) == 1, "int_block_size should hold one block size"
     block_size = block_size[0][0]
     fires = con.execute("SELECT event_id FROM stg_fires ORDER BY event_id").df()["event_id"].tolist()
 
-    thresholds = binned_thresholds(load_control_ri(con, block_size), fires)
+    thresholds = binned_thresholds(load_control_ri(con, block_size), fires, frozen=frozen)
     # Part B's one threshold per fire, applied in every bin: the comparison.
     con.register("year_bins_frame", year_bins_table())
     single = con.execute("""
@@ -270,4 +288,9 @@ def main(warehouse=WAREHOUSE):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:])
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("warehouse", nargs="?", default=WAREHOUSE)
+    parser.add_argument("--frozen-pooling", default=None)
+    a = parser.parse_args()
+    main(a.warehouse, a.frozen_pooling)

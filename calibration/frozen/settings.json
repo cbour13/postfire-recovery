@@ -1,0 +1,54 @@
+{
+ "written_from": {
+  "warehouse": "data/warehouse.duckdb",
+  "results": "data/results_v2"
+ },
+ "block_size_m": 3000.0,
+ "label_cutoffs": {
+  "forest": 0.61,
+  "shrubland": 0.15
+ },
+ "label": "slow = year-3 recovery index (NBR) below the vegetation group's chosen cutoff",
+ "censoring_lambda": 0.01,
+ "censoring_design_rows": 360832,
+ "threshold_quantile": 0.1,
+ "year_bins": [
+  [
+   "1-5",
+   1,
+   5
+  ],
+  [
+   "6-10",
+   6,
+   10
+  ],
+  [
+   "11-15",
+   11,
+   15
+  ],
+  [
+   "16+",
+   16,
+   null
+  ]
+ ],
+ "screens": {
+  "nbr_low_mean_of_6_summers_below": 0.1,
+  "nbr_baseline_summer_at_or_below": 0.0,
+  "read_by_the_nbr_screens": "original NBR (nbr_raw)",
+  "ndvi_screens": "the corrected NDVI",
+  "source": "sql/staging/stg_point_screen.sql"
+ },
+ "seed": 42,
+ "wild_bootstrap_draws": {
+  "family": 9999,
+  "other": 999
+ },
+ "models": [
+  "logistic",
+  "logistic_x",
+  "hgb_mono"
+ ]
+}

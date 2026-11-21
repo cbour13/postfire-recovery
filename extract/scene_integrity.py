@@ -32,11 +32,12 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import harmonize as hz  # noqa: E402
+import pipeline_paths as pp  # noqa: E402  (docs/freeze.md)
 import scene_export as se  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
-WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
-OUT = ROOT / "data" / "results_v2" / "scene_integrity"
+WAREHOUSE = pp.BUILT_WAREHOUSE
+OUT = pp.SCENE_INTEGRITY_OUT
 STORED = {"L5": (1995, 2011), "L7": (1999, 2012), "L8": (2013, 2026), "L9": (2022, 2026)}
 CONVENTIONS = ("lower", "upper", "mean")
 TOLERANCE = 1e-6

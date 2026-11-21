@@ -40,10 +40,15 @@ import os
 import ee
 import pandas as pd
 
+import sys as _sys
+from pathlib import Path as _Path
+_sys.path.insert(0, str(_Path(__file__).resolve().parent))   # python -I leaves it off the path
+import pipeline_paths as pp  # noqa: E402  (where this run reads and writes; docs/freeze.md)
+
 ee.Initialize(project="postfire-recovery-512320")  # <- your Cloud project ID
 
-FIRES_CSV = "extract/fires.csv"
-OUTPUT_CSV = "data/raw/fires_table.csv"
+FIRES_CSV = str(pp.FIRES_CSV)
+OUTPUT_CSV = str(pp.FIRES_TABLE_CSV)
 
 # MTBS property names we need, and what we call them in our table.
 MTBS_COLUMNS = {
@@ -146,19 +151,19 @@ import numpy as np
 import pyogrio
 import shapely
 
-AREAS_GPKG = "data/interim/sampling_areas.gpkg"
-FACTS_CODES_CSV = "data/interim/facts_management_codes.csv"
-MTBS_CA_GPKG = "data/external/mtbs_ca/mtbs_ca.gpkg"
-FRAP_GDB = "data/external/frap/fire25_1.gdb"
-FACTS_GDB = "data/external/facts/Actv_CommonAttribute_PL_Region05.gdb"
+AREAS_GPKG = str(pp.AREAS_GPKG)
+FACTS_CODES_CSV = str(pp.FACTS_CODES_CSV)
+MTBS_CA_GPKG = str(pp.EXTERNAL_LAYERS / "mtbs_ca" / "mtbs_ca.gpkg")
+FRAP_GDB = str(pp.EXTERNAL_LAYERS / "frap" / "fire25_1.gdb")
+FACTS_GDB = str(pp.EXTERNAL_LAYERS / "facts" / "Actv_CommonAttribute_PL_Region05.gdb")
 FACTS_LAYER = "Actv_CommonAttribute_PL"
-OWNERSHIP_SHP = "data/external/ownership/Land_Ownership.shp"
-PADUS_GDB = "data/external/padus/PADUS4_1_StateCA.gdb"
+OWNERSHIP_SHP = str(pp.EXTERNAL_LAYERS / "ownership" / "Land_Ownership.shp")
+PADUS_GDB = str(pp.EXTERNAL_LAYERS / "padus" / "PADUS4_1_StateCA.gdb")
 PADUS_LAYER = "PADUS4_1Comb_DOD_Trib_NGP_Fee_Desig_Ease_State_CA"
-POINTS_CSV = "data/raw/points.csv"
-POINTS_GPKG = "data/raw/points.gpkg"
-CLASS_AREAS_CSV = "data/interim/class_areas.csv"
-FIGURES_DIR = "docs/figures"
+POINTS_CSV = str(pp.POINTS_CSV)
+POINTS_GPKG = str(pp.POINTS_GPKG)
+CLASS_AREAS_CSV = str(pp.CLASS_AREAS_CSV)
+FIGURES_DIR = str(pp.FIGURES)
 MAP_FIRES = ["THOMAS", "HONEYDEW"]
 
 CA_ALBERS = "EPSG:3310"         # California Albers, in metres
@@ -521,7 +526,7 @@ print(f"\nSaved {len(table)} points to {POINTS_CSV} and {POINTS_GPKG}, and class
 # 7. Check maps: perimeter, burned sampling area, control ring and the points.
 os.makedirs(FIGURES_DIR, exist_ok=True)
 map_paths = []
-for name in MAP_FIRES:
+for name in [n for n in MAP_FIRES if n in set(fires["fire_name"])]:   # the check maps' fires, when listed
     event_id = fires.loc[fires["fire_name"] == name, "event_id"].iloc[0]
     here = points[points["event_id"] == event_id]
     fig, ax = plt.subplots(figsize=(9, 9), facecolor=SURFACE)

@@ -73,9 +73,26 @@ is unchanged).
       the line refitted on 2013 to 2018). The file has the tracked file's
       columns. Such a build goes to data/warehouse_nbrline-<tag>.duckdb.
 
+The frozen pipeline for the external test (run_external.py, docs/freeze.md)
+builds a warehouse for another fire list with these, all together and only
+with --out; a build with any of them is never the main specification:
+  --raw-from PATH        the warehouse holding that list's Day 2 raw tables
+                         (extract/load_raw.py run under PIPELINE_OUT)
+  --corrected PATH       its band-corrected point-summer medians
+  --ownership PATH       its point_ownership.csv
+  --interim PATH         where the Part B report files go
+  --areas PATH           its sampling_areas.gpkg, for the perimeter test
+  --frozen-pooling PATH  tau_pool and sigma2_between from the 36 fires
+                         (calibration/frozen/pooling.csv) instead of from the
+                         listed fires; each fire's own threshold is still its own
+  --skip-test NAME       a SQL test not run (row_counts, whose sizes are the
+                         36 fires'; run_external.py checks the list's own sizes)
+
 Usage: .venv/bin/python run_sql.py [--nbr-correction C] [--ndvi V] [--correction-groups G ...]
                                    [--nbr-screen X] [--screen-scale S] [--trend-cutoff X]
                                    [--block-size M] [--nbr-line PATH] [--out PATH]
+                                   [--raw-from PATH --corrected PATH --ownership PATH --interim PATH
+                                    --areas PATH --frozen-pooling PATH --skip-test NAME]
 """
 import os
 import shutil
@@ -204,10 +221,31 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
 
 
 def main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups=None,
-                       trend_cutoff=0.0, nbr_line=None):
+                       trend_cutoff=0.0, nbr_line=None, external=None):
     return (nbr_screen == DEFAULT_NBR_SCREEN and nbr_correction == DEFAULT_NBR_CORRECTION and ndvi == DEFAULT_NDVI
             and block_size is None and screen_scale == "original" and groups is None and not trend_cutoff
-            and nbr_line is None)
+            and nbr_line is None and not external)
+
+
+EXTERNAL_KEYS = ("raw_from", "corrected", "ownership", "interim", "areas", "frozen_pooling")
+
+
+def external_inputs(args):
+    """The external-test inputs as a dict, or None when none is given; all of
+    them or none (they describe one other fire list)."""
+    given = {k: getattr(args, k) for k in EXTERNAL_KEYS if getattr(args, k) is not None}
+    if not given:
+        if args.skip_test:
+            raise SystemExit("--skip-test is only for the external test's builds")
+        return None
+    missing = [k for k in EXTERNAL_KEYS if k not in given]
+    if missing:
+        raise SystemExit(f"the external test's build needs every one of {EXTERNAL_KEYS}; missing {missing}")
+    if args.out is None:
+        raise SystemExit("the external test's build needs --out")
+    out = {k: Path(v).resolve() for k, v in given.items()}
+    out["skip_tests"] = tuple(args.skip_test or ())
+    return out
 
 
 def line_tag(nbr_line):
@@ -322,35 +360,38 @@ def sample_gate_problems(bad, expected):
 
 
 def start_build(build=BUILD, interim_build=INTERIM_BUILD, nbr_correction=DEFAULT_NBR_CORRECTION,
-                ndvi=DEFAULT_NDVI, groups=None, nbr_line=None):
-    """A fresh build file holding the raw tables; returns a connection to it."""
-    if not WAREHOUSE.exists():
-        raise SystemExit(f"{WAREHOUSE.relative_to(ROOT)} not found: run extract/load_raw.py "
+                ndvi=DEFAULT_NDVI, groups=None, nbr_line=None, external=None):
+    """A fresh build file holding the raw tables; returns a connection to it.
+    external: the external test's inputs (external_inputs), or None."""
+    source = external["raw_from"] if external else WAREHOUSE
+    if not source.exists():
+        raise SystemExit(f"{source} not found: run extract/load_raw.py "
                          "first, which loads the Day 2 raw tables")
     for path in (build, wal(build)):
         path.unlink(missing_ok=True)
     shutil.rmtree(interim_build, ignore_errors=True)
-    interim_build.mkdir()
+    interim_build.mkdir(parents=True)
     con = duckdb.connect(str(build))
-    con.execute(f"ATTACH '{WAREHOUSE}' AS current (READ_ONLY)")
+    con.execute(f"ATTACH '{source}' AS current (READ_ONLY)")
     for table in DAY2_RAW_TABLES:
         con.execute(f"CREATE TABLE {table} AS SELECT * FROM current.{table}")
     con.execute("DETACH current")
-    load_raw_ownership(con)
+    load_raw_ownership(con, external["ownership"] if external else OWNERSHIP_CSV)
     load_nbr_calibration(con, path=nbr_line or NBR_CALIBRATION_CSV)
     load_correction_switches(con, nbr_correction, ndvi, groups)
-    load_corrected_medians(con, required=(nbr_correction == "bandmap" or ndvi == "corrected"))
+    load_corrected_medians(con, path=external["corrected"] if external else CORRECTED_PARQUET,
+                           required=(nbr_correction == "bandmap" or ndvi == "corrected"))
     for table in DAY2_RAW_TABLES + LOADED_RAW_TABLES:
         rows = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
         print(f"{table:<28} {rows:>10,} rows")
     return con
 
 
-def load_raw_ownership(con):
-    """Load data/raw/point_ownership.csv as raw_point_ownership, unchanged."""
+def load_raw_ownership(con, path=OWNERSHIP_CSV):
+    """Load data/raw/point_ownership.csv (or the external test's) as raw_point_ownership, unchanged."""
     con.execute(f"""
         CREATE OR REPLACE TABLE raw_point_ownership AS
-        SELECT * FROM read_csv('{OWNERSHIP_CSV}', header = true, columns = {{
+        SELECT * FROM read_csv('{path}', header = true, columns = {{
             'point_id': 'VARCHAR', 'owner_agency': 'VARCHAR', 'owner_level': 'VARCHAR',
             'owner_group_raw': 'VARCHAR', 'owner_group': 'VARCHAR'}})
     """)
@@ -425,11 +466,22 @@ def run_script(script, *args):
         raise SystemExit(f"{script.name} failed (exit {result.returncode}); see above.")
 
 
-def run_tests(con):
-    """Run every SQL test; return the names of those that returned rows."""
+AREAS_IN_TESTS = "'data/interim/sampling_areas.gpkg'"   # the perimeter test's path, relative to the project root
+
+
+def run_tests(con, areas=None, skip=()):
+    """Run every SQL test; return the names of those that returned rows.
+    areas: another sampling_areas.gpkg for the perimeter test (the external
+    test's fire list); skip: names of tests not run, each reported."""
     failed = []
     for path in sorted(TESTS_DIR.glob("*.sql")):
-        result = con.execute(path.read_text())
+        if path.stem in skip:
+            print(f"skip {path.stem} (run_external.py checks the fire list's own sizes)")
+            continue
+        sql = path.read_text()
+        if areas is not None and AREAS_IN_TESTS in sql:
+            sql = sql.replace(AREAS_IN_TESTS, f"'{areas}'")
+        result = con.execute(sql)
         bad = result.df()
         if len(bad):
             failed.append(path.stem)
@@ -442,9 +494,9 @@ def run_tests(con):
 
 def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_SCREEN,
           nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEFAULT_NDVI, block_size=None, screen_scale="original",
-          groups=None, trend_cutoff=0.0, nbr_line=None):
+          groups=None, trend_cutoff=0.0, nbr_line=None, external=None):
     """Steps 0 to 5, all in build_file; raises SystemExit on any failure."""
-    con = start_build(build_file, interim_build, nbr_correction, ndvi, groups, nbr_line)
+    con = start_build(build_file, interim_build, nbr_correction, ndvi, groups, nbr_line, external)
     line = None if nbr_line is None else read_calibration(nbr_line)   # the screens' translation uses the build's line
     run_sql_files(con, STAGING_DIR, STAGING_FILES,
                   lambda name: staging_sql(name, nbr_screen, screen_scale, line))
@@ -452,14 +504,15 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
 
     # Intermediate models are Python (weights, regressions, bootstrap), so they
     # run as their own scripts once the staging tables are committed.
+    frozen = [] if not external else ["--frozen-pooling", external["frozen_pooling"]]
     run_script(PART_B_SCRIPT, build_file, interim_build, "--screen-scale", screen_scale,
                *([] if block_size is None else ["--block-size", block_size]),
-               *([] if not trend_cutoff else ["--trend-cutoff", trend_cutoff]))
-    run_script(PART_C_SCRIPT, build_file)
+               *([] if not trend_cutoff else ["--trend-cutoff", trend_cutoff]), *frozen)
+    run_script(PART_C_SCRIPT, build_file, *frozen)
 
     con = duckdb.connect(str(build_file))
     run_sql_files(con, MARTS_DIR, MART_FILES)
-    failed = run_tests(con)
+    failed = run_tests(con, external["areas"] if external else None, external["skip_tests"] if external else ())
     if failed:
         con.close()
         raise SystemExit(f"{len(failed)} SQL test(s) failed: {', '.join(failed)}")
@@ -467,6 +520,10 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
     # 5.4) except for exactly the points listed when the NDVI screens moved to
     # the corrected NDVI (Christian's rule of Nov 17, 2026). Robustness builds
     # that change a screen differ by design, so every build reports the count.
+    if external:
+        con.close()
+        print("kept sample: not compared with the archive (another fire list)")
+        return
     bad = kept_sample_mismatches(con)
     con.close()
     if main_specification(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff, nbr_line):
@@ -493,21 +550,22 @@ def describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups,
 
 
 def build_elsewhere(out, nbr_screen, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEFAULT_NDVI, block_size=None,
-                    screen_scale="original", groups=None, trend_cutoff=0.0, nbr_line=None):
+                    screen_scale="original", groups=None, trend_cutoff=0.0, nbr_line=None, external=None):
     """Steps 0 to 5 into out (any build but the main one, or --out); the main
     warehouse, its report files and docs/data_quality.md are not touched."""
     build_file = out.with_name(out.stem + ".tmp.duckdb")
-    interim_build = INTERIM / f"{out.stem}_reports.tmp"
+    interim_root = external["interim"] if external else INTERIM
+    interim_build = interim_root / f"{out.stem}_reports.tmp"
     try:
         build(build_file, interim_build, nbr_screen, nbr_correction, ndvi, block_size, screen_scale,
-              groups, trend_cutoff, nbr_line)
+              groups, trend_cutoff, nbr_line, external)
     except BaseException:
         print(f"Build failed: {out} was not changed; the failed build is in {build_file}.")
         raise
     assert not wal(build_file).exists()
     wal(out).unlink(missing_ok=True)
     os.replace(build_file, out)
-    reports = INTERIM / f"{out.stem}_reports"
+    reports = interim_root / f"{out.stem}_reports"
     shutil.rmtree(reports, ignore_errors=True)
     os.replace(interim_build, reports)
     print(f"wrote {out} ({describe(nbr_screen, nbr_correction, ndvi, block_size, screen_scale, groups, trend_cutoff, nbr_line)}) "
@@ -533,13 +591,21 @@ def main(argv=None):
     parser.add_argument("--nbr-line", default=None,
                         help="read the index-level NBR line from this file instead of the tracked one (exploratory)")
     parser.add_argument("--out", default=None)
+    for key in EXTERNAL_KEYS:
+        parser.add_argument("--" + key.replace("_", "-"), dest=key, default=None,
+                            help="the external test's build only (module docstring)")
+    parser.add_argument("--skip-test", action="append", default=None,
+                        help="the external test's build only: a SQL test not run")
     args = parser.parse_args(argv)
+    external = external_inputs(args)
     groups = None if args.correction_groups is None else tuple(args.correction_groups)
     nbr_line = None if args.nbr_line is None else Path(args.nbr_line).resolve()
     if nbr_line is not None and args.nbr_correction != "indexmap":
         raise SystemExit("--nbr-line only applies with --nbr-correction indexmap")
     out = output_path(args.nbr_screen, args.out, args.nbr_correction, args.ndvi, args.block_size,
                       args.screen_scale, groups, args.trend_cutoff, nbr_line)
+    if external and out == WAREHOUSE:
+        raise SystemExit("the external test's build can never replace the main warehouse")
     start = time.perf_counter()
     # Print each line as it comes, so this script's output stays in order with
     # the scripts it runs.
@@ -550,7 +616,7 @@ def main(argv=None):
     check_file_list(MARTS_DIR, MART_FILES)
     if out != WAREHOUSE:
         build_elsewhere(out, args.nbr_screen, args.nbr_correction, args.ndvi, args.block_size,
-                        args.screen_scale, groups, args.trend_cutoff, nbr_line)
+                        args.screen_scale, groups, args.trend_cutoff, nbr_line, external)
         print(f"built and tested in {time.perf_counter() - start:.1f} s")
         return
 
