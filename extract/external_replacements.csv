@@ -1,0 +1,2 @@
+rule,group,replaced_event_id,replaced_fire,reason,replacement_event_id,replacement_fire,replacement_seeded_rank,replacement_role,found_at
+f,shrubland-recent,CA3606211763420200821,COLES FLAT,failed balance at the build: 117 kept burned points and 27 kept controls; 27.0 effective controls against the floor of 100 (worst standardized difference 2.87),CA3968112017120200814,LOYALTON,6,replacement 1,"2026-11-21 14:43, build step of run external_test_2026-11-21"
