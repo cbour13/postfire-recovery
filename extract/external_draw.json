@@ -1,4 +1,7 @@
 {
+ "draw": 2,
+ "amendment": "docs/external_test_spec.md, amendment 1 (commit cf2c412)",
+ "supersedes": "extract/external_draw_1_superseded",
  "seed": 20261121,
  "group_order": [
   "forest-older",
@@ -7,15 +10,19 @@
   "shrubland-recent"
  ],
  "per_group": 5,
+ "screens": {
+  "older": "written screens",
+  "recent": "recent recipe (amendment 1)"
+ },
  "pool": {
   "older": 147,
   "recent": 60
  },
  "eligible": {
   "forest-older": 6,
-  "forest-recent": 7,
+  "forest-recent": 12,
   "shrubland-older": 12,
-  "shrubland-recent": 4
+  "shrubland-recent": 12
  },
  "drawn": {
   "forest-older": [
@@ -26,51 +33,128 @@
    "CA3878712031820041013"
   ],
   "forest-recent": [
-   "CA4027912076220200817",
-   "CA3726212222320200816",
-   "CA4130712105620170725",
+   "CA4145212338020170811",
+   "CA4139512105720180815",
    "CA3867312307820200817",
-   "CA4178612347520170812"
+   "CA3726212222320200816",
+   "CA4143512316220170626"
   ],
   "shrubland-older": [
-   "CA3360111698220031026",
-   "CA3985512266920080612",
+   "CA3498611843120070624",
    "CA3271711662220060723",
-   "CA3430711860420081013",
-   "CA3382311769020060206"
+   "CA3613311808420080531",
+   "CA3485111969520060619",
+   "CA3430711860420081013"
   ],
   "shrubland-recent": [
    "CA3612312160220200819",
-   "CA4169912147720200722",
+   "CA3337911735120200609",
    "CA4185212099120170726",
-   "CA3968112017120200814"
+   "CA3606211763420200821",
+   "CA3879612276720191023"
   ]
  },
  "shortfall": {
   "forest-older": 0,
   "forest-recent": 0,
   "shrubland-older": 0,
-  "shrubland-recent": 1
+  "shrubland-recent": 0
  },
- "clusters_among_drawn": 18,
- "check_recent36_remeasured_largest_gap": {
-  "pct_evergreen_forest": 0.0,
-  "pct_other_forest": 0.0,
-  "pct_shrub": 0.0,
-  "pct_grass": 0.0,
-  "pct_developed": 0.0,
-  "ha_sev1": 0.0,
-  "ha_sev2": 0.0,
-  "ha_sev3": 0.0,
-  "ha_sev4": 0.0,
-  "reburn_share_full": 0.0,
-  "reburn_share_6yr": 0.0
+ "clusters_among_drawn": 17,
+ "shrubland_ecoregions": [
+  "6",
+  "8",
+  "85"
+ ],
+ "drawn_inside_shrubland_ecoregions": 7,
+ "drawn_outside_shrubland_ecoregions": {
+  "CA4042112309620080620": "LIME COMPLEX (TELEPHONE) (Klamath Mountains/California High North Coast Range)",
+  "CA4161412365820080621": "SISKIYOU-BLUE 2 COMPLEX (BLUE 2) (Klamath Mountains/California High North Coast Range)",
+  "CA4025912391820030903": "CANOE (Coast Range)",
+  "CA3694111881120080719": "TEHIPITE (Sierra Nevada)",
+  "CA3878712031820041013": "FREDS (Sierra Nevada)",
+  "CA4145212338020170811": "HAYPRESS (Klamath Mountains/California High North Coast Range)",
+  "CA4139512105720180815": "STONE (Eastern Cascades Slopes and Foothills)",
+  "CA3726212222320200816": "CZU AUG LIGHTNING (Coast Range)",
+  "CA4143512316220170626": "ISLAND (Klamath Mountains/California High North Coast Range)",
+  "CA3498611843120070624": "WHITE (Sierra Nevada)",
+  "CA3613311808420080531": "CLOVER (Sierra Nevada)",
+  "CA4185212099120170726": "STEELE (Eastern Cascades Slopes and Foothills)",
+  "CA3606211763420200821": "COLES FLAT (Mojave Basin and Range)"
+ },
+ "first_draw": {
+  "eligible": {
+   "forest-older": 6,
+   "forest-recent": 7,
+   "shrubland-older": 12,
+   "shrubland-recent": 4
+  },
+  "drawn": {
+   "forest-older": [
+    "CA4042112309620080620",
+    "CA4161412365820080621",
+    "CA4025912391820030903",
+    "CA3694111881120080719",
+    "CA3878712031820041013"
+   ],
+   "forest-recent": [
+    "CA4027912076220200817",
+    "CA3726212222320200816",
+    "CA4130712105620170725",
+    "CA3867312307820200817",
+    "CA4178612347520170812"
+   ],
+   "shrubland-older": [
+    "CA3360111698220031026",
+    "CA3985512266920080612",
+    "CA3271711662220060723",
+    "CA3430711860420081013",
+    "CA3382311769020060206"
+   ],
+   "shrubland-recent": [
+    "CA3612312160220200819",
+    "CA4169912147720200722",
+    "CA4185212099120170726",
+    "CA3968112017120200814"
+   ]
+  },
+  "kept": {
+   "forest-older": [
+    "CA4042112309620080620",
+    "CA4161412365820080621",
+    "CA4025912391820030903",
+    "CA3694111881120080719",
+    "CA3878712031820041013"
+   ],
+   "forest-recent": [
+    "CA3867312307820200817",
+    "CA3726212222320200816"
+   ],
+   "shrubland-older": [
+    "CA3271711662220060723",
+    "CA3430711860420081013"
+   ],
+   "shrubland-recent": [
+    "CA3612312160220200819",
+    "CA4185212099120170726"
+   ]
+  }
+ },
+ "checks": {
+  "pool_is_the_first_draws": true,
+  "ring_touches_equal_the_first_draws": true,
+  "vegetation_groups_and_types_equal_the_first_draws": true,
+  "the_36_shrubland_ecoregions": [
+   "6",
+   "8",
+   "85"
+  ]
  },
  "inputs_sha256": {
-  "extract/candidates_older.csv": "81f2fb8a6c6d315b1bcd9c541fe118c935b146ce3cf957829a0ed4dda9ca2360",
+  "extract/external_draw_1_superseded/external_candidates.csv": "70e846675805823bd7bb3b1ef40d09e5a1912c2e773f7ab5614ac70455aed649",
   "extract/fires.csv": "4ddeb042e1f3d012577311d0a770aae27644bbbb8b077368efc232be3d1e628e",
   "data/external/mtbs_ca/mtbs_ca.gpkg": "113db744918f87474dbe154f32899f17b6f21a4e6666da5fa8bd3cce4136c39f",
-  "data/external/ca_boundary/ca_boundary.gpkg": "74bf6f62c54098e14369d09eb5fb42f46a386068610e47296eba9ca6131e73d7"
+  "data/external/epa_eco_l3/us_eco_l3.shp": "b7519b2cbd5a82d9641ed8e353bb5d3c1a0708acd8e9eb7059f1efd9744f778d"
  },
- "written": "2026-11-21 12:06:29"
+ "written": "2026-11-21 13:14:33"
 }

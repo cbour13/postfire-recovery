@@ -1,30 +1,43 @@
-group,seeded_rank,event_id,fire_name,drawn,role
-forest-older,1,CA4042112309620080620,LIME COMPLEX (TELEPHONE),True,drawn
-forest-older,2,CA4161412365820080621,SISKIYOU-BLUE 2 COMPLEX (BLUE 2),True,drawn
-forest-older,3,CA4025912391820030903,CANOE,True,drawn
-forest-older,4,CA3694111881120080719,TEHIPITE,True,drawn
-forest-older,5,CA3878712031820041013,FREDS,True,drawn
-forest-older,6,CA4076312356020080620,HELLS HALF FIRE (HALF),False,replacement 1
-forest-recent,1,CA4027912076220200817,SHEEP,True,drawn
-forest-recent,2,CA3726212222320200816,CZU AUG LIGHTNING,True,drawn
-forest-recent,3,CA4130712105620170725,COVE,True,drawn
-forest-recent,4,CA3867312307820200817,WALLBRIDGE,True,drawn
-forest-recent,5,CA4178612347520170812,OAK,True,drawn
-forest-recent,6,CA3855412253120200927,GLASS,False,replacement 1
-forest-recent,7,CA4145212338020170811,HAYPRESS,False,replacement 2
-shrubland-older,1,CA3360111698220031026,MOUNTAIN,True,drawn
-shrubland-older,2,CA3985512266920080612,WHISKEY,True,drawn
-shrubland-older,3,CA3271711662220060723,HORSE,True,drawn
-shrubland-older,4,CA3430711860420081013,SESNON,True,drawn
-shrubland-older,5,CA3382311769020060206,SIERRA,True,drawn
-shrubland-older,6,CA3684811827920070706,INYO COMPLEX (OAK),False,replacement 1
-shrubland-older,7,CA3508611531720050622,HACKBERRY COMPLEX,False,replacement 2
-shrubland-older,8,CA3613311808420080531,CLOVER,False,replacement 3
-shrubland-older,9,CA3457611822820100729,CROWN,False,replacement 4
-shrubland-older,10,CA3498611843120070624,WHITE,False,replacement 5
-shrubland-older,11,CA3485111969520060619,PERKINS,False,replacement 6
-shrubland-older,12,CA3848811946420020615,CANNON,False,replacement 7
-shrubland-recent,1,CA3612312160220200819,DOLAN,True,drawn
-shrubland-recent,2,CA4169912147720200722,CALDWELL,True,drawn
-shrubland-recent,3,CA4185212099120170726,STEELE,True,drawn
-shrubland-recent,4,CA3968112017120200814,LOYALTON,True,drawn
+group,seeded_rank,event_id,fire_name,drawn,role,eco_l3_code,eco_l3_name,in_shrubland_ecoregions
+forest-older,1,CA4042112309620080620,LIME COMPLEX (TELEPHONE),True,drawn,78,Klamath Mountains/California High North Coast Range,False
+forest-older,2,CA4161412365820080621,SISKIYOU-BLUE 2 COMPLEX (BLUE 2),True,drawn,78,Klamath Mountains/California High North Coast Range,False
+forest-older,3,CA4025912391820030903,CANOE,True,drawn,1,Coast Range,False
+forest-older,4,CA3694111881120080719,TEHIPITE,True,drawn,5,Sierra Nevada,False
+forest-older,5,CA3878712031820041013,FREDS,True,drawn,5,Sierra Nevada,False
+forest-older,6,CA4076312356020080620,HELLS HALF FIRE (HALF),False,replacement 1,78,Klamath Mountains/California High North Coast Range,False
+forest-recent,1,CA4145212338020170811,HAYPRESS,True,drawn,78,Klamath Mountains/California High North Coast Range,False
+forest-recent,2,CA4139512105720180815,STONE,True,drawn,9,Eastern Cascades Slopes and Foothills,False
+forest-recent,3,CA3867312307820200817,WALLBRIDGE,True,drawn,6,Central California Foothills and Coastal Mountains,True
+forest-recent,4,CA3726212222320200816,CZU AUG LIGHTNING,True,drawn,1,Coast Range,False
+forest-recent,5,CA4143512316220170626,ISLAND,True,drawn,78,Klamath Mountains/California High North Coast Range,False
+forest-recent,6,CA4005312066920190904,WALKER,False,replacement 1,5,Sierra Nevada,False
+forest-recent,7,CA4130712105620170725,COVE,False,replacement 2,9,Eastern Cascades Slopes and Foothills,False
+forest-recent,8,CA3855412253120200927,GLASS,False,replacement 3,6,Central California Foothills and Coastal Mountains,True
+forest-recent,9,CA4178612347520170812,OAK,False,replacement 4,78,Klamath Mountains/California High North Coast Range,False
+forest-recent,10,CA4195612355120180715,NATCHEZ,False,replacement 5,78,Klamath Mountains/California High North Coast Range,False
+forest-recent,11,CA4027912076220200817,SHEEP,False,replacement 6,5,Sierra Nevada,False
+forest-recent,12,CA3838712252020171009,NUNS,False,replacement 7,6,Central California Foothills and Coastal Mountains,True
+shrubland-older,1,CA3498611843120070624,WHITE,True,drawn,5,Sierra Nevada,False
+shrubland-older,2,CA3271711662220060723,HORSE,True,drawn,85,Southern California/Northern Baja Coast,True
+shrubland-older,3,CA3613311808420080531,CLOVER,True,drawn,5,Sierra Nevada,False
+shrubland-older,4,CA3485111969520060619,PERKINS,True,drawn,8,Southern California Mountains,True
+shrubland-older,5,CA3430711860420081013,SESNON,True,drawn,85,Southern California/Northern Baja Coast,True
+shrubland-older,6,CA3382311769020060206,SIERRA,False,replacement 1,85,Southern California/Northern Baja Coast,True
+shrubland-older,7,CA3360111698220031026,MOUNTAIN,False,replacement 2,85,Southern California/Northern Baja Coast,True
+shrubland-older,8,CA3985512266920080612,WHISKEY,False,replacement 3,6,Central California Foothills and Coastal Mountains,True
+shrubland-older,9,CA3684811827920070706,INYO COMPLEX (OAK),False,replacement 4,5,Sierra Nevada,False
+shrubland-older,10,CA3848811946420020615,CANNON,False,replacement 5,5,Sierra Nevada,False
+shrubland-older,11,CA3457611822820100729,CROWN,False,replacement 6,8,Southern California Mountains,True
+shrubland-older,12,CA3508611531720050622,HACKBERRY COMPLEX,False,replacement 7,14,Mojave Basin and Range,False
+shrubland-recent,1,CA3612312160220200819,DOLAN,True,drawn,6,Central California Foothills and Coastal Mountains,True
+shrubland-recent,2,CA3337911735120200609,INDIA,True,drawn,85,Southern California/Northern Baja Coast,True
+shrubland-recent,3,CA4185212099120170726,STEELE,True,drawn,9,Eastern Cascades Slopes and Foothills,False
+shrubland-recent,4,CA3606211763420200821,COLES FLAT,True,drawn,14,Mojave Basin and Range,False
+shrubland-recent,5,CA3879612276720191023,KINCADE,True,drawn,6,Central California Foothills and Coastal Mountains,True
+shrubland-recent,6,CA3968112017120200814,LOYALTON,False,replacement 1,5,Sierra Nevada,False
+shrubland-recent,7,CA3609512052220200713,MINERAL,False,replacement 2,6,Central California Foothills and Coastal Mountains,True
+shrubland-recent,8,CA3656312164020200816,RIVER,False,replacement 3,6,Central California Foothills and Coastal Mountains,True
+shrubland-recent,9,CA3742412156820200816,SCU LIGHTNING COMPLEX,False,replacement 4,6,Central California Foothills and Coastal Mountains,True
+shrubland-recent,10,CA4169912147720200722,CALDWELL,False,replacement 5,9,Eastern Cascades Slopes and Foothills,False
+shrubland-recent,11,CA3530111559820200815,DOME,False,replacement 6,14,Mojave Basin and Range,False
+shrubland-recent,12,CA3589912026320170710,GARZA,False,replacement 7,6,Central California Foothills and Coastal Mountains,True

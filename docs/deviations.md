@@ -110,3 +110,31 @@ Criterion for all of them, as stated in the brief: the highest-quality project, 
     In recent shrubland the logistic's lead is 0.311 on HOLY and BOBCAT (10 folds), against 0.208 on all 8 fires.
   - *Scoring only.* The models, their tuning, the label cutoffs and the censoring models behind the test weights were trained with the seven; only the scoring leaves them out.
   - *Unchanged.* No registered number changes, and `docs/findings_v2.md` is not edited. No frozen file and nothing on the external test's path changed: the 307 frozen files verify against the freeze manifest.
+- **2026-11-21 (correction to the midday entry on the external test's draw).** That entry says the fires were placed in EPA Level III ecoregions "by the EPA Level III ecoregion of their centroids". The code placed each fire by a representative point of its MTBS perimeter, a point that always lies inside it, not by its centroid.
+  - *Representative points:* the 36 fires' shrubland fires lie in three ecoregions, 6, 8 and 85.
+  - *Centroids,* as `model/regions.py` uses: RANCH falls in 78, Klamath Mountains/California High North Coast Range, and the shrubland spans four.
+  - *Since then:* Christian ruled before the redraw that representative points define the breakdown of amendment 1.
+- **2026-11-21 (early afternoon; amendment 1 to the external test and the redraw, decided by Christian after the first draw was seen and before any extraction; no external outcome exists).**
+  - *Why.* A read-only check found that the 36 fires' two eras were chosen by different rules.
+    - The older 18 were chosen by hand on Nov 6 from the shortlist that met the written screens (`docs/plan.md`, lines 128 and 133).
+    - The recent 18 were chosen by hand on Oct 21 (commit `c473d40`), before those screens existed, by the plan's Day 0 recipe (`docs/plan.md`, lines 81, 107 and 109). Seven of them fail the written screens.
+  - *Amendment.* `docs/external_test_spec.md`, amendment 1, was committed at 13:11 (`cf2c412`), before the redraw. Its rules:
+    - older fires keep the written screens;
+    - recent fires take the recipe: the 60 largest MTBS wildfires of 2017 to 2020, wholly in California (1 m²), developed land at most 10%, with no type, reburn or cover screen;
+    - the 5 km ring exclusion applies to both eras;
+    - a reported-only breakdown on the test fires inside ecoregions 6, 8 and 85, placed by representative point;
+    - rule j's lead is also read against the 29-fire validation value, +0.034 (-0.009 to 0.077), with +0.061 kept as the benchmark;
+    - line 27 of the spec is corrected.
+  - *First draw* (`07e017b`, superseded). The written screens applied to both eras.
+    - Eligible: forest-older 6, forest-recent 7, shrubland-older 12, shrubland-recent 4.
+    - Drawn: 19 fires in 18 clusters, with shrubland-recent short by 1.
+    - Its five files are kept byte for byte in `extract/external_draw_1_superseded/`, with a note.
+  - *Redraw* (`extract/external_redraw.py`, tests first in `tests/test_external_redraw.py`). It reuses the first draw's pool and measurements; nothing was re-measured, and no Earth Engine call was made. It uses `numpy.random.default_rng(20261121)` with the groups in the committed order.
+    - Checks, all passed: the pool equals the first draw's; the ring touches, recomputed from the perimeters, equal the first draw's; the vegetation groups and types recomputed from the saved shares equal the first draw's; the 36's shrubland lies in ecoregions 6, 8 and 85.
+    - Eligible: forest-older 6, forest-recent 12, shrubland-older 12, shrubland-recent 12.
+    - Drawn: 20 fires in 17 clusters, with no shortfall.
+    - Forest-older is the same five fires, in the same order. Shrubland-older keeps its list, but its order changed, as stated in advance, because it takes the generator after forest-recent.
+    - 11 of the 20 were also in the first draw.
+    - 7 of the 20 lie inside the three ecoregions.
+    - Files: `extract/external_candidates.csv`, `external_order.csv`, `external_fires.csv`, `external_clusters.csv`, `external_draw.json`.
+  - *Code.* `extract/external_candidates.py` gains `screens_by_era`. Its `main()` now stops unless `--first-draw` is passed, so it can't write the superseded draw over the canonical files.

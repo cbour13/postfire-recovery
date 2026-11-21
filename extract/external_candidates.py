@@ -25,7 +25,16 @@ group's seeded order, the replacement order), extract/external_fires.csv
 run_external.py), extract/external_clusters.csv and
 extract/external_draw.json (counts, shortfalls, checks, file checksums).
 
-Usage: .venv/bin/python -I extract/external_candidates.py
+Amendment 1 (docs/external_test_spec.md, Nov 21, after this file's draw was
+seen and before any extraction) draws each era by the rules its training
+fires were chosen by: the written screens for older fires, the documented
+Day 0 recipe for recent ones (screens_by_era). The redraw is
+extract/external_redraw.py, on the measurements this file saved; this
+file's own draw is kept in extract/external_draw_1_superseded/. main() is
+stopped so that it cannot write the superseded draw over the canonical files
+again; its run is commit 07e017b.
+
+Usage (first draw only, superseded): .venv/bin/python -I extract/external_candidates.py --first-draw
 """
 import hashlib
 import json
@@ -101,6 +110,22 @@ def screens(row):
         "dominant_cover_at_least_60": (forest if group == "forest" else row["pct_shrub"]) >= 60,
         "conifer_or_chaparral": kind == ("conifer" if group == "forest" else "chaparral"),
     }
+
+
+RECENT_SCREENS = ("wildfire_wholly_in_california", "developed_at_most_10")
+
+
+def screens_by_era(row):
+    """The screens that apply to a pool fire under amendment 1: every written
+    screen for an older fire; for a recent fire the documented recipe, wholly
+    in California (screen 1, an MTBS ID beginning "CA" and at most 1 m2
+    outside) and developed land at most 10% (screen 3)."""
+    verdicts = screens(row)
+    if row["fire_group"] == "older":
+        return verdicts
+    if row["fire_group"] == "recent":
+        return {k: verdicts[k] for k in RECENT_SCREENS}
+    raise ValueError(f"unknown fire group {row['fire_group']!r}")
 
 
 def rings_touch(a, b, ring_m=RING_M):
@@ -220,6 +245,10 @@ def repair(layer):
 
 
 def main():
+    if "--first-draw" not in sys.argv[1:]:
+        raise SystemExit("superseded by amendment 1: the draw is extract/external_redraw.py. This file's draw (commit "
+                         "07e017b) is kept in extract/external_draw_1_superseded/; pass --first-draw to rerun it, which "
+                         "queries Earth Engine and writes over the canonical files")
     import ee
     import geopandas as gpd
     ee.Initialize(project=EE_PROJECT)
