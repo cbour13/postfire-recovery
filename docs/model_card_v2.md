@@ -11,6 +11,8 @@
 
 It ranks the points of one burned area by their risk of slow recovery, from values known within about a year of the fire (`docs/model_spec.md`, section 3). The model is a logistic regression on ten columns, feature set A. The registered one-standard-error rule picks it, and Christian confirmed the choice on Nov 18, 2026 (`docs/deviations.md`).
 
+**Scope.** The model's gain over severity is in shrubland fires. It was found in validation and confirmed on the external test (+0.0644 over all test fires, +0.0988 over the shrubland ones; section 7.1). The shrubland fires it was trained on are chaparral-type fires in three ecoregions: Central California Foothills and Coastal Mountains, Southern California Mountains, and Southern California/Northern Baja Coast. Shrubland elsewhere, such as the Sierra Nevada, may recover less, and the test held only four shrubland fires outside them, three in the Sierra Nevada. In forest fires it adds little to severity, and on the year-15 outcome it adds nothing measurable.
+
 "Slow" is defined in section 4. The score that every comparison uses is defined in section 7.
 
 ## 2. Read this first
@@ -154,6 +156,27 @@ Source: `primary.csv`, `fold_sd.csv`.
 Source: `outcome.csv`.
 
 The two scores agree on the pick: the same rule read on the outcome score also picks the logistic on set A. They disagree on which models beat severity: five comparisons on the primary score after adjustment, none on the outcome score.
+
+### 7.1 The external test: 20 fires drawn at random, evaluated once
+
+The saved fits were frozen and scored on 20 fires that played no part in any choice, by rules written before any fire was drawn (`docs/external_test_spec.md`). The evaluation ran once, on Nov 21, 2026. How the fires were drawn, the three dated amendments and the per-fire table are in `docs/findings_v2.md` (External test). The 20 fires form 17 clusters; one fire has no slow labeled point and no score.
+
+**Primary score, lead over severity alone.** The interval resamples the test clusters (9,999 draws). Pre-set reading: an interval "entirely above zero" is "a gain confirmed", also stated as smaller than, consistent with, or larger than +0.061, and, by amendment 1, against +0.034, the validation value without the seven recent fires of section 8.1.
+
+| Model on set A | All test fires (19 with a score) | One-sided p | Inside the 36's ecoregions (14) | Without CLOVER, SESNON and ISLAND (16) |
+|---|---|---|---|---|
+| Logistic (chosen) | +0.0644 [+0.0218, +0.1182] | 0.0002 | +0.0812 [+0.0280, +0.1514] | +0.0338 [+0.0109, +0.0597] |
+| Interaction logistic | +0.1197 [+0.0222, +0.2561] | 0.0014 | +0.1646 [+0.0390, +0.3449] | +0.0730 [+0.0047, +0.1905] |
+| Constrained boosting | +0.1009 [+0.0152, +0.2160] | 0.0077 | +0.1421 [+0.0368, +0.2924] | +0.0707 [-0.0093, +0.1906] |
+
+- **The chosen model's gain is confirmed:** a gain confirmed, consistent with +0.061 and consistent with +0.034. Severity alone scores 0.3434 and the chosen model 0.4078, and the model is ahead in 16 of 19 fires.
+- **Without the three fires flagged before any outcome** (reported only) the lead is +0.0338: a gain confirmed, smaller than +0.061 and consistent with +0.034.
+- **The gain is in shrubland, not forest.** The lead is +0.0988 over the 9 shrubland fires with a score and +0.0334 over the 10 forest fires, +0.0111 without ISLAND.
+- **The largest leads rest on few slow points:** SESNON +0.4426 on 13 slow points, DOLAN +0.1669 on 4, ISLAND +0.2338 on 35 labeled points. The lead is a mean over fires, so such fires count as much as any other.
+- **Recent shrubland** (reported only): +0.0750 over 4 fires with a score, ahead in 3.
+- **No gain on the year-15 outcome** (reported only), as in validation: over the 10 older test fires severity scores 0.2229 and the chosen model 0.2248, a lead of +0.0019, ahead in 5 fires. The interaction logistic leads by +0.0108 and constrained boosting by +0.0658.
+
+Source: `data/results_external/external_test_2026-11-21/results/evaluation/` (`j_lead.csv`, `j_by_fire.csv`, `k_recent_shrubland.csv`, `n_outcome.csv`).
 
 ## 8. Checks
 
@@ -397,6 +420,7 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 | What | Where |
 |---|---|
 | Specification, with dated additions | `docs/model_spec.md` |
+| The external test: specification with its three amendments; results | `docs/external_test_spec.md`; `data/results_external/external_test_2026-11-21/results/evaluation/` |
 | Dated log of decisions, departures and corrections | `docs/deviations.md` |
 | Validation tables | `data/results_v2/model/`: `primary.csv`, `outcome.csv`, `choice.csv`, `step_two_by_set.csv`, `fold_sd.csv`, `fold_sd_pairs.csv`, `budgets.csv`, `registered_rows.csv`, `label_checks.csv`, `ndvi_models.csv`, `label_2x2.csv`, `feature_auc.csv`, `by_fire.csv`, `lead_by_fire.csv`, `lead_by_group.csv`, `without_three_fires.csv`, `older_recent.csv`, `calibration.csv`, `calibration_by_fire.csv`, `reliability.csv`, `fold_scores.csv`, `report.txt` |
 | The five checks of section 8.3 and section 10 | `data/results_v2/model/checks/` |

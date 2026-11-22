@@ -12,6 +12,8 @@ At year 15, severely burned forest and shrubland sit at about the same level rel
 
 Correcting the older satellites to the Landsat 8 scale changed no conclusion. Every pre-registered verdict is the same, and the largest move in a headline number is the severity effect, from -0.628 to -0.609.
 
+**External test.** On 20 fires drawn at random and evaluated once, the severity effect replicates (-0.612 against -0.609), and the model's gain over severity alone is confirmed (+0.064; +0.034 without three fires flagged before any outcome), in shrubland and not in forest. The forest minus shrubland gap (H4) has the same sign but does not replicate on the full set (-0.284, one-sided p 0.064). It does replicate among the test fires inside the 36's ecoregions (-0.526, p 0.014): two Sierra Nevada shrubland fires reached their bar far less often. So the shrubland results describe chaparral in the three ecoregions that hold the 36's shrubland fires, and shrubland elsewhere, such as the Sierra Nevada, may recover less (External test).
+
 ## Data and method
 
 The recovery analysis of the post-fire recovery project. 36 fires in 33 inference clusters: 18 older fires (2002 to 2010, observed 16 to 24 summers after the fire) and 18 recent fires (2017 to 2020, observed 6 to 9), with 29,648 burned sample points and 24,439 unburned control points. Fires, their perimeters and their severity classes come from MTBS (Eidenshink et al., 2007), and most layers were read through Google Earth Engine (Gorelick et al., 2017); the data products, with the versions and dates read, are listed under References. The recovery index (RI) compares a point's summer NBR (normalized burn ratio; Key & Benson, 2006) with its own pre-fire level, adjusted by unburned control points 1 to 5 km outside the fire, weighted by entropy balancing to resemble the burned points (Hainmueller, 2012), so RI = 1 means back to the pre-fire level relative to unburned land that year. A point counts as recovered when its RI reaches its fire's control-based threshold (its bar), set separately for each years-since-fire bin (1 to 5, 6 to 10, 11 to 15, 16 and later), and its next observed summer is at or above the bar too; a later drop does not undo it (finding 3). The approach, an empirical threshold and a persistence requirement, follows Martín-Ortiz et al. (2026; Comparison with published work). Control summers stay in the thresholds after a control is flagged for disturbance; the robustness row that leaves them out is under What holds up (Other checks; H4 -0.531). H1 to H5 were fixed before any result (`docs/hypotheses.md`) and tested with Holm's (1979) adjustment; H1 and H4 were rejected, H2, H3 and H5 were not, in both versions. Everything else is exploratory. Intervals are 95%. Numbers without a label are from the corrected version.
@@ -211,6 +213,94 @@ Source: `honestdid_breakdown.csv`, `followup/e_honestdid_outside_window_breakdow
 - **Other checks.** Points that later reburned differed from never-reburned points in the same fires by 0.044 in year-1 RI (SE 0.035, p = 0.23) and -0.021 in year 2 (SE 0.030, p = 0.51). Disturbance flags censored 1,518 burned points and removed the later summers of 1,706 controls (13,571 control summers) from the thresholds (`robustness_disturbance_flags.csv`). With controls only 2 to 5 km out, 5 fires needed their balance target moved to keep 100 effective controls.
 - **LandTrendr cross-check.** This checks the recovery algorithm, not the measurement: LandTrendr reads the same corrected NBR series, so anything wrong in that series, from the sensors or the correction, is in both. On 3 older fires drawn at random in advance (SHEEP COMPLEX and LIME COMPLEX, forest; WILLIAMS, shrubland), LandTrendr (Kennedy et al., 2010), in its Earth Engine implementation (Kennedy et al., 2018), was rerun on the corrected NBR series. Its recovery year (the first year its fitted NBR reaches 80% of the pre-fire value, the rule of Pickell et al., 2016) ranks points much as ours does: Spearman 0.70, 0.68 and 0.59 among points recovered under both. The two agree on "recovered by year 15" for 80%, 72% and 90% of points. LandTrendr's year is 1 year later than ours at the median in SHEEP COMPLEX, and 4 and 2 years earlier in LIME COMPLEX and WILLIAMS. Most of that gap is low-severity forest: of the 157 LIME COMPLEX points LandTrendr calls recovered in year 1 and we call recovered later, 93% are severity 1 or 2 (`landtrendr_year1_subset.csv`), because 80% of pre-fire NBR is a lower bar than forest's control-based threshold (about 0.9). Removing LandTrendr's cap on recovery speed (recoveryThreshold 1) leaves WILLIAMS unchanged (Spearman 0.58, agreement 91%). The saved LandTrendr run on uncorrected inputs, set against the corrected index, gives Spearman 0.72, 0.67 and 0.60 and agreement 82%, 70% and 91% (`landtrendr_agreement_rawinput.csv`); the archived version, uncorrected on both sides, 0.70, 0.66 and 0.60 and 83%, 70% and 91%. Chart: `day4_landtrendr.png`.
 
+## External test: 20 fires drawn at random, evaluated once
+
+The pipeline and the model were frozen (tag `frozen-for-external-test`) and then run on 20 fires that played no part in any choice. The rules were written before any fire was drawn (`docs/external_test_spec.md`), and the evaluation ran once, on Nov 21, 2026 (tag `external-test-evaluated`). Every pre-set reading below is quoted from that specification. Source: `data/results_external/external_test_2026-11-21/results/evaluation/`.
+
+**How the fires were drawn.**
+- *Pools.* The pools the 36 came from: the 147 older candidates (the largest California wildfires of 2000 to 2010) and the 60 largest wildfires of 2017 to 2020 touching California. The 36 were excluded, and so was any fire whose 5 km area touches one of theirs.
+- *Screens by era.* Each era's test fires were screened by the rules its own training fires were chosen by (Limits): the written screens for older fires, and for recent fires the Day 0 recipe (wholly in California, developed land at most 10%).
+- *The draw.* That left 6 forest-older, 12 forest-recent, 12 shrubland-older and 12 shrubland-recent fires. Five per group were drawn in a seeded order (`numpy.random.default_rng(20261121)`, the groups in a fixed order, each sorted by MTBS ID). The rest of each order is the replacement list.
+- *Three amendments,* all dated Nov 21, 2026, and each committed before any external outcome existed:
+  1. *Amendment 1,* after a first draw was seen and before any extraction: screens by era, a reported-only breakdown by ecoregion, a second reference for the model's lead (+0.034, the validation value without the seven recent fires that fail the older screens; What holds up), and a redraw with the same seed. The first draw applied the written screens to both eras; its 19 fires are kept as superseded (`extract/external_draw_1_superseded/`).
+  2. *Amendment 2,* before any extraction: the breakdown holds the test fires that lie in an EPA Level III ecoregion (Omernik & Griffith, 2014) holding one of the 36's fires of the same vegetation group.
+  3. *Amendment 3,* after extraction and the integrity checks and before any outcome: FACTS code 1116 (Wildland Fire Use) is a fire code, not management; and a second reported-only breakdown leaves out three fires flagged at integrity. CLOVER ignited before June 1, with fire records to September 30 of that year. SESNON passes the control-balance check only at its floor, with a standardized difference of 0.77. ISLAND has 35 burned points with a natural record at year 3.
+- *During the run.* One fire was replaced under the pre-set rule: COLES FLAT failed control balance (27 effective controls against a floor of 100), and LOYALTON, next in its group's order, took its place. Nine management codes with no rule were counted as management, as pre-set. One code fix changed how the summer-median step copes with Earth Engine's request limit; it changes no value.
+- *Checks before any outcome.* The table sizes match the sampling design (20 fires, 40,000 points, 852,000 point-summers), all 16 SQL tests pass, and the scenes reproduce every stored summer median.
+
+The 20 fires form 17 inference clusters. One fire, INDIA, has no slow labeled point and so no score.
+
+**The model against severity alone** (rule j). The score is the share of a fire's slow burned area caught in the top 20% of its area, and the lead is the mean over test fires of the model's score minus severity's. The interval resamples the 17 test clusters (9,999 draws). Pre-set reading: an interval "entirely above zero" is "a gain confirmed", also stated as smaller than, consistent with, or larger than +0.061, the validation lead. Amendment 1 adds the same statement against +0.034.
+
+| Model | All test fires (19 with a score) | Inside the 36's ecoregions (14) | Without CLOVER, SESNON and ISLAND (16) |
+|---|---|---|---|
+| Logistic on set A (main) | +0.064 (0.022 to 0.118) | +0.081 (0.028 to 0.151) | +0.034 (0.011 to 0.060) |
+| Interaction logistic | +0.120 (0.022 to 0.256) | +0.165 (0.039 to 0.345) | +0.073 (0.005 to 0.190) |
+| Constrained boosting | +0.101 (0.015 to 0.216) | +0.142 (0.037 to 0.292) | +0.071 (-0.009 to 0.191) |
+
+- *The main result.* The frozen logistic leads severity by +0.064 (one-sided p 0.0002). The interval is entirely above zero and holds both references: a gain confirmed, consistent with +0.061 and consistent with +0.034. The model is ahead in 16 of the 19 fires.
+- *Without the three flagged fires* the lead is +0.034 (one-sided p 0.0007): a gain confirmed, smaller than +0.061 and consistent with +0.034.
+- *The largest per-fire leads rest on few slow points.* SESNON's lead is +0.443 on 13 slow points, DOLAN's +0.167 on 4, and ISLAND's +0.234 on 35 labeled points in all (per-fire table below).
+- *The gain is in shrubland, not forest.* The lead is +0.099 over the 9 shrubland fires with a score and +0.033 over the 10 forest fires. ISLAND supplies most of the forest figure: the other nine forest fires average +0.011. Without SESNON the shrubland fires average +0.056. Computed from `j_by_fire.csv`.
+- *Recent shrubland* (rule k, reported only): over the 4 recent shrubland fires with a score the lead is +0.075, and the model is ahead in 3.
+- *On the year-15 outcome there is no gain* (rule n, reported only). Scored against actual non-recovery by year 15 in the 10 older test fires, severity scores 0.223 and the logistic 0.225: a lead of +0.002, ahead in 5 fires. Validation gave +0.035, not distinguishable from zero. The interaction logistic leads by +0.011 and constrained boosting by +0.066.
+
+**H1 and H4** (rule l). Pre-set reading: a hypothesis "replicates if it has the same sign with a one-sided p below 0.05, by the registered test". No adjustment is made across the model's result and these two (rule p).
+
+| | All test fires | Inside the 36's ecoregions | Without CLOVER, SESNON and ISLAND |
+|---|---|---|---|
+| H1, severity 4 minus 1 at year 3 | -0.612 (-0.766 to -0.463); p < 0.0001 | -0.553 (-0.662 to -0.395); p 0.0001 | -0.570 (-0.675 to -0.447); p < 0.0001 |
+| H4, forest minus shrubland by year 15 | -0.284 (-0.807 to 0.119); p 0.064 | -0.526 (-0.816 to -0.275); p 0.014 | -0.381 (-0.758 to 0.292); p 0.097 |
+
+- *H1 replicates.* The severity effect is -0.612 on the test fires, against -0.609 on the 36. None of the 9,999 bootstrap draws is as low.
+- *H4 does not replicate on the full set.* The gap is -0.284 with a one-sided p of 0.064: the same sign as the registered -0.532, but not below 0.05. By year 15, 28.5% of forest and 56.9% of shrubland had reached their bar, against 37.0% and 90.2% in the 36.
+- *It does replicate inside the 36's ecoregions:* -0.526, one-sided p 0.014. This breakdown is reported only.
+- *The two Sierra Nevada shrubland fires reached the bar far less often.* The three older shrubland test fires inside the 36's ecoregions (HORSE, PERKINS, SESNON) reached it at 81.1%. With WHITE and CLOVER, both in the Sierra Nevada, the share over all five is 56.9%. All five older forest test fires are inside, at 28.5%.
+
+**The common bar at year 15** (rule m). Pre-set reading: "consistent" if the interval holds zero; stated in advance as a weak test. It uses the 10 older test fires, with the common bars frozen from the 36.
+
+| Common bar | Year-15 summer (main) | Mean of years 14 to 16 |
+|---|---|---|
+| Pooled with control weights (main) | +0.287 (-0.093 to 0.442) | +0.282 (-0.148 to 0.463) |
+| Pooled with equal weight per fire | +0.329 (-0.058 to 0.498) | +0.313 (-0.139 to 0.529) |
+
+Every interval holds zero, so by its pre-set rule the comparison is consistent. But the main estimate, +0.287, favours forest (58.7% of forest at or above the common bar against 30.0% of shrubland), unlike the 36's +0.005. It is a weak test on 10 fires, as stated in advance.
+
+**Sensor gaps at the test fires** (rule o; reported against the original tolerances, with no new pass rule). After correction, the older satellite minus the newer one, forest and shrubland:
+
+| Satellites | NBR | NDVI |
+|---|---|---|
+| Landsat 7 against 8, 2013 to 2016 | +0.0029 and +0.0002 | +0.0095 and -0.0072 |
+| Landsat 5 against 7, 1999 to 2011 | -0.0022 and -0.0001 | +0.0028 and -0.0001 |
+| Landsat 8 against 9, 2022 to 2026 | +0.0016 and -0.0004 | +0.0018 and -0.0009 |
+
+NBR is within the original tolerances (0.005 for a group, 0.01 for a fifth of level) in every cell. NDVI between Landsat 7 and 8 is over 0.005 in both groups and over 0.01 in the top fifth of level (+0.0144); see Limits. Source: the run's `checks/sensor_gaps/`.
+
+**Each fire** (amendment 3). A * marks the three fires flagged at integrity. "Slow points" counts the labeled points that are slow; scores are at the 20% budget.
+
+| Fire | Group | Ecoregion | Inside | Labeled points | Slow points | Severity alone | Logistic | Lead |
+|---|---|---|---|---|---|---|---|---|
+| CANOE | forest, older | Coast Range | yes | 979 | 375 | 0.867 | 0.929 | +0.062 |
+| FREDS | forest, older | Sierra Nevada | yes | 267 | 120 | 0.318 | 0.293 | -0.025 |
+| LIME COMPLEX (TELEPHONE) | forest, older | Klamath Mountains | yes | 888 | 520 | 0.342 | 0.350 | +0.007 |
+| BLUE 2 | forest, older | Klamath Mountains | yes | 931 | 382 | 0.585 | 0.618 | +0.032 |
+| TEHIPITE | forest, older | Sierra Nevada | yes | 964 | 593 | 0.385 | 0.382 | -0.002 |
+| CLOVER * | shrubland, older | Sierra Nevada | no | 694 | 455 | 0.272 | 0.278 | +0.006 |
+| HORSE | shrubland, older | Southern California/Northern Baja Coast | yes | 455 | 186 | 0.165 | 0.251 | +0.086 |
+| PERKINS | shrubland, older | Southern California Mountains | yes | 465 | 208 | 0.261 | 0.281 | +0.020 |
+| SESNON * | shrubland, older | Southern California/Northern Baja Coast | yes | 498 | 13 | 0.068 | 0.511 | +0.443 |
+| WHITE | shrubland, older | Sierra Nevada | no | 507 | 139 | 0.265 | 0.301 | +0.035 |
+| CZU AUG LIGHTNING | forest, recent | Coast Range | yes | 862 | 308 | 0.328 | 0.328 | +0.000 |
+| HAYPRESS | forest, recent | Klamath Mountains | yes | 940 | 547 | 0.441 | 0.449 | +0.008 |
+| ISLAND * | forest, recent | Klamath Mountains | yes | 35 | 9 | 0.220 | 0.454 | +0.234 |
+| STONE | forest, recent | Eastern Cascades | yes | 611 | 540 | 0.245 | 0.246 | +0.001 |
+| WALLBRIDGE | forest, recent | Central California Foothills | no | 985 | 409 | 0.441 | 0.458 | +0.017 |
+| DOLAN | shrubland, recent | Central California Foothills | yes | 887 | 4 | 0.188 | 0.354 | +0.167 |
+| INDIA | shrubland, recent | Southern California/Northern Baja Coast | yes | 392 | 0 | none | none | none |
+| KINCADE | shrubland, recent | Central California Foothills | yes | 910 | 54 | 0.231 | 0.336 | +0.105 |
+| LOYALTON | shrubland, recent | Sierra Nevada | no | 498 | 62 | 0.381 | 0.348 | -0.033 |
+| STEELE | shrubland, recent | Eastern Cascades | no | 377 | 273 | 0.522 | 0.583 | +0.061 |
+
 ## Comparison with published work
 
 **[PLACEHOLDER: comparison of the NDVI results with published work. Christian writes this section.]**
@@ -276,6 +366,12 @@ No other comparison with published recovery results is drafted, because the pape
 - **Pre-fire drift.** Burned points were declining relative to their controls before the fire, not rising: their index was 0.050 above the baseline at year -6 (0.015 to 0.094) and fell to it by the baseline summers. The decline is mostly in recent fires. At year -6 it is +0.066 (0.002 to 0.139) in recent forest against +0.007 (-0.000 to 0.021) in older forest, and in shrubland +0.040 (0.009 to 0.111) in recent and +0.029 (-0.025 to 0.082) in older fires. It can bias the results either way, and the data do not say which. If the decline went on after the fire, the index understates recovery, most in recent forest: H5 would then be biased toward recent fires being lower, and the recent-forest hazard ratio of 2.38 would understate their faster recovery. If instead the baseline summers were a temporary low that the burned points would have climbed out of, as dry baseline years could produce (What holds up, recent forest fires), the index overstates recovery after them, again most in recent forest, and H5 and the hazard ratio would be biased toward recent fires. The drift also limits what can be said about shrubland beyond year 10.
 - **Only the 18 older fires reach year 16**, nine per vegetation group, so every long-run number rests on nine fires.
 - **Weather.** The registered rain measure is read at one grid cell at each fire's centre and counts whole water years, so a June fire's first three months are not counted and a December fire's first year includes two months before ignition. Finding 4 reports both alternatives for H3. For five fires (THOMAS, ALAMO, EL DORADO, POWER, COYOTE) that one cell is the cell next to the one that holds the centroid, about 4 km to the north or east; at the centroid's own cell their registered rain would differ by -5.8 to +5.0 points of normal, and H3 would be +0.0051 instead of +0.0056. gridMET marks September 12 to 30, 2026 as provisional, and it has revised the temperatures of September 30 since the centre-cell series was downloaded on Nov 8; the stored series is kept.
+
+**Limits of the external test.**
+
+- **NDVI's Landsat 7 to 8 gap at the test fires.** After correction, Landsat 7 minus Landsat 8 NDVI in 2013 to 2016 is +0.0095 in forest and -0.0072 in shrubland, both over the 0.005 tolerance, and +0.0144 in the top fifth of level, over 0.01. NBR, which every external result above uses, is within tolerance (+0.0029 and +0.0002).
+- **Three test fires pass control balance only at its floor.** SESNON, STEELE and FREDS have exactly 100 effective controls with imbalance left: largest standardized differences of 0.77, 0.17 and 0.05, where the worst of the 36 is 0.27.
+- **Equal weight per fire lets fires with few slow points swing the mean.** The model's lead is a mean over fires, so SESNON (13 slow points, lead +0.443) and DOLAN (4 slow points, lead +0.167) count as much as fires with hundreds. Without CLOVER, SESNON and ISLAND the lead is +0.034 (0.011 to 0.060).
 
 ## Deviations from the pre-registration
 
