@@ -182,3 +182,32 @@ Criterion for all of them, as stated in the brief: the highest-quality project, 
   - *Derived from the per-fire file, and labelled so:* the lead by vegetation group (+0.099 over 9 shrubland fires, +0.033 over 10 forest fires, +0.011 without ISLAND, +0.056 for shrubland without SESNON).
   - *Tag.* `external-test-evaluated` marks commit `0e4eb0f`, the code the one evaluation ran on (recorded in the run's `run_manifest.json`).
 - **2026-11-22 (correction to the Nov 21 entry on the evaluation).** H1's interval on the test fires is -0.766 to -0.463, not -0.464: I rounded a four-decimal print (-0.4635; the file holds -0.46349). The findings and the model card carry the value from the file. Every other number of that entry was checked again against the files and stands.
+- **2026-11-22 (late afternoon; Christian's line-by-line review of `docs/findings_v2.md`, checked against the code and result files; no method changed, nothing rerun, no number changed).** The review is `~/Downloads/review_nov22.md`, 30 items, each treated as unverified.
+  - *Item 1, checked first.* LIME COMPLEX (TELEPHONE), an external test fire, is separate from the 36's LIME COMPLEX (LIME) under rule b. Their MTBS perimeters are 16.9 km apart and their 5 km areas 6.9 km apart, and they share no burned or control land (the 36's and the run's sampling-area files). A limit is added: they are parts of one 2008 complex, both ignited June 20, 2008, and share year, weather and region.
+  - *Fixed in the findings draft.*
+    - The sensor-correction claim: "No pre-registered verdict changed", with the moves that crossed or vanished named and the largest-move claim replaced.
+    - The Bottom line's external paragraph: the ecoregion breakdown is reported only; the year-15 outcome (+0.002); the common bar (+0.287 against +0.005); NDVI halving H4.
+    - H4's robustness range (-0.503 to -0.567), and why RICO, LA BREA and WALKER are dropped.
+    - The pre-1999 summers of HONEYDEW and PINE (1998 as year -6).
+    - Omernik & Griffith (2014) and Bland & Altman (1999) in References. The regression of the difference on the mean is cited to 1999. The 1986 paper, read on the authors' page, plots the difference against the mean and fits no regression.
+    - p-values at the bootstrap's limit (<= 0.001 and <= 0.0001).
+    - How the Landsat 7 to 8 share is computed (per-point averaging), and why its interval is not centred.
+    - The late-year flags: which cells they are, and that their intervals do resample fires but rest on two or three fires in the forest cells and shrubland years 21 and 23.
+    - CZU's positive lead (+0.0001).
+    - The forest jump: the bootstrap p, and the jump's effect on H4. Taken whole, the correction raised forest recovery slightly.
+    - Rain version (g)'s timing, and the row without the seven in Deviations.
+    - The recent-fire screen as a reading of the Day 0 recipe.
+    - What the block size enters, and what moves at 2,500 m.
+    - The cross-references to the disturbance row.
+    - The robustness file's dropped shares.
+    - gridMET's centre cell.
+    - The header's two placeholders and the Nov 22 revision.
+    - "The model" and "slow", defined in Data and method.
+    - What is not exploratory.
+    - One minus which shares.
+    - The MTBS read dates (Oct 21, Oct 28 to 29, Nov 7, Nov 21), from commits and file dates.
+    - Three clarifications where the numbers were right: unrounded shares (13.5 and 2.5), the two 0.014s (0.0140 and 0.0136), and the Kaplan-Meier and comparison-table row counts.
+  - *Derived for this check, and labelled so in the text:* the pooled-threshold moves at 2,500 m, the per-point covariance and the fire-level shares behind the Landsat 7 to 8 share, and the LIME COMPLEX distances.
+  - *`docs/model_card_v2.md`.* The same fixes where the card repeats a statement: CZU's lead, the MTBS read dates and gridMET's centre cell. It also gains the LIME COMPLEX limit.
+  - *`docs/references_checked.md`.* Bland & Altman (1999) added. It was checked against the authors' bibliography page (volume 8, pages 135–160); its full text was not read. The 1986 entry's use is corrected.
+  - *Not changed, for Christian:* the wording of his Nov 16 statement on the tolerance (item 25), and whether the 1999 paper's content is as cited.
