@@ -22,7 +22,8 @@ a separate git worktree (whose data/results_v2 is its own).
 
 Each step is one of the existing scripts, run as its own process with
 RESULTS_DIR and FIGURES_DIR set (analysis/result_paths.py), so nothing is
-written to data/results or docs/figures. A step that exits non-zero stops the
+written to data/results or docs/archive/figures_v1. The figures go to
+docs/figures (docs/figures_v2 until Nov 23). A step that exits non-zero stops the
 run; --from resumes at a step. Before the first step the run checks that every
 warehouse still has the SHA-256 recorded when the builds were summarised
 (data/results_v2/builds/manifest.json) and refuses to run on a stale one.
@@ -48,7 +49,7 @@ import manifest  # noqa: E402
 
 ARCHIVE = ROOT / "data" / "results"
 DEFAULT_RESULTS = ROOT / "data" / "results_v2"
-DEFAULT_FIGURES = ROOT / "docs" / "figures_v2"
+DEFAULT_FIGURES = ROOT / "docs" / "figures"
 BUILDS_MANIFEST = DEFAULT_RESULTS / "builds" / "manifest.json"
 
 

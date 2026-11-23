@@ -114,7 +114,7 @@ Other held-out scores, all area-weighted:
 - Its mean over each repeat ran from 0.389 to 0.423, and it ranked first in all five.
 - It scored 0.467 on training fires and 0.409 on held-out fires. That is the expected direction: a held-out score above the training score would be a warning sign.
 
-The full 10% to 40% budget curve is in `docs/figures/model_recall_curve.png`.
+The full 10% to 40% budget curve is in `docs/archive/figures_v1/model_recall_curve.png`.
 
 ## Comparison with severity alone
 
@@ -192,7 +192,7 @@ Fires where the model's mean risk was furthest from the observed slow share:
 | Under-predicted | COUNTY | 0.12 | 0.25 |
 | Under-predicted | RANCH | 0.06 | 0.13 |
 
-Use the risks to rank points within a fire, not to compare fires. The figure is `docs/figures/model_calibration.png`.
+Use the risks to rank points within a fire, not to compare fires. The figure is `docs/archive/figures_v1/model_calibration.png`.
 
 ## What the model relies on
 
@@ -214,7 +214,7 @@ Permutation importance is the drop in the held-out main score when a feature is 
 - **In forest**, the model is mostly severity.
 - **In shrubland**, it leans on baseline NDVI, elevation and the vegetation group.
 
-Figures: `docs/figures/model_importance.png` and `docs/figures/model_pdp.png`.
+Figures: `docs/archive/figures_v1/model_importance.png` and `docs/archive/figures_v1/model_pdp.png`.
 
 **Three fires carry part of the lead.** In BOBCAT, THOMAS and WALKER, all shrubland, slow points sit on low baseline NDVI rather than high severity, and in BOBCAT also at higher elevation.
 
@@ -229,7 +229,7 @@ Figures: `docs/figures/model_importance.png` and `docs/figures/model_pdp.png`.
 
 ## Example map
 
-`docs/figures/model_map.png` shows the American River Complex (Government) fire. It is the older forest fire with the median held-out recall among the 9 older forest fires (0.41). The map has 866 points, the observed slow share is 0.47, and the mean predicted risk is 0.43.
+`docs/archive/figures_v1/model_map.png` shows the American River Complex (Government) fire. It is the older forest fire with the median held-out recall among the 9 older forest fires (0.41). The map has 866 points, the observed slow share is 0.47, and the mean predicted risk is 0.43.
 
 ## Known limits
 
@@ -278,5 +278,5 @@ The `model_*` files below sit in `data/results/`, unless a path is given.
 | Tests, the model choice and the checks | `model_tests.csv`, `model_selection.csv`, `model_three_fires.csv`, `model_checks.csv`, `model_check_cutoffs.csv`, `model_label_checks.csv` |
 | Calibration and explanation | `model_calibration_bins.csv`, `model_calibration_fire.csv`, `model_importance.csv`, `model_pdp.csv` |
 | Held-out predictions per point | `model_predictions.csv` |
-| Figures | `docs/figures/model_recall_curve.png`, `model_calibration.png`, `model_importance.png`, `model_pdp.png`, `model_map.png` |
+| Figures | `docs/archive/figures_v1/model_recall_curve.png`, `model_calibration.png`, `model_importance.png`, `model_pdp.png`, `model_map.png` |
 | Code | `model/` |

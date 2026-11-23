@@ -4,8 +4,11 @@ Written before the code.
 By construction:
   model/paths.py names the results of the Nov 17 rerun, data/results_v2, as
   the only results folder the model reads; its own tables go to
-  data/results_v2/model and its figures to docs/figures_v2; neither is the
-  archive (data/results, data/archive_v1, docs/figures).
+  data/results_v2/model and its figures to docs/figures; neither is the
+  archive (data/results, data/archive_v1, docs/archive/figures_v1).
+  (Folder paths changed on Nov 23, Phase 9, with Christian's approval, when
+  docs/figures_v2 became docs/figures and docs/figures became
+  docs/archive/figures_v1; nothing else in this test changed.)
   No file in model/ other than paths.py names a results or figures folder
   itself: no "data/results" that is not data/results_v2, no "archive_v1", no
   bare "results" or "figures" path part.
@@ -27,11 +30,11 @@ import paths  # noqa: E402
 def test_paths_are_the_new_results():
     assert paths.RESULTS == ROOT / "data" / "results_v2"
     assert paths.MODEL_OUT == ROOT / "data" / "results_v2" / "model"
-    assert paths.FIGURES == ROOT / "docs" / "figures_v2"
+    assert paths.FIGURES == ROOT / "docs" / "figures"
     assert paths.IPCW_WEIGHTS == ROOT / "data" / "results_v2" / "ipcw_weights.parquet"
     for p in (paths.RESULTS, paths.MODEL_OUT, paths.FIGURES):
         assert ROOT / "data" / "results" not in (p, *p.parents[:1]) or p.name != "results"
-        assert "archive" not in str(p) and p != ROOT / "docs" / "figures"
+        assert "archive" not in str(p) and p != ROOT / "docs" / "archive" / "figures_v1"
 
 
 def test_no_other_model_file_names_a_results_folder():

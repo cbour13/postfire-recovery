@@ -9,7 +9,7 @@ No citation is added here while the hold on citations stands. Methods are named,
 - **Warehouse.** The main build as rebuilt on Nov 17 under the new NDVI screen rule: 54,087 kept points, 29,648 of them burned.
 - **Labeled points.** Kept burned points with an observed year-3 recovery index (NBR) that are not gap-censored in the warehouse outcome, as registered.
 - **Censoring weights.** `data/results_v2/ipcw_weights.parquet`, the weights of the Nov 17 rerun. The model reads nothing from the archived results.
-- **Outputs.** `data/results_v2/model/`, with a manifest. Nothing is written to `data/results/` or `docs/figures/`.
+- **Outputs.** `data/results_v2/model/`, with a manifest. Nothing is written to `data/results/` or `docs/archive/figures_v1/` (the archived figures, in `docs/figures/` until Nov 23).
 
 ## 2. Labels (kept as registered)
 
@@ -113,7 +113,7 @@ Written before the code, with hand-worked answers: each new feature, the two new
 ## 10. What in the brief's Phase 8 no longer fits
 
 - **The kept sample.** The brief assumed the registered sample of 54,078 points. Since Nov 17 the NDVI inclusion screens read the corrected NDVI and the kept sample is 54,087 points; 3 burned points entered and 2 left. "The label, kept as registered" therefore means the registered rule on a sample that differs by those points. The Nov 9 model outputs describe 27,930 labeled points of the old sample and old values and are not compared point by point.
-- **The results folder.** The model code read its censoring weights from `data/results/`, which now holds the archived results, and wrote its tables there and its figures to `docs/figures/`. It now reads `data/results_v2/` and writes `data/results_v2/model/`.
+- **The results folder.** The model code read its censoring weights from `data/results/`, which now holds the archived results, and wrote its tables there and its figures to `docs/figures/` (since Nov 23 `docs/archive/figures_v1/`). It now reads `data/results_v2/` and writes `data/results_v2/model/`.
 - **The rule of Nov 17: other people's methods, cited, and none of their numbers.**
   - Heat load, as usually computed, needs a published folding direction or a published fitted equation. Section 3 enters eastness beside northness instead.
   - Soil available water capacity is taken only as a published layer of a data product, never derived by us with literature thresholds.
