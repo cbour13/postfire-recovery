@@ -234,3 +234,15 @@ Criterion for all of them, as stated in the brief: the highest-quality project, 
     - The git-ignored plan files: `docs/plan.md`, an export that is not edited by hand, and `docs/plan_brief.md`.
     - Two docstrings that stay true: `analysis/landtrendr.py` (line 46) and `tests/test_day4e_landtrendr.py` (line 1) say the LandTrendr year-1 subset is quoted in `docs/findings.md`, and the new `docs/findings.md` quotes it.
   - *No code or test reads either document.* The full suite gives 905 passed, 4 skipped and 4 errors. The errors are the four known archive-pinned tests in `tests/test_day4d_robustness.py`.
+- **2026-11-22 (late afternoon; an independent review acted on, at Christian's instruction; one exploratory check added after the results were seen; no method changed, no registered or external analysis rerun).** A fresh agent with no project history reviewed `docs/findings.md` and `docs/model_card.md` against `data/results_v2/` and `data/results_external/`. It found no transcription error and raised 27 issues, all interpretive. Each was acted on as Christian directed.
+  - *Every new number was checked against its file.* Derived numbers are labelled as such. Two of the review's values differed from the files and the file values are used:
+    - the uncorrected shrubland MODIS step with the trend term is -0.0027, not -0.0028;
+    - stage 1's residual correlation falls below 0.1 at about 1 km in forest and 2 km in shrubland, the fade distances recorded in the file, not at 2.5 to 3 km.
+  - *The check for issue 3.* `docs/bar_scale_spec.md` was committed at 16:44 (`591fa93`), before any code; then tests first, then `analysis/bar_scale.py` (`79947e8`). Results are in `data/results_v2/bar_scale/`.
+    - Among the controls, NBR changes 2.4 times as much from year to year in shrubland as in forest. The index changes 4.2 times as much, the rest from dividing by the lower baseline (2.5 times more index units per NBR unit).
+    - At years 11 to 15, the shortfall shrubland's bar allows is 3.7 times forest's in index units and 1.3 times in NBR units. By the pre-set reading, shrubland's lower bar comes mainly from dividing by a low baseline (the baseline is 0.78 of the log ratio), and it still holds in NBR units. Both readings hold in every bin.
+    - Issues 3, 9 and 10 are worded by this result.
+  - *Issue 1, corrected against Christian's wording.* The -0.381 (one-sided p 0.097) is the breakdown that leaves out CLOVER, SESNON and ISLAND together, not the ecoregion breakdown without SESNON alone. The text says so, and that the latter was not computed.
+  - *Status lines* of both documents now read "revised Nov 22 after an independent review; awaiting Christian's approval".
+  - *Not changed:* the NDVI placeholders, and the title, for which a narrower one is proposed to Christian.
+  - *Tests:* 909 passed, 4 skipped and the 4 known archive-pinned errors.

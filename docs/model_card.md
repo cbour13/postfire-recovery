@@ -1,8 +1,8 @@
 # Model card, draft for approval: risk of slow vegetation recovery after a California wildfire
 
-**Status.** Approved by Christian, Nov 21 and 22, 2026 (drafted Nov 18). It replaces the Nov 10 card for the archived run, kept as `docs/archive/model_card_v1.md`.
+**Status.** Revised Nov 22 after an independent review; awaiting Christian's approval (drafted Nov 18; approved Nov 21 and 22, before that review). It replaces the Nov 10 card for the archived run, kept as `docs/archive/model_card_v1.md`.
 
-- Every performance number on this card comes from fires that were held out of fitting, tuning and the setting of the label cutoffs. The saved final fit is fitted on all 36 fires and is not scored on them.
+- Every performance number on this card comes from fires that were held out of fitting, tuning and the setting of the label cutoffs, with one exception: the stable-points row (sections 4 and 8.2) is not strictly held out, because a label's stability is defined against the full-data label. The saved final fit is fitted on all 36 fires and is not scored on them.
 - Every number here is read from a result file of this project, named under each table. No number is taken from outside the project.
 - Everything Phase 8 adds to the registered model is labelled "added after the first results were seen". The first results are the model run of Nov 9 to 10 on the archived data (`docs/model_spec.md`).
 - Citations follow the checked reference list, `docs/references_checked.md`, and are collected in section 15.
@@ -11,7 +11,11 @@
 
 It ranks the points of one burned area by their risk of slow recovery, from values known within about a year of the fire (`docs/model_spec.md`, section 3). The model is a logistic regression on ten columns, feature set A. The registered one-standard-error rule picks it, and Christian confirmed the choice on Nov 18, 2026 (`docs/deviations.md`).
 
-**Scope.** The model's gain over severity is in shrubland fires. It was found in validation and confirmed on the external test (+0.0644 over all test fires, +0.0988 over the shrubland ones; section 7.1). The shrubland fires it was trained on are chaparral-type fires in three ecoregions: Central California Foothills and Coastal Mountains, Southern California Mountains, and Southern California/Northern Baja Coast. Shrubland elsewhere, such as the Sierra Nevada, may recover less, and the test held only four shrubland fires outside them, three in the Sierra Nevada. In forest fires it adds little to severity, and on the year-15 outcome it adds nothing measurable.
+**Scope.**
+- *Validation.* The model's gain over severity is in shrubland fires, mostly recent ones.
+- *The external test* (section 7.1). The pre-set reading is met: +0.0644 over all test fires. But the lead leans on a few fires with few slow points, and the median per-fire lead is +0.020 (derived). No test by vegetation group was set in advance. The shrubland test fires give +0.0988, +0.0559 without SESNON (derived), and the gain's location in recent shrubland is not reproduced.
+- *Where the training shrubland lies.* The shrubland fires the model was trained on lie in three EPA Level III ecoregions: 6, Central California Foothills and Coastal Mountains; 8, Southern California Mountains; and 85, Southern California/Northern Baja Coast. Each fire is placed by a point inside its perimeter, as Christian ruled on Nov 21; by its centroid, RANCH falls in ecoregion 78. Shrubland elsewhere, such as the Sierra Nevada, may recover less, and the test held only four shrubland fires outside the three, three of them in the Sierra Nevada.
+- *Forest and the year-15 outcome.* In forest fires the model adds little to severity. On the year-15 outcome its lead over the 10 older test fires is +0.0019, a point estimate with no interval; constrained boosting's is +0.0658.
 
 "Slow" is defined in section 4. The score that every comparison uses is defined in section 7.
 
@@ -20,14 +24,15 @@ It ranks the points of one burned area by their risk of slow recovery, from valu
 1. **The pick is a close call.** The rule takes the simplest model whose mean score is at or above a bar: the best model's mean, 0.3995 (constrained boosting), minus one standard error, 0.0384, which is 0.3610. The logistic scores 0.3624 and clears the bar by 0.0014. The paired form of the rule, reported beside the registered form, picks the interaction logistic instead. Source: `choice.csv`, `report.txt`.
 2. **On feature set B or C the same step would land on the interaction logistic.** With every model on set B the bar is 0.3723; the logistic (0.3613) is below it and the interaction logistic (0.3808) above. On set C the bar is 0.3723; the logistic scores 0.3659 and the interaction logistic 0.3925. This is a side table, not the rule: the rule first chooses a feature set per model, and chooses A for all five. Source: `step_two_by_set.csv`.
 3. **No model beats severity on the year-15 outcome after Holm's adjustment.** Scored against actual non-recovery by year 15 in the older fires, the chosen model is +0.0354 above severity (95% interval -0.0088 to +0.0797, p 0.112). The largest gain of the 15 comparisons is +0.0650 (constrained boosting on set B), and its adjusted p is 0.322. Source: `outcome.csv`.
-4. **The gain is in recent shrubland, and the overall figure depends on the sample's mix of fires.**
+4. **In validation the gain is in recent shrubland; the external test did not reproduce that location, and the overall figure depends on the sample's mix of fires.**
    - Over shrubland fires the chosen model scores 0.3562, against 0.2288 for severity.
    - Over recent fires its lead is +0.1042 (p 0.002); over older fires it is +0.0183 (p 0.292).
    - Over the 8 recent shrubland fires its mean lead is +0.2096, and it is ahead in all 8.
    - Without the seven recent fires that fail the older fires' written screens, six of them recent shrubland, the overall lead is +0.0342 (-0.0091 to +0.0774, p 0.117) instead of +0.0610 (section 8.1).
+   - On the external test the lead is +0.0750 over the 4 recent shrubland fires with a score, and +0.1179 over the 5 older shrubland fires, +0.0367 without SESNON (derived from `j_by_fire.csv`; section 7.1). So the test does not reproduce the gain's location in recent shrubland.
 
    Source: `primary.csv`, `older_recent.csv`, `lead_by_group.csv`, `without_seven/model.csv`.
-5. **No gain in forest.** Over forest fires the chosen model scores 0.3648 against 0.3620 for severity, and the comparison models score 0.3678 and 0.3691. No test was made by vegetation group in this run. Source: `primary.csv`.
+5. **Little gain in forest.** Over forest fires the chosen model scores 0.3648 against 0.3620 for severity, and the comparison models score 0.3678 and 0.3691. No test was made by vegetation group in this run. Fitted on the older fires and scored on the recent ones, its lead over the 10 recent forest fires is +0.0415 (section 8.3). At the external test's forest fires it is +0.0334, and +0.0111 without ISLAND (section 7.1). Source: `primary.csv`.
 6. **No gain under the NDVI label or the own-threshold label.** With "slow" defined on NDVI, the chosen model is -0.0105 from severity (95% interval -0.0228 to +0.0017, p 0.089). With "slow" defined as below the fire's own threshold, it is -0.0016 (-0.0092 to +0.0060, p 0.662). Source: `label_checks.csv`.
 7. **The predictions rank points within a fire. They are not probabilities for a single fire.** Pooled over all held-out fires the predictions are close to calibrated (intercept +0.0282, slope 0.964). Fire by fire they are not: the slope runs from 0.04 to 2.21 and the intercept from -2.61 to +1.60. Source: `calibration.csv`.
 
@@ -54,13 +59,17 @@ Source: `model_cutoffs_full.csv`, `label_shares.csv`. The shares use the weights
 
 - In every held-out test the cutoffs are tuned again on the training fires only, and the held-out fires are labeled with them.
 - The recent fires have not reached year 15. They are labeled with cutoffs learned on the older fires.
-- **Unstable labels.** A label is unstable when it differs from the main label in more than 10% of 199 bootstrap draws that redo the cutoffs. That is 6,266 of the 27,929 labeled points, 0.2226 of the labeled burned area (0.1988 in forest, 0.2528 in shrubland). Source: `label_shares.csv`. Scored on stable points only, the chosen model's lead over severity is +0.0666 (section 8).
+- **Unstable labels.** A label is unstable when it differs from the main label in more than 10% of 199 bootstrap draws that redo the cutoffs. That is 6,266 of the 27,929 labeled points, 0.2226 of the labeled burned area (0.1988 in forest, 0.2528 in shrubland). Source: `label_shares.csv`. Scored on stable points only, the chosen model's lead over severity is +0.0666 (section 8.2). That row is not strictly held out: stability is defined against the full-data label, and keeping only stable points also keeps points far from the cutoff.
 - **The label uses the recovery analysis's own rule, so that analysis's caveats apply to it** (added Nov 18 at Christian's request). The cutoff is tuned against "not recovered by year 15" as `docs/findings.md` defines it: a point recovers the first time its NBR recovery index reaches its fire's bar, set from the fire's unburned controls, two observed summers in a row (an empirical threshold and a persistence requirement, the approach of Martín-Ortiz et al., 2026).
-  - The bar is lower in shrubland, because unburned shrubland varies more from year to year, so "not recovered" is rarer in shrubland partly for that reason.
+  - The bar is lower in shrubland, mainly because the index divides by shrubland's low baseline NBR, which turns the same variation in NBR into a larger spread of the index (exploratory, added after the results were seen; `docs/findings.md`, finding 2). So "not recovered" is rarer in shrubland partly for that reason.
   - The label inherits the registered bar, so "slow" means slow relative to a fire's own unburned variability, not slow against one standard shared by every fire (added Nov 21 at Christian's request; how the bar shapes the forest and shrubland comparison: `docs/findings.md`, finding 2).
   - A recovery stands once confirmed, though some points fall below the bar again. Counted per later observed summer after a recovery is confirmed, 15.7% (12.7% to 19.0%) of recovered burned points' later summers are below their bar, against 9.3% (8.7% to 9.9%) for unburned controls under the same rule (exploratory, added after the results were seen; `docs/findings.md`, finding 3; `data/results_v2/followup2/b_rates_per_later_summer.csv`).
   - The pre-fire decline of burned points relative to their controls, and the drop in older shrubland's index at the 2012 to 2013 sensor switch, which the control adjustment does not cancel, are in the label as they are in the recovery analysis.
 - **Severity's strength as a predictor is partly built in** (added Nov 18 at Christian's request). MTBS severity classes are drawn from the drop in NBR across the fire (Eidenshink et al., 2007), and the label is the NBR recovery index three years later. A point with a deep drop therefore tends to be both class 4 and slow, so part of the link between severity and the label, and between any model using severity and the label, is mechanical (`docs/findings.md`, finding 1).
+- **Baseline NDVI's link to the label may also be partly built in** (added Nov 22, after an independent review).
+  - *Why.* Points with a low baseline have unstable ratio indexes and fall below a fixed cutoff more easily. The model's shrubland gain comes mainly through baseline NDVI (section 10), so part of it may be the model learning where the NBR-ratio label is unstable, not where recovery is slow.
+  - *The other labels.* The gain vanishes under the own-threshold label (-0.0016) and the NDVI label (-0.0105) (section 8.2).
+  - *The shrubland cutoff is unstable.* Holding out the Sierra Nevada region moves the chosen cutoff from 0.15 to 0.05, and the best cutoff from 0.44 to 0.22. The five random folds give chosen cutoffs of 0.06 to 0.16 (`checks/split_cutoffs.csv`).
 
 ## 5. Features
 
@@ -169,12 +178,14 @@ The saved fits were frozen and scored on 20 fires that played no part in any cho
 | Interaction logistic | +0.1197 [+0.0222, +0.2561] | 0.0014 | +0.1646 [+0.0390, +0.3449] | +0.0730 [+0.0047, +0.1905] |
 | Constrained boosting | +0.1009 [+0.0152, +0.2160] | 0.0077 | +0.1421 [+0.0368, +0.2924] | +0.0707 [-0.0093, +0.1906] |
 
-- **The chosen model's gain is confirmed:** a gain confirmed, consistent with +0.061 and consistent with +0.034. Severity alone scores 0.3434 and the chosen model 0.4078, and the model is ahead in 16 of 19 fires, CZU AUG LIGHTNING by +0.0001.
-- **Without the three fires flagged before any outcome** (reported only) the lead is +0.0338: a gain confirmed, smaller than +0.061 and consistent with +0.034.
-- **The gain is in shrubland, not forest.** The lead is +0.0988 over the 9 shrubland fires with a score and +0.0334 over the 10 forest fires, +0.0111 without ISLAND.
+- **The pre-set reading is met:** "a gain confirmed", consistent with +0.061 and consistent with +0.034. Severity alone scores 0.3434 and the chosen model 0.4078, and the model is ahead in 16 of 19 fires, CZU AUG LIGHTNING by +0.0001.
+- **The lead leans on a few fires** (derived from `j_by_fire.csv` and `predictions.parquet`). The lead is a mean over fires, each counting once. The median per-fire lead is +0.0200; the mean over the 16 fires with 20 or more slow points is +0.0238; and the lead weighted by slow points is +0.0199.
+- **Without the three fires flagged before any outcome** (reported only) the lead is +0.0338. By the pre-set reading it is "a gain confirmed", smaller than +0.061 and consistent with +0.034.
+- **Mostly in shrubland, little in forest, with no test by vegetation group set in advance** (derived). The lead is +0.0988 over the 9 shrubland fires with a score, +0.0559 without SESNON and +0.0400 without SESNON and DOLAN. Over the 10 forest fires it is +0.0334, and +0.0111 without ISLAND.
+- **The location found in validation is not reproduced.** Validation put the gain in recent shrubland (+0.2096; section 8.1). On the test fires the lead is +0.0750 over the 4 recent shrubland fires with a score and +0.1179 over the 5 older ones, +0.0367 without SESNON (derived).
 - **The largest leads rest on few slow points:** SESNON +0.4426 on 13 slow points, DOLAN +0.1669 on 4, ISLAND +0.2338 on 35 labeled points. The lead is a mean over fires, so such fires count as much as any other.
 - **Recent shrubland** (reported only): +0.0750 over 4 fires with a score, ahead in 3.
-- **No gain on the year-15 outcome** (reported only), as in validation: over the 10 older test fires severity scores 0.2229 and the chosen model 0.2248, a lead of +0.0019, ahead in 5 fires. The interaction logistic leads by +0.0108 and constrained boosting by +0.0658.
+- **Little or no gain on the year-15 outcome** (reported only; a point estimate over 10 fires, with no interval), as in validation: over the 10 older test fires severity scores 0.2229 and the chosen model 0.2248, a lead of +0.0019, ahead in 5 fires. The interaction logistic leads by +0.0108 and constrained boosting by +0.0658.
 
 Source: `data/results_external/external_test_2026-11-21/results/evaluation/` (`j_lead.csv`, `j_by_fire.csv`, `k_recent_shrubland.csv`, `n_outcome.csv`).
 
@@ -211,7 +222,7 @@ The lead does not rest on a few fires: it holds with any one fire left out and w
 | Interaction logistic | +0.0781 [+0.0237, +0.1326], p 0.006 | +0.0594 [+0.0032, +0.1155], p 0.039 |
 | Constrained boosting | +0.0980 [+0.0144, +0.1817], p 0.023 | +0.0749 [-0.0117, +0.1615], p 0.088 |
 
-The gain is in recent shrubland, and the overall figure depends on the sample's mix of fires:
+In validation the gain is in recent shrubland, and the overall figure depends on the sample's mix of fires; the external test did not reproduce the location (section 7.1):
 - Six of the seven are recent shrubland fires. The chosen model's leads in them run from +0.1291 (ALAMO) to +0.2432 (COUNTY).
 - Every recent shrubland fire is ahead of severity under all three models. BOBCAT is ahead by the most, +0.4063 for the chosen model.
 
@@ -224,14 +235,14 @@ The logistic on set A against severity only, each label refitted in the 30 folds
 | Label | Severity only | Logistic on A | Difference [95% interval] | p |
 |---|---|---|---|---|
 | Main label | 0.3014 | 0.3624 | +0.0610 [+0.0256, +0.0964] | 0.001 |
-| Main label, stable points only | 0.3404 | 0.4070 | +0.0666 [+0.0338, +0.0995] | <0.001 |
+| Main label, stable points only (not strictly held out; section 4) | 0.3404 | 0.4070 | +0.0666 [+0.0338, +0.0995] | <0.001 |
 | Best cutoff, without the one-standard-error step | 0.2579 | 0.2758 | +0.0179 [-0.0003, +0.0361] | 0.053 |
 | Below the fire's own threshold | 0.2243 | 0.2226 | -0.0016 [-0.0092, +0.0060] | 0.662 |
 | The same rule on NDVI | 0.3272 | 0.3166 | -0.0105 [-0.0228, +0.0017] | 0.089 |
 
 Source: `label_checks.csv`.
 
-Under the NDVI label none of the five models is distinguishable from severity: their differences run from -0.0105 to +0.0034. The two labels disagree most in shrubland: 0.0922 of the shrubland burned area is slow under both labels, 0.0281 under NBR only and 0.1521 under NDVI only. Source: `ndvi_models.csv`, `label_2x2.csv`.
+The gain vanishing under the own-threshold and NDVI labels fits the model partly learning where the NBR-ratio label is unstable (section 4). Under the NDVI label none of the five models is distinguishable from severity: their differences run from -0.0105 to +0.0034. The two labels disagree most in shrubland: 0.0922 of the shrubland burned area is slow under both labels, 0.0281 under NBR only and 0.1521 under NDVI only. Source: `ndvi_models.csv`, `label_2x2.csv`.
 
 ### 8.3 Five checks of the Nov 9 to 10 run, rerun for the chosen model
 
@@ -404,9 +415,10 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 
 - **A close call.** The pick clears the bar by 0.0014, the paired form of the rule picks the interaction logistic, and on feature set B or C the same step would land on the interaction logistic (section 2).
 - **Not confirmed on the year-15 outcome.** No model beats severity on actual non-recovery by year 15 after Holm's adjustment (section 7).
-- **One kind of fire.** The gain is in recent shrubland. Over older fires the chosen model cannot be told from severity (+0.0183, p 0.292), and in forest no model gains anything. The overall figure therefore depends on the sample's mix of fires: without the seven recent fires that fail the older screens, it is +0.0342 (-0.0091 to +0.0774) (sections 2 and 8.1).
+- **One kind of fire.** In validation the gain is in recent shrubland; the external test did not reproduce that location (section 7.1). Over older fires the chosen model cannot be told from severity (+0.0183, p 0.292). In forest the models gain little: +0.0415 over the recent forest fires when fitted on the older ones (section 8.3), and +0.0334 at the external test's forest fires, +0.0111 without ISLAND. The overall figure therefore depends on the sample's mix of fires: without the seven recent fires that fail the older screens, it is +0.0342 (-0.0091 to +0.0774) (sections 2 and 8.1).
 - **Depends on the definition of "slow".** The lead holds on stable points, shrinks under the best cutoff without the one-standard-error step, and is absent under the own-threshold label and the NDVI label (section 8.2).
-- **About a fifth of the labels are unstable** by burned area (0.2226), more in shrubland (0.2528) than in forest (0.1988) (section 4).
+- **About a fifth of the labels are unstable** by burned area (0.2226), more in shrubland (0.2528) than in forest (0.1988), and the chosen shrubland cutoff moves across the split checks: 0.05 to 0.16, and -0.15 with Southern California held out (sections 4 and 8.3).
+- **The external lead leans on a few fires.** The median per-fire lead is +0.0200, against the mean's +0.0644 (section 7.1).
 - **The recent fires' labels cannot be checked yet.** They use cutoffs learned on the older fires, and no recent fire has reached year 15 (section 4).
 - **Not probabilities for a single fire.** Calibration holds pooled and not fire by fire (section 9).
 - **One external test fire is part of a training fire's complex.** LIME COMPLEX (TELEPHONE), a test fire, and LIME COMPLEX (LIME), one of the 36, are parts of one complex that ignited on June 20, 2008. They are separate under the test's exclusion rule: their perimeters are 16.9 km apart and their 5 km areas 6.9 km apart, and they share no land. But they share year, weather and region (section 7.1; `docs/findings.md`, Limits of the external test).
