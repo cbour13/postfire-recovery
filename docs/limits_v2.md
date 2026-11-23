@@ -63,7 +63,7 @@ Until Nov 17 the two NDVI inclusion screens (a baseline NDVI at or below 0; mean
 
 ## The tolerance itself (Christian, Nov 16)
 
-The 0.005 tolerance for sensor checks was set stricter than published practice, in error. It was based on a quarter of year-to-year noise, not on a published standard, and no such standard exists. All results remain reported against the pre-set 0.005 as they came out.
+Christian's statement of Nov 16: the 0.005 tolerance was set in error. It was a quarter of the year-to-year noise, not a published standard, and no published standard for it exists. All results remain reported against the pre-set 0.005 as they came out.
 
 ## Weather (Phase 6, Nov 17)
 

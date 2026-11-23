@@ -211,3 +211,26 @@ Criterion for all of them, as stated in the brief: the highest-quality project, 
   - *`docs/model_card_v2.md`.* The same fixes where the card repeats a statement: CZU's lead, the MTBS read dates and gridMET's centre cell. It also gains the LIME COMPLEX limit.
   - *`docs/references_checked.md`.* Bland & Altman (1999) added. It was checked against the authors' bibliography page (volume 8, pages 135–160); its full text was not read. The 1986 entry's use is corrected.
   - *Not changed, for Christian:* the wording of his Nov 16 statement on the tolerance (item 25), and whether the 1999 paper's content is as cited.
+- **2026-11-22 (evening; Christian's rulings on the review's open items, and the approved documents made the main versions; no number changed, nothing rerun).**
+  - *Rulings.*
+    - The forest-jump text keeps the net effect.
+    - Bland & Altman (1999) stays cited. Its attribution for the regression method was checked on the authors' page `https://www-users.york.ac.uk/~mb55/meas/glucose.htm`, which says "A better fit can be found by using a regression method (Bland and Altman 1999)" and regresses the difference on the average. This is recorded in `docs/references_checked.md`.
+    - Christian's tolerance statement is replaced, in the findings and in `docs/limits_v2.md`, by: "the 0.005 tolerance was set in error. It was a quarter of the year-to-year noise, not a published standard, and no published standard for it exists." The entry of Nov 16 above keeps the earlier wording as it was logged. The Deviations section now says the tolerance was "set in error (see Limits)".
+    - The block-size text stays, with no new run.
+    - "Lightning" is removed from the LIME COMPLEX limit in both documents. The two fires are parts of one complex that ignited on June 20, 2008; the word came from the planning chat, not the data.
+  - *Renames.* `git mv` in each case:
+    - `docs/findings.md` to `docs/archive/findings_v1.md`;
+    - `docs/model_card.md` to `docs/archive/model_card_v1.md`;
+    - `docs/findings_v2.md` to `docs/findings.md`;
+    - `docs/model_card_v2.md` to `docs/model_card.md`.
+
+    The status lines of the two documents now say "approved by Christian, Nov 21 and 22, 2026" and name the archived versions they replace. The NDVI placeholders are left as they are.
+  - *References updated to the new names:*
+    - `docs/findings.md`, header and Data and method (`docs/model_card.md`);
+    - `docs/model_card.md`, status line and eight references to the findings (sections 4, 7.1, 8.1, 12 and 15).
+  - *References left as they are.*
+    - The entries of this log, which are dated records: before today, `docs/findings_v2.md` and `docs/model_card_v2.md` mean the documents now at `docs/findings.md` and `docs/model_card.md`, and `docs/findings.md` and `docs/model_card.md` mean the archived versions.
+    - The committed specifications, which record what was true when each was written: `docs/followup_checks_spec.md` (lines 3 and 74), `docs/followup_checks_2_spec.md` (lines 3 and 134) and `docs/without_seven_spec.md` (line 5).
+    - The git-ignored plan files: `docs/plan.md`, an export that is not edited by hand, and `docs/plan_brief.md`.
+    - Two docstrings that stay true: `analysis/landtrendr.py` (line 46) and `tests/test_day4e_landtrendr.py` (line 1) say the LandTrendr year-1 subset is quoted in `docs/findings.md`, and the new `docs/findings.md` quotes it.
+  - *No code or test reads either document.* The full suite gives 905 passed, 4 skipped and 4 errors. The errors are the four known archive-pinned tests in `tests/test_day4d_robustness.py`.
