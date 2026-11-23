@@ -1,6 +1,6 @@
-# Model card, draft for approval: risk of slow vegetation recovery after a California wildfire
+# Model card: risk of slow vegetation recovery after a California wildfire
 
-**Status.** Revised Nov 22 after an independent review; awaiting Christian's approval (drafted Nov 18; approved Nov 21 and 22, before that review). It replaces the Nov 10 card for the archived run, kept as `docs/archive/model_card_v1.md`.
+**Status.** Approved by Christian, Nov 22, 2026, after an independent review (drafted Nov 18). It replaces the Nov 10 card for the archived run, kept as `docs/archive/model_card_v1.md`.
 
 - Every performance number on this card comes from fires that were held out of fitting, tuning and the setting of the label cutoffs, with one exception: the stable-points row (sections 4 and 8.2) is not strictly held out, because a label's stability is defined against the full-data label. The saved final fit is fitted on all 36 fires and is not scored on them.
 - Every number here is read from a result file of this project, named under each table. No number is taken from outside the project.

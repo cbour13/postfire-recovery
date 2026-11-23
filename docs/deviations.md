@@ -246,3 +246,4 @@ Criterion for all of them, as stated in the brief: the highest-quality project, 
   - *Status lines* of both documents now read "revised Nov 22 after an independent review; awaiting Christian's approval".
   - *Not changed:* the NDVI placeholders, and the title, for which a narrower one is proposed to Christian.
   - *Tests:* 909 passed, 4 skipped and the 4 known archive-pinned errors.
+- **2026-11-22 (evening; approval, at Christian's instruction).** The proposed title is applied to `docs/findings.md`: "Findings: how large California wildfires of 2002 to 2020 recovered on their own (36 fires, with 20 test fires)". Both status lines now read "approved by Christian, Nov 22, 2026, after an independent review". The model card's title also drops its words "draft for approval", which contradicted the new status.
