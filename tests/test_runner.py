@@ -47,6 +47,42 @@ def test_order_by_hand():
         assert (ROOT / step.args[0]).exists(), step.args[0]
 
 
+def test_order_of_the_steps_added_in_phase_9_by_hand():
+    """Phase 9 (Nov 22): the steps run by hand since Phase 5 join the one run.
+    Each pair is (writer, reader), read from the scripts' inputs:
+      ndvi_change_check writes the points robustness leaves out of its NDVI row;
+      rain_measures writes the water-year tables rain_model and the model's
+        features read; rain_model reads stage 1 and stage 2;
+      followup_checks reads h4, hazard, pretrend and robustness files, and
+        followup_checks_2 reads followup's;
+      the model: regions and features before the fold packs, the first batch
+        before the soil step, the soil step before its batch, the report after
+        both batches, the split checks, explanation and their report after the
+        packs, the final fit after the validation, its comparison after it;
+        the soil columns built after the first batch, as on Nov 18;
+      without_seven reads the model's tables, robustness, rain and Holm;
+      the comparison with the Nov 17 folder comes before the last step."""
+    pairs = [("ndvi_change_check", "robustness"),
+             ("rain_measures", "rain_model"), ("stage2", "rain_model"), ("stage1", "rain_model"),
+             ("rain_measures", "model_build_features"),
+             ("h4", "followup_checks"), ("hazard", "followup_checks"), ("pretrend", "followup_checks"),
+             ("robustness", "followup_checks"), ("followup_checks", "followup_checks_2"),
+             ("ipcw", "model_prepare"), ("model_regions", "model_prepare"), ("model_build_features", "model_prepare"),
+             ("model_prepare", "model_run"), ("model_build_features", "model_build_soil"), ("model_run", "model_build_soil"),
+             ("model_build_soil", "model_add_soil"), ("model_run", "model_add_soil"), ("model_add_soil", "model_run_soil"),
+             ("model_run_soil", "model_report"), ("model_prepare", "model_checks_splits"),
+             ("model_report", "model_checks_explain"), ("model_checks_splits", "model_checks_report"),
+             ("model_checks_explain", "model_checks_report"), ("model_report", "model_final_fit"),
+             ("model_final_fit", "model_final_fit_comparison"),
+             ("model_checks_report", "without_seven"), ("model_final_fit", "without_seven"),
+             ("robustness", "without_seven"), ("rain_model", "without_seven"), ("holm", "without_seven"),
+             ("without_seven", "compare_registered_screens"), ("bar_scale", "compare_versions"),
+             ("compare_registered_screens", "compare_versions")]
+    for a, b in pairs:
+        assert before(a, b), (a, b)
+    assert NAMES[-1] == "compare_versions"
+
+
 def test_select_steps_by_hand():
     names = lambda steps: [s.name for s in steps]  # noqa: E731
     assert names(run_all.select_steps(run_all.STEPS, start="km"))[0] == "km"

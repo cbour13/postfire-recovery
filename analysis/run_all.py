@@ -7,6 +7,19 @@ build, the LandTrendr cross-check on raw and on corrected inputs, the plots,
 and the old-against-new table. Same code, seeds and draw counts as the Nov 8
 to 9 run (analysis/config.py).
 
+Added in Phase 9 (Nov 22), so that one command reruns everything from the
+warehouses to every result file: the rain model (Phase 6), the NDVI change
+check, the exploratory checks (followup_checks, followup_checks_2, bar_scale,
+without_seven), the model (Phase 8: validation, soil batch, report, split
+checks, explanation, final fits) and the comparison with the Nov 17 folder.
+Not rerun here, because they come before the warehouses: the sensor
+calibration and its checks (nbr_checks, band_calibration, scene_integrity)
+and the builds summary.
+
+The scripts added in Phase 9 write to data/results_v2 under the project
+folder whatever --results says, so a rerun beside the saved results runs in
+a separate git worktree (whose data/results_v2 is its own).
+
 Each step is one of the existing scripts, run as its own process with
 RESULTS_DIR and FIGURES_DIR set (analysis/result_paths.py), so nothing is
 written to data/results or docs/figures. A step that exits non-zero stops the
@@ -56,6 +69,8 @@ STEPS = [
     step("stage1_checks"),
     step("stage2"),
     step("stage2_re"),
+    step("rain_measures"),                      # Phase 9: run by hand since Phase 6
+    step("rain_model"),
     step("curves"),
     step("curves_equalmix"),
     step("pretrend"),
@@ -63,11 +78,15 @@ STEPS = [
     step("hazard"),
     step("h4"),
     step("ndvi_check"),
+    step("ndvi_change_check"),                  # Phase 9: robustness reads its point list
     step("holm"),
     step("management"),
     step("sensor_switch"),
     step("day4b_summary"),
     step("robustness"),
+    step("followup_checks"),                    # Phase 9: the exploratory checks of Nov 18, 21 and 22
+    step("followup_checks_2"),
+    step("bar_scale"),
     step("landtrendr_saved_raw_inputs", "analysis/landtrendr.py", "--from-saved"),
     step("landtrendr_corrected_inputs", "analysis/landtrendr.py", earth_engine=True),
     step("landtrendr_summaries", "analysis/landtrendr.py", "--summaries"),
@@ -76,6 +95,23 @@ STEPS = [
     step("curves_plots"),
     step("day4c_plots"),
     step("robustness_plots"),
+    # Phase 9: the model (Phase 8), in the order it ran on Nov 18
+    step("model_regions", "model/regions.py"),
+    step("model_build_features", "model/build_features.py"),
+    step("model_prepare", "model/validate_v2.py", "--prepare"),
+    step("model_run", "model/validate_v2.py", "--run"),
+    step("model_build_soil", "model/build_features.py", "--soil"),
+    step("model_add_soil", "model/validate_v2.py", "--add-soil"),
+    step("model_run_soil", "model/validate_v2.py", "--run"),
+    step("model_report", "model/validate_v2.py", "--report"),
+    step("model_checks_splits", "model/checks_v2.py", "--splits"),
+    step("model_checks_explain", "model/checks_v2.py", "--explain"),
+    step("model_checks_report", "model/checks_v2.py", "--report"),
+    step("model_final_fit", "model/final_fit.py"),
+    step("model_final_fit_comparison", "model/final_fit.py", "--comparison"),
+    step("without_seven"),                      # Phase 9: reads the model's tables
+    step("compare_registered_screens", "analysis/compare_versions.py",
+         "--old", "data/results_v2_registered_screens_2026-11-17", "--prefix", "comparison_registered_screens"),
     step("compare_versions"),
 ]
 
@@ -138,7 +174,8 @@ def main(argv=None):
     recorded = json.loads(BUILDS_MANIFEST.read_text())
     base = manifest.build({}, {"results": str(results.relative_to(ROOT)), "figures": str(figures.relative_to(ROOT)),
                                "builds": recorded.get("switches", {}).get("builds", {})},
-                          note="Phase 5 rerun of the recovery analysis on the corrected warehouses (plan brief v13).")
+                          note="Rerun of the analysis on the corrected warehouses (plan brief v13; steps of Phase 5, "
+                               "extended in Phase 9).")
     base["warehouses"] = recorded["warehouses"]
     log_path = results / "run_log.csv"
     done = []
