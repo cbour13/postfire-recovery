@@ -247,3 +247,13 @@ Criterion for all of them, as stated in the brief: the highest-quality project, 
   - *Not changed:* the NDVI placeholders, and the title, for which a narrower one is proposed to Christian.
   - *Tests:* 909 passed, 4 skipped and the 4 known archive-pinned errors.
 - **2026-11-22 (evening; approval, at Christian's instruction).** The proposed title is applied to `docs/findings.md`: "Findings: how large California wildfires of 2002 to 2020 recovered on their own (36 fires, with 20 test fires)". Both status lines now read "approved by Christian, Nov 22, 2026, after an independent review". The model card's title also drops its words "draft for approval", which contradicted the new status.
+- **2026-11-22 (17:12; NDVI comparison drafted, at Christian's instruction).** Both [PLACEHOLDER] markers in `docs/findings.md` are replaced. The comparison of the NDVI results with published work is under "Comparison with published work", 293 words, marked "Draft for Christian to edit and approve (Claude, Nov 22)". The What holds up bullet now points to it. It is not part of the approved text, and the header says so.
+  - *Papers.* Only the three named papers were used, each read in full on Nov 22: Hislop et al. (2018), Bright et al. (2019), and Martín-Ortiz et al. (2026), which was also read on Nov 17. The PDFs in `~/Downloads/` carry their DOI file names, `remotesensing-10-00460.pdf` and `s42408-018-0021-9.pdf`, not `hislop_2018.pdf` and `bright_2019.pdf`. Their findings are described in words with page numbers. No number and no sentence is copied from them.
+  - *Our side.* The draft states only results already in the findings. It also uses two facts of method, checked read-only in the main warehouse:
+    - each index is judged against its own control-based bar (`sql/rules/recovery.sql` joins the bars on the index);
+    - every bar in `int_thresholds_binned` is below 1 for both indices.
+  - *Sentences made stale by the draft, updated:*
+    - the header's placeholder sentence;
+    - in the Martín-Ortiz section, "None of its numbers or results is used" now says its results appear only in words, in the draft;
+    - "No other comparison with published recovery results is drafted, because the papers it would rest on were not read in this run" is replaced by "Apart from the draft comparison above, the papers read serve as method sources".
+  - *References.* Hislop et al. (2018) and Bright et al. (2019) are added to References as written in `docs/references_checked.md`. Their status there now reads "Checked (read in full Nov 22)".

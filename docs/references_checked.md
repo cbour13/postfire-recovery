@@ -86,9 +86,9 @@ Cite each from its official landing page, with the exact version and access date
 | Reference | Discussed for | Status |
 |---|---|---|
 | Stewart, J. A. E., van Mantgem, P. J., Young, D. J. N., Shive, K. L., Preisler, H. K., Das, A. J., Stephenson, N. L., Keeley, J. E., Safford, H. D., Wright, M. C., Welch, K. R., & Thorne, J. H. (2021). Effects of postfire climate and seed availability on postfire conifer regeneration. *Ecological Applications*, 31(3), e02280. https://doi.org/10.1002/eap.2280 | Post-fire moisture and regeneration | Checked |
-| Bright, B. C., Hudak, A. T., Kennedy, R. E., Braaten, J. D., & Khalyani, A. H. (2019). Examining post-fire vegetation recovery with Landsat time series analysis in three western North American forest types. *Fire Ecology*, 15, 8. https://doi.org/10.1186/s42408-018-0021-9 | Climate and Landsat-measured recovery | Checked |
+| Bright, B. C., Hudak, A. T., Kennedy, R. E., Braaten, J. D., & Khalyani, A. H. (2019). Examining post-fire vegetation recovery with Landsat time series analysis in three western North American forest types. *Fire Ecology*, 15, 8. https://doi.org/10.1186/s42408-018-0021-9 | Climate and Landsat-measured recovery | Checked (read in full Nov 22) |
 | Stevens-Rumann, C. S., Kemp, K. B., Higuera, P. E., Harvey, B. J., Rother, M. T., Donato, D. C., Morgan, P., & Veblen, T. T. (2018). Evidence for declining forest resilience to wildfires under climate change. *Ecology Letters*, 21(2), 243–252. https://doi.org/10.1111/ele.12889 | Declining regeneration in recent fires | Standard |
-| Hislop, S., Jones, S., Soto-Berelov, M., Skidmore, A., Haywood, A., & Nguyen, T. H. (2018). Using Landsat spectral indices in time-series to assess wildfire disturbance and recovery. *Remote Sensing*, 10(3), 460. https://doi.org/10.3390/rs10030460 | NDVI showing recovery sooner than NBR | Checked |
+| Hislop, S., Jones, S., Soto-Berelov, M., Skidmore, A., Haywood, A., & Nguyen, T. H. (2018). Using Landsat spectral indices in time-series to assess wildfire disturbance and recovery. *Remote Sensing*, 10(3), 460. https://doi.org/10.3390/rs10030460 | NDVI showing recovery sooner than NBR | Checked (read in full Nov 22) |
 
 ## Statements with no source
 
