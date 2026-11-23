@@ -257,3 +257,11 @@ Criterion for all of them, as stated in the brief: the highest-quality project, 
     - in the Martín-Ortiz section, "None of its numbers or results is used" now says its results appear only in words, in the draft;
     - "No other comparison with published recovery results is drafted, because the papers it would rest on were not read in this run" is replaced by "Apart from the draft comparison above, the papers read serve as method sources".
   - *References.* Hislop et al. (2018) and Bright et al. (2019) are added to References as written in `docs/references_checked.md`. Their status there now reads "Checked (read in full Nov 22)".
+- **2026-11-22 (17:20; NDVI comparison revised, at Christian's instruction).** The draft in "Comparison with published work" is now 329 words, up from 293. Still marked as a draft, not approved.
+  - *The bars.* One sentence is added with each index's bars per fire and bin, labelled derived. They are the smallest and largest `tau_pooled` in `int_thresholds_binned` of the main warehouse, over 56 forest fire-bins (19 fires) and 52 shrubland fire-bins (17 fires), rounded to two decimals:
+    - forest: NBR 0.78 to 0.96, NDVI 0.93 to 0.97;
+    - shrubland: NBR 0.37 to 0.86, NDVI 0.89 to 0.95.
+    - No results file holds them per fire for both indices. `ndvi_thresholds.csv` has the medians by group and bin.
+  - *The inference.* The bar_scale result already in What holds up is added: shrubland's low NBR bars come mostly from dividing by low baselines. The draft labels the step from there, that this may explain part of the shrubland gap between NDVI and NBR, as "an inference, not a tested result".
+  - *Wording trimmed to stay under about 330 words.* The draft's sentence "Each paper was read in full" was dropped; the reading dates are in the entry above and in `docs/references_checked.md`. The same findings, pages and reasons are kept.
+  - *Bright et al. (2019).* The fifth author is now "Henareh Khalyani, A.", as the paper's byline gives it, in References and in `docs/references_checked.md`. It was "Khalyani, A. H.".
