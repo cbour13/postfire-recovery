@@ -44,7 +44,7 @@ Full results, caveats and limits: [docs/findings.md](docs/findings.md). The mode
 | `tests/` | The test suite |
 | `env/` | Pinned Python and R environments |
 
-`data/` is not in the repository (about 17 GB). See [Reproducing it](#reproducing-it).
+`data/` is not in the repository (about 15 GB). See [Reproducing it](#reproducing-it).
 
 ## Reproducing
 
