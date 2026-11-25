@@ -2,12 +2,13 @@
 
 How burned land in 36 large California wildfires recovered on its own, measured from Landsat imagery of 1995 to 2026 against unburned land nearby, with a model that flags land unlikely to recover without help, tested once on 20 new fires drawn at random.
 
-<!-- Optional: one figure here, e.g. the recovery curves by severity. -->
-<!-- ![Recovery by severity](docs/figures/<figure_name>.png) -->
+![Weighted median NBR recovery index by year since fire for each MTBS severity class, in forest fires and in shrubland fires](docs/figures/day4_curves_by_severity.png)
+
+*Weighted median recovery index by year since fire, by MTBS severity class (1 unburned to low, 4 high); dashed lines are the median bars. Years 1 to 6 use all 36 fires, years 10 to 16 the 18 older fires only.*
 
 ## Key findings
 
-- **Severity matters most early.** High-severity points sit 0.61 lower on the recovery index at year 3 than points in the lowest class (unburned to low) in the same fire. This replicated on 20 new fires (−0.612), though it is partly built in, since severity classes come from the same index.
+- **High severity lowers the year-3 recovery index.** High-severity points sit 0.61 lower on the recovery index at year 3 than points in the lowest class (unburned to low) in the same fire. This replicated on 20 new fires (−0.612), though it is partly built in, since severity classes come from the same index.
 - **Who looks recovered depends on how recovery is measured.** The pre-registered gap between forest and shrubland is largely a property of the ratio index (exploratory, and not reproduced on the 20 test fires). Shrubland's low pre-fire NBR amplifies noise and lowers its bar: the shortfall its bar allows is 3.7 times forest's in index units, but only 1.3 times in raw NBR.
 - **A model adds a modest gain over severity alone.** At a 20% field budget it finds 6.1 percentage points more recall in validation (Holm p = 0.021), and the pre-set reading held on the external test (+0.064). The gain sits in shrubland, and the typical fire's lead is small (median +0.020).
 - **Wetter years go with faster recovery in shrubland, not in forest** (exploratory).
@@ -91,18 +92,19 @@ Step 3 also needs the archived first run (`data/archive_v1/` and `data/results/`
 - **"Recovered" depends on the measure.** It means reaching the range of a fire's unburned land on a ratio index, which favours land with a low baseline. NBR also can't tell forest regrowing from shrub taking its place.
 - **The sample.** The 36 fires were chosen by hand; the external test drew 20 at random. The shrubland results describe shrubland fires in three ecoregions of coastal and southern California, and shrubland elsewhere, such as the Sierra Nevada, may recover less.
 - **Associations, not causes,** and with few independent clusters, especially for the long-run results (9 fires per vegetation group).
+- **Not every sensor check passed.** The NBR correction made shrubland agree worse with MODIS, an independent sensor, and the NDVI correction failed its tolerance in seven cells. See [Limits in docs/findings.md](docs/findings.md#limits).
 
 ## How AI tools were used
 
-<!-- Optional. For example: coding assistant ... -->
+Developed with Claude Code as a coding assistant; the research design, decisions and review were mine.
 
 ## Data sources
 
-MTBS, Landsat Collection 2 (USGS), gridMET, PRISM, NLCD, CSRL Soil Properties, USDA Forest Service FACTS, PAD-US and CAL FIRE FRAP. Full references: [docs/references_checked.md](docs/references_checked.md).
+MTBS, Landsat Collection 2 (USGS), gridMET, PRISM, NLCD, CSRL Soil Properties, USDA Forest Service FACTS, PAD-US, CAL FIRE FRAP, MODIS MCD43A4, SRTM, EPA Level III ecoregions, JRC Global Surface Water and the U.S. Census Bureau's TIGER state boundary. Full references: [docs/references_checked.md](docs/references_checked.md).
 
 ## Licence
 
-<!-- e.g. MIT for the code. Data sources keep their own terms. -->
+The code is under the MIT License ([LICENSE](LICENSE)). The data sources keep their own terms.
 
 ## Author
 
