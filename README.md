@@ -9,20 +9,20 @@ How burned land in 36 large California wildfires recovered on its own, measured 
 ## Key findings
 
 - **High severity lowers the year-3 recovery index.** High-severity points sit 0.61 lower on the recovery index at year 3 than points in the lowest class (unburned to low) in the same fire. This replicated on 20 new fires (−0.612), though it is partly built in, since severity classes come from the same index.
-- **Who looks recovered depends on how recovery is measured.** The pre-registered gap between forest and shrubland is largely a property of the ratio index (exploratory, and not reproduced on the 20 test fires). Shrubland's low pre-fire NBR amplifies noise and lowers its bar: the shortfall its bar allows is 3.7 times forest's in index units, but only 1.3 times in raw NBR.
-- **A model adds a modest gain over severity alone.** At a 20% field budget it finds 6.1 percentage points more recall in validation (Holm p = 0.021), and the pre-set reading held on the external test (+0.064). The gain sits in shrubland, and the typical fire's lead is small (median +0.020).
-- **Wetter years go with faster recovery in shrubland, not in forest** (exploratory).
+- Who looks recovered depends on how recovery is measured. The pre-registered gap between forest and shrubland is largely a property of the ratio index (exploratory, and not reproduced on the 20 test fires). Shrubland's low pre-fire NBR amplifies noise and lowers its bar: the shortfall its bar allows is 3.7 times forest's in index units, but only 1.3 times in raw NBR.
+- A model adds a modest gain over severity alone.At a 20% field budget it finds 6.1 percentage points more recall in validation (Holm p = 0.021), and the pre-set reading held on the external test (+0.064). The gain sits in shrubland, and the typical fire's lead is small (median +0.020).
+- Shrubland recovery tracks rainfall; forest's doesn't. Each 10 points of normal rain went with a 0.017 faster yearly rise in shrubland's recovery index, and almost none in forest. This is exploratory, and part of it is short-lived greening that fades the following year.
 
 Full results, caveats and limits: [docs/findings.md](docs/findings.md). The model: [docs/model_card.md](docs/model_card.md).
 
-## How it works
+## Data and method
 
 - **Data:** 36 fires (18 from 2002–2010, 18 from 2017–2020) in 33 independent clusters, with 29,648 burned points and 24,439 unburned control points 1 to 5 km outside each fire. Landsat 5, 7, 8 and 9 (Collection 2), read through the Google Earth Engine API: 29.6 million cloud-free scene-points.
 - **One scale across satellites:** a cross-sensor calibration puts older Landsat sensors on the Landsat 8 scale, checked on held-out years, burned land and an independent sensor (MODIS).
 - **Recovery index:** each burned point's NBR against its own pre-fire level, adjusted by how matched unburned controls changed in the same summer. A point counts as recovered when it reaches the range of its fire's unburned land for two summers in a row.
 - **Model:** predicts which points will be slow to recover, using fire-grouped cross-validation with nested tuning and a selection rule set in advance.
 
-## Why the results can be trusted
+## Pre-registration, validation and reproducibility
 
 - Five hypotheses were pre-registered before any result ([docs/hypotheses.md](docs/hypotheses.md)), and tested with Holm's adjustment.
 - Every departure from the plan is dated and explained ([docs/deviations.md](docs/deviations.md)).
@@ -46,7 +46,7 @@ Full results, caveats and limits: [docs/findings.md](docs/findings.md). The mode
 
 `data/` is not in the repository (about 17 GB). See [Reproducing it](#reproducing-it).
 
-## Reproducing it
+## Reproducing
 
 Requirements: Python 3.14.5 (`env/requirements.lock`), R 4.6.1 (`env/r-packages.csv`), and a Google Earth Engine account (noncommercial use). Run every command from the project folder, in the project's Python environment.
 
