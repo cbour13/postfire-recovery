@@ -990,6 +990,8 @@ Written {stamp} by `analysis/risk_maps.py` (Earth Engine side: `extract/risk_map
 
 Also here: `side_test_comparison.csv`, the side test of a faster extraction route (Christian, Nov 25, decision 5a): each pre-fire composite and scene downloaded once per fire and sampled locally, compared with the route the maps used. No map uses it.
 
+Also here: `in_sample_check.md`, `.csv` and `_by_repeat.csv`, new work after the results (Nov 26, `docs/in_sample_check_spec.md`): at the 36 training fires' points, the frozen fit's risk against the same fit made without each fire's cross-validation fold, with the verdict under the rule set before the result.
+
 **Placing the display image.** The image is on the MTBS Albers grid, which is turned against north in California. Place it by its four corners (`coordinates_for_maplibre_image_source`: upper left, upper right, lower right, lower left). An overlay that takes only a bounding box, such as Leaflet's `imageOverlay`, would misplace it.
 
 **Colour scale** (the same for every fire; Christian replaced the Nov 25 blue ramp on Nov 26, and only the display PNGs and JSONs were rewritten):
