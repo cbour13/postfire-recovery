@@ -5,7 +5,9 @@ No method change. Every value is read from saved results or from the saved
 predictions of the fits; nothing is fitted, re-estimated or re-scored. The
 only arithmetic is putting saved values together: the mean of the five
 saved out-of-fold predictions per point, a weighted share of saved labels
-per fire, and one subtraction per external fire (logistic minus severity).
+per fire, one subtraction per external fire (logistic minus severity), and
+the per-fire 20% budget of the scoring code applied to points.csv's own
+risk and weights (top20_in_fire).
 
 Christian's rulings of Nov 24:
   risk, 36 fires    the mean of each labeled point's 5 out-of-fold
@@ -19,6 +21,14 @@ Christian's rulings of Nov 24:
                     year-3 censoring weight
   index and years   NBR; severity curves for years 1 to 16, as in the README
                     figure
+
+Christian's rulings of Nov 25 (top20_in_fire):
+  ranking           predicted_risk and label_weight as written to points.csv;
+                    for the training fires that is the mean prediction and
+                    the full-data weight, not each validation repeat's
+  crossing point    the point (or tie group) crossing the 20% line is False:
+                    True only for points wholly inside the budget
+  unlabeled         blank (the budget never ranks them)
 
 Sources:
   36 fires          data/warehouse.duckdb (main build; its SHA-256 must
@@ -40,6 +50,9 @@ Checks before anything is written (each stops the run):
   - every slow label equals the frozen cutoff rule on the saved year-3 index
   - the slow shares equal the saved label_shares.csv and scores_by_fire.csv
   - every kept burned point has coordinates, exactly once
+  - in every fire, recall from the budget shares behind top20_in_fire equals
+    model/scores.py's budget_recall on the same points, and the True points
+    hold at most 20% of the fire's labeled weight
 After writing: every fire name matches across points.csv, fires.csv and
 perimeters.geojson (read back from disk), and the README names every column.
 
@@ -115,6 +128,37 @@ def weighted_share(slow, weight):
     slow, weight = np.asarray(slow, dtype=float), np.asarray(weight, dtype=float)
     lab = np.isfinite(slow)
     return float((weight[lab] * slow[lab]).sum() / weight[lab].sum())
+
+
+def budget_shares(score, weight, budget=sc.MAIN_BUDGET):
+    """Per point of one fire, the share of it inside the budget, by the rule
+    of model/scores.py budget_recall: rank by score, highest first, and take
+    points until the budget share of the fire's weight is used. Points with
+    equal score form one group; the group crossing the line is inside in
+    part (its share is between 0 and 1)."""
+    score, weight = np.asarray(score, dtype=float), np.asarray(weight, dtype=float)
+    levels, group = np.unique(-score, return_inverse=True)      # highest risk first
+    gw = np.bincount(group, weight, len(levels))
+    before = np.cumsum(gw) - gw                                 # weight taken before each group
+    with np.errstate(invalid="ignore", divide="ignore"):
+        frac = np.where(gw > 0, np.clip((budget * gw.sum() - before) / gw, 0, 1), 0)
+    return frac[group]
+
+
+def top_in_fire(risk, weight, labeled, fire, budget=sc.MAIN_BUDGET):
+    """top20_in_fire: True for a labeled point wholly inside its fire's
+    budget, False for the fire's other labeled points (the crossing point or
+    tie group among them), blank for an unlabeled point (Christian, Nov 25).
+    Each fire's budget is a share of its labeled points' weight only."""
+    risk, weight = np.asarray(risk, dtype=float), np.asarray(weight, dtype=float)
+    labeled, fire = np.asarray(labeled, dtype=bool), np.asarray(fire)
+    if not (np.isfinite(risk[labeled]).all() and np.isfinite(weight[labeled]).all()):
+        raise ValueError("a labeled point has no risk or no weight")
+    out = pd.array([pd.NA] * len(risk), dtype="boolean")
+    for f in np.unique(fire[labeled]):
+        idx = np.flatnonzero(labeled & (fire == f))
+        out[idx] = budget_shares(risk[idx], weight[idx], budget) == 1
+    return out
 
 
 def composition(rel_year, recent_last_years):
@@ -348,7 +392,7 @@ def external(recipe):
 
 POINT_COLS = ["point_id", "event_id", "fire_name", "sample", "latitude", "longitude", "veg_group", "era",
               "severity_class", "severity_label", "predicted_risk", "labeled", "slow", "label_weight",
-              "recovered", "recovery_year_lower", "recovery_year_upper", "not_recovered_reason", "censored_at_year"]
+              "top20_in_fire", "recovered", "recovery_year_lower", "recovery_year_upper", "not_recovered_reason", "censored_at_year"]
 FIRE_COLS = ["event_id", "fire_name", "sample", "ignition_year", "veg_group", "era", "acres", "kept_burned_points",
              "labeled_points", "slow_share", "recall20_logistic", "recall20_severity", "logistic_lead"]
 PERIMETER_COLS = ["event_id", "fire_name", "sample", "ignition_year", "veg_group", "era", "acres"]
@@ -367,7 +411,25 @@ def points_table(parts):
     for c in ("recovery_year_lower", "recovery_year_upper", "censored_at_year"):
         p[c] = p[c].astype("Int64")
     p["slow"] = p["slow"].astype("Int64")
+    p["top20_in_fire"] = top_in_fire(p["predicted_risk"], p["label_weight"], p["labeled"], p["event_id"])
     return p[POINT_COLS]
+
+
+def check_top20(points, budget=sc.MAIN_BUDGET):
+    """Stops unless, in every fire, recall from the budget shares behind
+    top20_in_fire equals the scoring code's budget_recall on the same labeled
+    points (so the flag uses the scored budget rule), and the True points
+    hold at most the budget share of the fire's labeled weight."""
+    for e, d in points[points["labeled"]].groupby("event_id"):
+        r, w, y = (d[c].to_numpy(dtype=float) for c in ("predicted_risk", "label_weight", "slow"))
+        shares = budget_shares(r, w, budget)
+        slow_w = (w * y).sum()
+        mine = (shares * w * y).sum() / slow_w if slow_w > 0 else np.nan
+        if not np.isclose(mine, sc.budget_recall(r, y, w, budget), rtol=0, atol=1e-12, equal_nan=True):
+            stop(f"top20_in_fire: {e}: recall from the budget shares differs from the scoring code's")
+        top = d["top20_in_fire"].to_numpy(dtype=bool)
+        if w[top].sum() > budget * w.sum() * (1 + 1e-12):
+            stop(f"top20_in_fire: {e}: the True points hold more than {budget:.0%} of the labeled weight")
 
 
 def fires_table(points, fire_parts):
@@ -424,6 +486,7 @@ DOC = {
         "labeled": "True if the point has a slow label: its year-3 recovery index is observed (at least 3 clear scenes in an undisturbed year-3 summer) and its record is not censored at a gap (not_recovered_reason `gap`).",
         "slow": "1 if the year-3 NBR recovery index is below the vegetation group's frozen cutoff (forest 0.61, shrubland 0.15), else 0; blank if not labeled.",
         "label_weight": "Area weight (hectares of burned land the point stands for) x the year-3 censoring weight: the weight behind every slow share and recall; hectares; blank if not labeled.",
+        "top20_in_fire": "True if the point is wholly inside its fire's 20% field budget, the budget behind the recall columns: the fire's labeled points ranked by predicted_risk, highest first, and taken until 20% of the fire's label_weight is used. The one point that crosses the 20% line in each fire is False, so a fire's True points hold at most 20% of its labeled weight. Training fires are ranked by the mean out-of-fold prediction and the full-data weights in this file, not by each validation repeat, so their True points are not exactly the points validation scored. False for the fire's other labeled points; blank if not labeled (the budget never ranks them).",
         "recovered": "True if the point's NBR recovery index reached its fire's bar in two observed summers in a row (NBR, the main measure).",
         "recovery_year_lower": "For a recovered point: earliest year since fire the recovery can have happened; equal to the upper year unless summers with too few clear scenes come just before it; blank if not recovered.",
         "recovery_year_upper": "For a recovered point: the first of the two summers in a row at or above the bar, in years since fire (year 1 = the first summer after the fire); blank if not recovered.",
@@ -523,6 +586,7 @@ def main():
     print(f"read and checked: {len(t_pts):,} training and {len(e_pts):,} external kept burned points")
 
     points = points_table([(t_pts, t_xy), (e_pts, e_xy)])
+    check_top20(points)
     fires = fires_table(points.merge(pd.concat([t_pts, e_pts])[["point_id", "fire_acres"]], on="point_id")
                         .rename(columns={"fire_acres": "acres"}),
                         [(t_fires, t_lead), (e_fires, e_lead)])
@@ -583,7 +647,9 @@ def main():
                     "raw/points.csv, results/predictions.parquet, scores.csv, scores_by_fire.csv)",
                     "Perimeters: `data/external/mtbs_ca/mtbs_ca.gpkg` (MTBS burned-area boundaries)"]})
     no_slow = fires.loc[fires["recall20_logistic"].isna(), "fire_name"].tolist()
-    print(json.dumps({"rows": rows, "perimeters_mb": round(mb, 2), "perimeters_with_lines_removed": collections,
+    top = points["top20_in_fire"]
+    print(json.dumps({"rows": rows, "top20_in_fire": {"True": int(top.sum()), "False": int((~top).sum()),
+                                                      "blank": int(top.isna().sum())}, "perimeters_mb": round(mb, 2), "perimeters_with_lines_removed": collections,
                       "mtbs_name_differs": mtbs_renamed, "fires_without_slow_points": no_slow,
                       "fire_name_problems": len(problems)}, indent=1))
 

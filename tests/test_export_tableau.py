@@ -12,6 +12,13 @@ Christian's rulings of Nov 24:
                     weighted by area x the year-3 censoring weight
   index and years   NBR; severity curves for years 1 to 16
 
+Christian's rulings of Nov 25 (top20_in_fire):
+  ranking           predicted_risk and label_weight as in points.csv (for
+                    the training fires, the mean prediction and the
+                    full-data weight, not each validation repeat)
+  crossing point    False: True only for points wholly inside the budget
+  unlabeled         blank
+
 Hand-worked:
   assemble_repeat   4 points, folds ([0, 2], [0.1, 0.3]) and ([1], [0.2]):
                     [0.1, 0.2, 0.3, blank]; a point in two folds of one
@@ -38,6 +45,24 @@ Hand-worked:
   polygon_parts     a unit square with a stray 5-unit line (one MTBS
                     outline collapsed by the 30 m simplification): the
                     square alone, area 1; a plain polygon is unchanged.
+  top_in_fire       budget 20% of each fire's labeled weight.
+                    Fire A: risks 0.9, 0.8, 0.7, 0.6, 0.5, weights 1, 1, 2,
+                    3, 3 (total 10, budget 2): the first two use exactly 2,
+                    so True, True, then False x 3. Fire A also has two
+                    unlabeled points, one with a risk (as in the external
+                    fires) and one without (as in the training fires): both
+                    blank, and neither counts toward the fire's weight.
+                    Fire B: risks 0.4, 0.3, 0.2, weights 0.5, 2, 2.5 (total
+                    5, budget 1): 0.4 uses 0.5; 0.3 crosses the line (0.5 of
+                    its 2 inside), so False; True, False, False.
+                    Fire C: risks 0.6, 0.5, 0.5, 0.1, weights 0.5, 1, 1, 7.5
+                    (total 10, budget 2): 0.6 uses 0.5; the two tied 0.5
+                    points are one group of weight 2 crossing the line (1.5
+                    inside), so both False; True, False, False, False.
+                    A labeled point without a risk or a weight is an error.
+  budget_shares     fire B with slow 0, 1, 1: shares 1, 0.25, 0; recall
+                    0.25 x 2 / (2 + 2.5) = 1/9, the same as
+                    model/scores.py budget_recall.
 """
 import sys
 from pathlib import Path
@@ -141,3 +166,36 @@ def test_polygon_parts_drops_stray_lines():
     assert got.area == 1.0
     assert got.length == 4.0
     assert ex.polygon_parts(square).equals(square)
+
+
+def test_top_in_fire():
+    nan = np.nan
+    risk = [0.9, 0.8, 0.7, 0.6, 0.5, 0.95, nan,
+            0.4, 0.3, 0.2,
+            0.6, 0.5, 0.5, 0.1]
+    weight = [1, 1, 2, 3, 3, nan, nan,
+              0.5, 2, 2.5,
+              0.5, 1, 1, 7.5]
+    labeled = [True] * 5 + [False, False] + [True] * 7
+    fire = ["A"] * 7 + ["B"] * 3 + ["C"] * 4
+    got = ex.top_in_fire(risk, weight, labeled, fire)
+    assert str(got.dtype) == "boolean"
+    assert got.tolist() == [True, True, False, False, False, pd.NA, pd.NA,
+                            True, False, False,
+                            True, False, False, False]
+
+
+def test_top_in_fire_refuses_a_labeled_point_without_risk_or_weight():
+    with pytest.raises(ValueError):
+        ex.top_in_fire([0.5, np.nan], [1.0, 1.0], [True, True], ["A", "A"])
+    with pytest.raises(ValueError):
+        ex.top_in_fire([0.5, 0.4], [1.0, np.nan], [True, True], ["A", "A"])
+
+
+def test_budget_shares_match_the_scoring_code():
+    risk, weight, slow = np.array([0.4, 0.3, 0.2]), np.array([0.5, 2, 2.5]), np.array([0, 1, 1])
+    shares = ex.budget_shares(risk, weight)
+    assert shares.tolist() == [1.0, 0.25, 0.0]
+    recall = (shares * weight * slow).sum() / (weight * slow).sum()
+    assert recall == pytest.approx(1 / 9, abs=1e-15)
+    assert recall == pytest.approx(ex.sc.budget_recall(risk, slow, weight, 0.20), abs=1e-15)
