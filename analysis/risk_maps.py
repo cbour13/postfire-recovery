@@ -43,7 +43,8 @@ Outputs per fire (names say in-sample or out-of-sample):
                            and counts
   <base>_cells_90m.geojson 3 x 3 MTBS-pixel cells clipped to the perimeter
 
-Usage: .venv/bin/python -I analysis/risk_maps.py --stage snapshot|precheck|map|outputs|side|readme [--fires ...]
+Usage: .venv/bin/python -I analysis/risk_maps.py --stage snapshot|precheck|map|outputs|display|side|readme [--fires ...]
+(display: rewrites only the display PNG and JSON from the saved reasons, after the colour scale changed)
 """
 import argparse
 import hashlib
@@ -94,16 +95,23 @@ REASON_TEXT = {
 }
 OUTSIDE = 255
 
-# Colour scale (proposed Nov 25 before any map was drawn, one for every fire):
-# risk 0 to 1, linear, the default sequential blue ramp of the dataviz
-# palette, steps 100 to 700, at evenly spaced positions, interpolated in sRGB
-# with channels rounded half up; not assessed: the palette's muted neutral,
-# the only palette neutral at least 15 Delta E (OKLab x 100) from every ramp
-# step, also under simulated protan, deutan (15.1) and tritan (11.2) vision.
-RAMP = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5",
-        "#2a78d6", "#256abf", "#1c5cab", "#184f95", "#104281", "#0d366b"]
+# Colour scale, one for every fire: risk 0 to 1, linear. Christian replaced
+# the Nov 25 blue ramp on Nov 26 with a multi-colour sequential ramp (pale
+# yellow through orange to dark red-purple, lightness changing steadily, told
+# apart under colour-blind vision). The 11 stops, at evenly spaced positions,
+# are matplotlib's "inferno" colormap (matplotlib 3.11.2, to_hex) read from
+# 1.0 down to 0.15 in 10 equal steps, so risk 0 is its pale yellow and risk 1
+# a dark purple, not its near-black end. Interpolated in sRGB with channels
+# rounded half up. Not assessed: the pure grey (equal channels) whose smallest
+# Delta E (OKLab x 100) to every colour the ramp can show is largest under
+# normal, protan and deutan vision (the dataviz validator's Machado,
+# Oliveira and Fernandes 2009 simulation): 16.3, 16.7, 16.3; tritan 8.4.
+RAMP = ["#fcffa4", "#f4df53", "#fcb418", "#f98b0b", "#eb6628", "#d54a41", "#b73557",
+        "#952667", "#721a6e", "#510e6c", "#2b0b57"]
+RAMP_SOURCE = ("matplotlib 3.11.2 colormap 'inferno', read from 1.0 down to 0.15 in 10 equal steps, "
+               "so risk 0 is its pale yellow and risk 1 a dark purple")
 SCALE = {"min": 0.0, "max": 1.0}
-NOT_ASSESSED = "#898781"
+NOT_ASSESSED = "#c5c5c5"
 
 RAW_POINT_TYPES = {
     "point_id": "VARCHAR", "event_id": "VARCHAR", "fire_name": "VARCHAR", "fire_group": "VARCHAR", "veg_group": "VARCHAR",
@@ -190,17 +198,18 @@ def _rgb(h):
     return [int(h[i:i + 2], 16) for i in (0, 2, 4)]
 
 
-def ramp_rgb(risk):
+def ramp_rgb(risk, ramp=None):
     """Colours of risks on the fixed scale: linear between evenly spaced
-    stops, channels rounded half up."""
+    stops (RAMP unless others are passed), channels rounded half up."""
+    ramp = RAMP if ramp is None else ramp
     r = np.asarray(risk, dtype=float)
     if r.size == 0:
         return np.zeros((0, 3), dtype=np.uint8)
     if not np.isfinite(r).all() or r.min() < SCALE["min"] or r.max() > SCALE["max"]:
         raise ValueError("a risk outside the scale")
-    stops = np.array([_rgb(h) for h in RAMP], dtype=float)
-    pos = (r - SCALE["min"]) / (SCALE["max"] - SCALE["min"]) * (len(RAMP) - 1)
-    k = np.minimum(np.floor(pos).astype(int), len(RAMP) - 2)
+    stops = np.array([_rgb(h) for h in ramp], dtype=float)
+    pos = (r - SCALE["min"]) / (SCALE["max"] - SCALE["min"]) * (len(ramp) - 1)
+    k = np.minimum(np.floor(pos).astype(int), len(ramp) - 2)
     t = (pos - k)[:, None]
     return np.floor(stops[k] + t * (stops[k + 1] - stops[k]) + 0.5).astype(np.uint8)
 
@@ -633,16 +642,9 @@ def perimeter_reasons(fire):
     return perim, int(len(extra))
 
 
-def outputs(fire):
-    import geopandas as gpd
-    import shapely
-    from PIL import Image
-    from pyproj import Transformer
-    folder = rp.fire_dir(fire)
-    perim, extra = perimeter_reasons(fire)
-    perim.to_parquet(folder / "perimeter_reasons.parquet", index=False)
-    lab = label(fire["sample"])
-    base = base_name(fire)
+def grids(perim):
+    """The reason-code and risk grids over the perimeter's pixel bounds, and
+    the grid's corners."""
     c0, r0 = int(perim["col"].min()), int(perim["row"].min())
     w, h = int(perim["col"].max()) - c0 + 1, int(perim["row"].max()) - r0 + 1
     code = np.full((h, w), OUTSIDE, dtype=np.uint8)
@@ -650,7 +652,18 @@ def outputs(fire):
     j, i = perim["row"].to_numpy() - r0, perim["col"].to_numpy() - c0
     code[j, i] = perim["code"].to_numpy()
     risk[j, i] = perim["risk"].to_numpy(float)
-    corners = grid_corners(c0, r0, w, h)
+    return code, risk, grid_corners(c0, r0, w, h)
+
+
+def outputs(fire):
+    import geopandas as gpd
+    import shapely
+    folder = rp.fire_dir(fire)
+    perim, extra = perimeter_reasons(fire)
+    perim.to_parquet(folder / "perimeter_reasons.parquet", index=False)
+    lab = label(fire["sample"])
+    base = base_name(fire)
+    code, risk, corners = grids(perim)
     meta = {"fire_name": fire["fire_name"], "event_id": fire["event_id"], **{k: str(v) for k, v in lab.items()},
             "model": "frozen logistic regression on feature set A (data/frozen/model/final_fit.joblib)",
             "made": time.strftime("%Y-%m-%d"), "note": "new work added after the results; nothing refitted"}
@@ -665,35 +678,7 @@ def outputs(fire):
     write_geotiff(p, code, corners["upper_left"], rp.MTBS_PIXEL_M, 5070, OUTSIDE,
                   f"{fire['fire_name']}: reason code per pixel ({codes_text})", {**meta, "codes": codes_text})
     files.append(p)
-    rgba = display_rgba(code, risk)
-    p = rp.check_out(OUT / f"{base}_display.png")
-    Image.fromarray(rgba).save(p, format="PNG", optimize=True)
-    files.append(p)
-    to_wgs = Transformer.from_crs("EPSG:5070", "EPSG:4326", always_xy=True)
-    wgs = {k: [round(v, 7) for v in to_wgs.transform(*xy)] for k, xy in corners.items()}
-    lons, lats = [c[0] for c in wgs.values()], [c[1] for c in wgs.values()]
-    by_reason = perim.loc[perim["reason"] != "predicted", "reason"].value_counts()
-    display = {
-        "fire_name": fire["fire_name"], "event_id": fire["event_id"], **lab,
-        "image": f"{base}_display.png", "width": w, "height": h, "pixel_size_m": rp.MTBS_PIXEL_M,
-        "grid": "the MTBS 30 m grid, EPSG:5070 (NAD83 / Conus Albers); one image pixel is one model pixel",
-        "corners_wgs84": wgs,
-        "coordinates_for_maplibre_image_source": [wgs["upper_left"], wgs["upper_right"], wgs["lower_right"], wgs["lower_left"]],
-        "bounds_wgs84": {"west": min(lons), "south": min(lats), "east": max(lons), "north": max(lats)},
-        "rotation": "the Albers grid is turned against north here, so the image must be placed by its four corners; "
-                    "an overlay that takes only a bounding box (such as Leaflet's imageOverlay) would misplace it",
-        "colour_scale": {"min": SCALE["min"], "max": SCALE["max"], "colours": RAMP,
-                         "positions": [round(k / (len(RAMP) - 1), 6) for k in range(len(RAMP))],
-                         "interpolation": "linear in sRGB between the evenly spaced colours, channels rounded half up",
-                         "not_assessed": NOT_ASSESSED, "outside_perimeter": "transparent",
-                         "same_for_every_fire": True},
-        "counts": {"perimeter_pixels": int(len(perim)), "predicted_pixels": int((perim["reason"] == "predicted").sum()),
-                   "not_assessed_pixels": int((perim["reason"] != "predicted").sum()),
-                   "not_assessed_by_reason": {k: int(v) for k, v in by_reason.items()}},
-    }
-    p = rp.check_out(OUT / f"{base}_display.json")
-    p.write_text(json.dumps(display, indent=1) + "\n")
-    files.append(p)
+    files += write_display(fire, perim)
     # 90 m cells clipped to the perimeter
     cells = cell_table(perim[["col", "row", "risk"]])
     outline = gpd.GeoSeries([rp.areas_of(fire)["perimeter"]], crs=rp.CA_ALBERS).to_crs("EPSG:5070").iloc[0]
@@ -723,6 +708,65 @@ def outputs(fire):
     (folder / "outputs_summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print(json.dumps(summary, indent=1))
     return summary
+
+
+def redisplay(fire):
+    """Rewrite only the display PNG and JSON of a fire from its saved
+    perimeter_reasons.parquet (after the colour scale changed); the GeoTIFFs
+    and the cells are left as they are. Updates outputs_summary.json."""
+    folder = rp.fire_dir(fire)
+    perim = pd.read_parquet(folder / "perimeter_reasons.parquet")
+    summary_path = folder / "outputs_summary.json"
+    summary = json.loads(summary_path.read_text())
+    if summary["perimeter_pixels"] != len(perim) or summary["by_reason"] != {k: int(v) for k, v in perim["reason"].value_counts().items()}:
+        raise SystemExit(f"{fire['fire_name']}: perimeter_reasons.parquet does not match outputs_summary.json")
+    files = write_display(fire, perim)
+    summary["files"].update({f.name: {"bytes": f.stat().st_size, "sha256": sha256(f)} for f in files})
+    summary_path.write_text(json.dumps(summary, indent=1) + "\n")
+    print(f"{fire['fire_name']}: display rewritten ({', '.join(f.name for f in files)})")
+    return summary
+
+
+def write_display(fire, perim):
+    """The display PNG (one image pixel per model pixel) and its JSON."""
+    from PIL import Image
+    from pyproj import Transformer
+    lab = label(fire["sample"])
+    base = base_name(fire)
+    code, risk, corners = grids(perim)
+    h, w = code.shape
+    files = []
+    rgba = display_rgba(code, risk)
+    p = rp.check_out(OUT / f"{base}_display.png")
+    Image.fromarray(rgba).save(p, format="PNG", optimize=True)
+    files.append(p)
+    to_wgs = Transformer.from_crs("EPSG:5070", "EPSG:4326", always_xy=True)
+    wgs = {k: [round(v, 7) for v in to_wgs.transform(*xy)] for k, xy in corners.items()}
+    lons, lats = [c[0] for c in wgs.values()], [c[1] for c in wgs.values()]
+    by_reason = perim.loc[perim["reason"] != "predicted", "reason"].value_counts()
+    display = {
+        "fire_name": fire["fire_name"], "event_id": fire["event_id"], **lab,
+        "image": f"{base}_display.png", "width": w, "height": h, "pixel_size_m": rp.MTBS_PIXEL_M,
+        "grid": "the MTBS 30 m grid, EPSG:5070 (NAD83 / Conus Albers); one image pixel is one model pixel",
+        "corners_wgs84": wgs,
+        "coordinates_for_maplibre_image_source": [wgs["upper_left"], wgs["upper_right"], wgs["lower_right"], wgs["lower_left"]],
+        "bounds_wgs84": {"west": min(lons), "south": min(lats), "east": max(lons), "north": max(lats)},
+        "rotation": "the Albers grid is turned against north here, so the image must be placed by its four corners; "
+                    "an overlay that takes only a bounding box (such as Leaflet's imageOverlay) would misplace it",
+        "colour_scale": {"min": SCALE["min"], "max": SCALE["max"], "colours": RAMP,
+                         "positions": [round(k / (len(RAMP) - 1), 6) for k in range(len(RAMP))],
+                         "source": RAMP_SOURCE,
+                         "interpolation": "linear in sRGB between the evenly spaced colours, channels rounded half up",
+                         "not_assessed": NOT_ASSESSED, "outside_perimeter": "transparent",
+                         "same_for_every_fire": True},
+        "counts": {"perimeter_pixels": int(len(perim)), "predicted_pixels": int((perim["reason"] == "predicted").sum()),
+                   "not_assessed_pixels": int((perim["reason"] != "predicted").sum()),
+                   "not_assessed_by_reason": {k: int(v) for k, v in by_reason.items()}},
+    }
+    p = rp.check_out(OUT / f"{base}_display.json")
+    p.write_text(json.dumps(display, indent=1) + "\n")
+    files.append(p)
+    return files
 
 
 def polygon_parts(g):
@@ -948,10 +992,11 @@ Also here: `side_test_comparison.csv`, the side test of a faster extraction rout
 
 **Placing the display image.** The image is on the MTBS Albers grid, which is turned against north in California. Place it by its four corners (`coordinates_for_maplibre_image_source`: upper left, upper right, lower right, lower left). An overlay that takes only a bounding box, such as Leaflet's `imageOverlay`, would misplace it.
 
-**Colour scale** (the same for every fire, set before any map was drawn):
+**Colour scale** (the same for every fire; Christian replaced the Nov 25 blue ramp on Nov 26, and only the display PNGs and JSONs were rewritten):
 - Risk 0 to 1, linear.
-- Thirteen evenly spaced colours of the default sequential blue ramp, from `{RAMP[0]}` (risk 0) to `{RAMP[-1]}` (risk 1). Colours between them are interpolated in sRGB, with channels rounded half up.
-- Not assessed: `{NOT_ASSESSED}`. It is the palette's only neutral grey at least 15 Delta E (OKLab x 100) from every ramp colour, also under simulated colour-blind vision.
+- {len(RAMP)} evenly spaced colours from matplotlib's `inferno` colormap (matplotlib 3.11.2), read from 1.0 down to 0.15 in equal steps: pale yellow `{RAMP[0]}` at risk 0, through orange and red, to dark purple `{RAMP[-1]}` at risk 1 (its near-black end is left out). Lightness falls steadily from risk 0 to 1, also under simulated colour-blind vision. Colours between the stops are interpolated in sRGB, with channels rounded half up.
+- Not assessed: `{NOT_ASSESSED}`. This is the pure grey farthest from every colour the ramp can show: at least 16.3 Delta E (OKLab x 100) under normal, protan and deutan vision, 8.4 under tritan (Machado, Oliveira and Fernandes 2009 simulation).
+- The pale low end is close to white, and the dark high end close to black. A page should outline the perimeter so that low-risk pixels on a light background, or high-risk pixels on a dark one, keep their edge.
 
 **Cells GeoJSON fields** (one feature per 90 m cell, WGS84, coordinates to 6 decimals):
 - `cell_id`: the cell's MTBS column and row in 90 m steps.
@@ -999,6 +1044,7 @@ The distance and risk differences come from Earth Engine returning pixel centres
 .venv/bin/python -I extract/risk_map_pixels.py --stage map
 .venv/bin/python -I analysis/risk_maps.py --stage map
 .venv/bin/python -I analysis/risk_maps.py --stage outputs
+.venv/bin/python -I analysis/risk_maps.py --stage display       # Nov 26: new colour scale, display files only
 .venv/bin/python -I extract/risk_map_pixels.py --stage side     # side test only
 .venv/bin/python -I analysis/risk_maps.py --stage side          # side test only
 .venv/bin/python -I analysis/risk_maps.py --stage readme
@@ -1021,7 +1067,7 @@ Sources: MTBS annual burn severity mosaics and burned-area boundaries, Landsat C
 # ------------------------------------------------------------------ main
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", required=True, choices=["snapshot", "precheck", "map", "outputs", "side", "readme"])
+    parser.add_argument("--stage", required=True, choices=["snapshot", "precheck", "map", "outputs", "display", "side", "readme"])
     parser.add_argument("--fires", default=",".join(rp.PILOT))
     args = parser.parse_args(argv)
     WORK.mkdir(parents=True, exist_ok=True)
@@ -1043,12 +1089,12 @@ def main(argv=None):
             passed, _ = run_assemble(fire, args.stage)
             results[name] = passed
             (rp.fire_dir(fire) / f"{args.stage}_passed.json").write_text(json.dumps({"passed": passed}) + "\n")
-        elif args.stage == "outputs":
+        elif args.stage in ("outputs", "display"):
             flag = rp.fire_dir(fire) / "map_passed.json"
             if not flag.exists() or not json.loads(flag.read_text())["passed"]:
                 print(f"{name}: the check at the stored points has not passed; no output written")
                 continue
-            outputs(fire)
+            outputs(fire) if args.stage == "outputs" else redisplay(fire)
         elif args.stage == "side":
             results[name] = side_compare(fire)
     if args.stage == "readme":

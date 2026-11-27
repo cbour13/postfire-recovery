@@ -12,6 +12,14 @@ Christian's rulings of Nov 25:
   side test   the faster route after the pilot passes; only a comparison table
   display     one colour scale for the four fires, proposed before he sees them
 
+Christian's ruling of Nov 26 (colour scale):
+  ramp        risk 0 to 1, linear, one scale for every fire; the blue ramp is
+              replaced by a multi-colour sequential ramp, pale yellow through
+              orange to dark red-purple, lightness changing steadily, told
+              apart under simulated colour-blind vision; not assessed stays a
+              neutral grey clearly apart from every colour; outside the
+              perimeter stays transparent
+
 Hand-worked:
   prefire_summers  ignition 2003-09-03: year -1 is 2003 (after August 31), so
                    years -6 to -1 are 1998 to 2003; 2018-08-06: 2012 to 2017;
@@ -37,12 +45,20 @@ Hand-worked:
                    (-1,5) none: cell (0,0) 3 pixels, 2 predicted, mean 0.3,
                    share 2/3; cell (1,0) 1, 1, 0.9, 1; cell (-1,1) 1, 0,
                    blank, 0.
-  ramp             13 stops of the blue ramp at k/12: risk 0 -> #cde2fb, 1 ->
-                   #0d366b, 0.5 -> #3987e5 (stop 6); 0.125 -> halfway from
-                   #b7d3f6 (183, 211, 246) to #9ec5f4 (158, 197, 244):
-                   (170.5, 204, 245) -> (171, 204, 245), halves rounded up.
+  ramp (Nov 25)    the interpolation with the 13 stops of the Nov 25 blue ramp
+                   passed in, at k/12: risk 0 -> #cde2fb, 1 -> #0d366b, 0.5 ->
+                   #3987e5 (stop 6); 0.125 -> halfway from #b7d3f6 (183, 211,
+                   246) to #9ec5f4 (158, 197, 244): (170.5, 204, 245) -> (171,
+                   204, 245), halves rounded up.
+  ramp (Nov 26)    11 stops at k/10, matplotlib's "inferno" read from 1.0 down
+                   to 0.15 in 10 equal steps: risk 0 -> #fcffa4 (252, 255,
+                   164); 1 -> #2b0b57 (43, 11, 87); 0.5 -> stop 5 #d54a41
+                   (213, 74, 65); 0.05 -> halfway from #fcffa4 to #f4df53
+                   (244, 223, 83): (248, 239, 123.5) -> (248, 239, 124); 0.75
+                   -> halfway from #952667 (149, 38, 103) to #721a6e (114, 26,
+                   110): (131.5, 32, 106.5) -> (132, 32, 107).
   rgba             predicted pixel: ramp colour, opaque; not assessed:
-                   #898781 (137, 135, 129), opaque; outside: alpha 0.
+                   #c5c5c5 (197, 197, 197), opaque; outside: alpha 0.
   compare          exact columns must be equal (blank equals blank); distance
                    0.5e-6 m off passes, 2e-6 fails; risk 1e-13 off passes,
                    2e-12 fails; a stored point with no pixel fails.
@@ -202,22 +218,40 @@ def test_cell_square():
 
 # ------------------------------------------------------------ colours
 
-def test_ramp():
-    got = rm.ramp_rgb(np.array([0.0, 1.0, 0.5, 0.125]))
+BLUE_NOV25 = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", "#3987e5",
+              "#2a78d6", "#256abf", "#1c5cab", "#184f95", "#104281", "#0d366b"]
+
+
+def test_ramp_interpolation_with_the_nov25_stops():
+    got = rm.ramp_rgb(np.array([0.0, 1.0, 0.5, 0.125]), BLUE_NOV25)
     assert got.tolist() == [[205, 226, 251], [13, 54, 107], [57, 135, 229], [171, 204, 245]]
     with pytest.raises(ValueError):
-        rm.ramp_rgb(np.array([1.2]))
-    assert len(rm.RAMP) == 13 and rm.SCALE == {"min": 0.0, "max": 1.0}
+        rm.ramp_rgb(np.array([1.2]), BLUE_NOV25)
+
+
+def test_ramp():
+    got = rm.ramp_rgb(np.array([0.0, 1.0, 0.5, 0.05, 0.75]))
+    assert got.tolist() == [[252, 255, 164], [43, 11, 87], [213, 74, 65], [248, 239, 124], [132, 32, 107]]
+    with pytest.raises(ValueError):
+        rm.ramp_rgb(np.array([-0.01]))
+    assert len(rm.RAMP) == 11 and rm.SCALE == {"min": 0.0, "max": 1.0}
+
+
+def test_ramp_stops_are_matplotlibs_inferno():
+    import matplotlib
+    from matplotlib.colors import to_hex
+    cm = matplotlib.colormaps["inferno"]
+    assert [to_hex(cm(t)) for t in np.linspace(1.0, 0.15, 11)] == rm.RAMP
 
 
 def test_display_rgba():
     risk = np.array([[0.5, np.nan], [np.nan, 0.0]])
     code = np.array([[0, 11], [255, 0]], dtype=np.uint8)
     got = rm.display_rgba(code, risk)
-    assert got[0, 0].tolist() == [57, 135, 229, 255]
-    assert got[0, 1].tolist() == [137, 135, 129, 255]
+    assert got[0, 0].tolist() == [213, 74, 65, 255]
+    assert got[0, 1].tolist() == [197, 197, 197, 255]
     assert got[1, 0, 3] == 0
-    assert got[1, 1].tolist() == [205, 226, 251, 255]
+    assert got[1, 1].tolist() == [252, 255, 164, 255]
 
 
 def test_display_rgba_refuses_a_predicted_pixel_without_risk():
