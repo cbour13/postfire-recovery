@@ -182,6 +182,46 @@ def side_window_index(col, row, col0, row_top):
     return np.asarray(col) - col0, row_top - 1 - np.asarray(row)
 
 
+DOWNLOAD_BYTES = 30_000_000    # under the 32 MB the Earth Engine client documents for a download
+DOWNLOAD_CELLS = 10_000        # the documented largest grid dimension
+
+
+def strips(width, height, bytes_per_cell, budget=DOWNLOAD_BYTES, max_dim=DOWNLOAD_CELLS):
+    """Tiles (col0, col1, row0, row1) of a width x height window, in window
+    cells (rows from the top): columns cut every max_dim, then strips of whole
+    rows of at most budget bytes and max_dim rows."""
+    out = []
+    for c0 in range(0, width, max_dim):
+        c1 = min(width, c0 + max_dim)
+        rows = max(1, min(max_dim, budget // ((c1 - c0) * bytes_per_cell)))
+        for r0 in range(0, height, rows):
+            out.append((c0, c1, r0, min(height, r0 + rows)))
+    return out
+
+
+def halve(tile):
+    """A tile cut in two: by rows if it has more than one, else by columns."""
+    c0, c1, r0, r1 = tile
+    if r1 - r0 > 1:
+        m = (r0 + r1) // 2
+        return [(c0, c1, r0, m), (c0, c1, m, r1)]
+    m = (c0 + c1) // 2
+    return [(c0, m, r0, r1), (m, c1, r0, r1)]
+
+
+def locate(i, j, tiles):
+    """For window cells (column i, row j from the top): the tile holding each,
+    and the cell's column and row inside that tile."""
+    i, j = np.asarray(i), np.asarray(j)
+    k = np.full(len(i), -1)
+    for n, (c0, c1, r0, r1) in enumerate(tiles):
+        k[(i >= c0) & (i < c1) & (j >= r0) & (j < r1)] = n
+    if (k < 0).any():
+        raise ValueError("a cell lies in no tile")
+    t = np.asarray(tiles)
+    return k, i - t[k, 0], j - t[k, 2]
+
+
 # ------------------------------------------------------------------ fires and their stored files
 def fire_sources():
     """Every pilot-eligible fire with where its stored files are: the 36
@@ -684,15 +724,205 @@ def side_run(fire):
     run_parts(fire, "side", scene_tasks_)
 
 
+# ------------------------------------------------------------------ all 56 fires: the faster route (Nov 26)
+COMPOSITE_BANDS = ["ndvi", "nbr", "n_l5", "n_l7", "n_l8", "n_l9", "clear_scenes", "nbr_valid", "ndvi_valid"]
+SCENE_BANDS = ["red", "nir", "swir2", "QA_PIXEL", "valid"]
+BYTES = {"composite": 8 * len(COMPOSITE_BANDS), "scene": 4 * len(SCENE_BANDS)}   # toDouble and toInt32, as side-tested
+_downloads = {"count": 0, "halved": 0}
+_count_lock = threading.Lock()
+
+
+def too_large(error):
+    text = str(error).lower()
+    return any(w in text for w in ("request size", "must be less than or equal to", "too large", "exceeds"))
+
+
+def tiled_download(image, window, bytes_per_cell, names, label):
+    """The window downloaded in strips (strips(); a strip Earth Engine refuses
+    as too large is halved and asked again), each strip with the retry rule.
+    Returns {tile: structured array}; nothing is written to disk."""
+    queue, arrays = list(strips(window["width"], window["height"], bytes_per_cell)), {}
+    while queue:
+        tile = queue.pop(0)
+        c0, c1, r0, r1 = tile
+        sub = {"col0": window["col0"] + c0, "row_top": window["row_top"] - r0, "width": c1 - c0, "height": r1 - r0}
+        try:
+            arr, _ = request(lambda sub=sub: side_download(image, sub), f"{label} tile {tile}")
+        except ee.EEException as error:
+            if too_large(error) and (c1 - c0 > 1 or r1 - r0 > 1):
+                queue = halve(tile) + queue
+                with _count_lock:
+                    _downloads["halved"] += 1
+                continue
+            raise
+        with _count_lock:
+            _downloads["count"] += 1
+        if arr.shape != (r1 - r0, c1 - c0):
+            raise SystemExit(f"STOP: {label}: a strip came back {arr.shape}, not {(r1 - r0, c1 - c0)}")
+        arrays[tile] = {n: np.asarray(arr[n]) for n in names}
+    return arrays
+
+
+def sample_tiles(arrays, i, j):
+    """Values at window cells (column i, row j from the top) from strips."""
+    tiles = list(arrays)
+    k, li, lj = locate(i, j, tiles)
+    names = list(arrays[tiles[0]])
+    out = {n: np.empty(len(i), dtype=arrays[tiles[0]][n].dtype) for n in names}
+    for n_t, t in enumerate(tiles):
+        sel = k == n_t
+        for n in names:
+            out[n][sel] = arrays[t][n][lj[sel], li[sel]]
+    return out
+
+
+def composite_table(values, point_id, summer):
+    """A composite's sampled values in the point route's composite layout."""
+    return pd.DataFrame({
+        "point_id": point_id, "summer_year": int(summer),
+        "ndvi": np.where(values["ndvi_valid"] > 0, values["ndvi"], np.nan),
+        "nbr": np.where(values["nbr_valid"] > 0, values["nbr"], np.nan),
+        **{k: values[k].astype(np.int64) for k in ["clear_scenes", "n_l5", "n_l7", "n_l8", "n_l9"]}})
+
+
+def scene_table(values, point_id, satellite, summer, index):
+    """A scene's clear rows at the pixels; bands scaled as Earth Engine scales
+    them (x 0.0000275, then -0.2, in double precision)."""
+    ok = values["valid"] > 0
+    out = pd.DataFrame({"point_id": pd.array(np.asarray(point_id)[ok], dtype="string"),
+                        "satellite": pd.array([satellite] * int(ok.sum()), dtype="string"),
+                        "summer": np.full(int(ok.sum()), int(summer), dtype=np.int64),
+                        "index": pd.array([index] * int(ok.sum()), dtype="string"),
+                        **{b: values[b][ok].astype(float) * 0.0000275 + (-0.2) for b in ("red", "nir", "swir2")},
+                        "qa_pixel": values["QA_PIXEL"][ok].astype(np.int64)})
+    return out
+
+
+def _copy_once(src, dst):
+    import shutil
+    if src.exists() and not dst.exists():
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+
+
+def full_run(fire):
+    """All 56 fires (Nov 26): pixel lists and inputs on the pilot's route,
+    composites and scenes on the faster route, sampled at the eligible
+    pixels. The four pilot fires reuse what is on disk."""
+    folder = fire_dir(fire)
+    run = folder / "full"
+    run.mkdir(parents=True, exist_ok=True)
+    pilot = fire["fire_name"] in PILOT
+    if not ((folder / "pixels" / "eligible.parquet").exists() and (folder / "pixels" / "perimeter.parquet").exists()):
+        pixel_lists(fire)
+    eligible = pd.read_parquet(folder / "pixels" / "eligible.parquet")
+    if not (folder / "stored_pixels.parquet").exists():
+        m = stored_pixels(fire, eligible)
+        m[["point_id_stored", "point_id", "col", "row"]].to_parquet(folder / "stored_pixels.parquet", index=False)
+    # terrain and land cover, per chunk of 2,000 pixels (the pilot's own parts reused)
+    tasks = []
+    for k, ids in enumerate(chunks(eligible["point_id"])):
+        part = run / f"inputs_c{k:03d}.parquet"
+        _copy_once(folder / "map" / part.name, part)
+        chunk = eligible.set_index("point_id").loc[ids].reset_index()
+        tasks.append(("inputs", part, lambda chunk=chunk: inputs_rows(features_of(chunk), fire)))
+    run_parts(fire, "full", tasks)
+    # the faster route
+    window = side_window(eligible)
+    if pilot:
+        saved = json.loads((folder / "side" / "window.json").read_text())
+        if saved != window:
+            raise SystemExit(f"STOP: {fire['fire_name']}: the side test's window differs from today's")
+    (run / "window.json").write_text(json.dumps(window) + "\n")
+    col, row = side_grid_index(eligible["lon"], eligible["lat"], SIDE_SCALE)
+    i, j = side_window_index(col, row, window["col0"], window["row_top"])
+    if (i < 0).any() or (j < 0).any() or (i >= window["width"]).any() or (j >= window["height"]).any():
+        raise SystemExit("STOP: a pixel lies outside the download window")
+    ids = eligible["point_id"].to_numpy()
+    summers = prefire_summers(fire["ignition_date"])
+    region = None if pilot else regions(fire, areas_of(fire))["burned_sampling_area"]
+    union = None if pilot else ee.FeatureCollection([ee.Feature(region)])   # as the side test (Nov 25 note)
+
+    def from_disk(path, names):
+        flat = j * window["width"] + i
+        frame = pd.read_parquet(path).iloc[flat]
+        return {n: frame[n].to_numpy() for n in names}
+
+    tasks = []
+    for y in summers:
+        def composite(y=y):
+            if pilot:
+                values = from_disk(folder / "side" / f"composite_{y}.parquet", COMPOSITE_BANDS)
+            else:
+                img = summer_image(y, union)
+                out = ee.Image.cat([img.select(["ndvi", "nbr"]).unmask(-9999, False),
+                                    img.select(COMPOSITE_BANDS[2:7]).unmask(0, False),
+                                    img.select("nbr").mask().gt(0).rename("nbr_valid").unmask(0, False),
+                                    img.select("ndvi").mask().gt(0).rename("ndvi_valid").unmask(0, False)]).toDouble()
+                values = sample_tiles(tiled_download(out, window, BYTES["composite"], COMPOSITE_BANDS,
+                                                     f"{fire['fire_name']} composite {y}"), i, j)
+            return composite_table(values, ids, y)
+        tasks.append(("full_composite", run / f"composite_{y}.parquet", composite))
+    for sat, y in scene_tasks(summers):
+        part = run / f"list_{sat}_{y}.parquet"
+        if pilot:
+            _copy_once(folder / "side" / part.name, part)
+
+        def listing(sat=sat, y=y):
+            coll = ee.ImageCollection(hz.SENSORS[sat]["collection"]).filterBounds(region).filterDate(f"{y}-06-01", f"{y}-09-01")
+            return pd.DataFrame({"satellite": sat, "summer": y, "index": coll.aggregate_array("system:index").getInfo()})
+        tasks.append(("full_listing", part, listing))
+    run_parts(fire, "full", tasks)
+    scene_list = pd.concat([pd.read_parquet(p) for p in sorted(run.glob("list_*.parquet"))], ignore_index=True)
+    tasks = []
+    for r in scene_list.itertuples():
+        spec = hz.SENSORS[r.satellite]
+
+        def scene(r=r, spec=spec):
+            if pilot:
+                values = from_disk(folder / "side" / f"scene_{r.satellite}_{r.summer}_{r.index}.parquet", SCENE_BANDS)
+            else:
+                im = ee.Image(f"{spec['collection']}/{r.index}")
+                refl = hz.scaled_reflectance(im, r.satellite)
+                out = ee.Image.cat([im.select([spec["red"], spec["nir"], spec["swir2"]], ["red", "nir", "swir2"]).unmask(0, False),
+                                    im.select("QA_PIXEL").unmask(0, False),
+                                    refl.select("red").mask().gt(0).rename("valid").unmask(0, False)]).toInt32()
+                values = sample_tiles(tiled_download(out, window, BYTES["scene"], SCENE_BANDS,
+                                                     f"{fire['fire_name']} {r.index}"), i, j)
+            return scene_table(values, ids, r.satellite, r.summer, r.index)
+        tasks.append(("full_scene", run / f"scenes_{r.satellite}_{r.summer}_{r.index}.parquet", scene))
+    run_parts(fire, "full", tasks)
+    done = {"eligible_pixels": int(len(eligible)), "window": window, "scenes": int(len(scene_list)),
+            "strips": {"composite": len(strips(window["width"], window["height"], BYTES["composite"])),
+                       "scene": len(strips(window["width"], window["height"], BYTES["scene"]))},
+            "downloads_this_process": dict(_downloads), "pilot_reused_from_disk": pilot,
+            "finished": time.strftime("%Y-%m-%dT%H:%M:%S")}
+    (run / "extraction_done.json").write_text(json.dumps(done, indent=1) + "\n")
+    print(f"{fire['fire_name']}: extraction done ({len(scene_list)} scenes, strips {done['strips']})", flush=True)
+
+
+def fires_in_order(sources):
+    """The 56 fires: the pilot's four first, then the rest by perimeter area, smallest first."""
+    area = {}
+    for f in sources.itertuples():
+        g = gpd.read_file(f.areas_gpkg, layer="perimeter").set_index("event_id").geometry
+        area[f.fire_name] = float(g[f.event_id].area)
+    rest = sorted((n for n in sources.index if n not in PILOT), key=lambda n: area[n])
+    return PILOT + rest
+
+
 # ------------------------------------------------------------------ main
 def main(argv=None):
     parser = argparse.ArgumentParser()
-    parser.add_argument("--stage", required=True, choices=["pixels", "precheck", "map", "side"])
-    parser.add_argument("--fires", default=",".join(PILOT))
+    parser.add_argument("--stage", required=True, choices=["pixels", "precheck", "map", "side", "full"])
+    parser.add_argument("--fires", default=None, help="names, comma-separated; default: the pilot (all 56 for full)")
     parser.add_argument("--workers", type=int, default=PARALLEL_REQUESTS)
     args = parser.parse_args(argv)
     sources = fire_sources()
-    names = [n.strip() for n in args.fires.split(",")]
+    if args.fires:
+        names = [n.strip() for n in args.fires.split(",")]
+    else:
+        names = fires_in_order(sources) if args.stage == "full" else list(PILOT)
     unknown = [n for n in names if n not in sources.index]
     if unknown:
         raise SystemExit(f"unknown fire(s): {unknown}")
@@ -708,6 +938,11 @@ def main(argv=None):
             precheck(fire)
         elif args.stage == "map":
             map_run(fire)
+        elif args.stage == "full":
+            if (fire_dir(fire) / "full" / "extraction_done.json").exists():
+                print(f"{name}: extraction already done, skipped", flush=True)
+                continue
+            full_run(fire)
         else:
             side_run(fire)
         stages = check_out(WORK / "stages.csv")

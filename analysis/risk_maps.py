@@ -442,9 +442,12 @@ def centres_3310(lon, lat):
     return gpd.GeoSeries(gpd.points_from_xy(lon, lat), crs="EPSG:4326").to_crs(rp.CA_ALBERS)
 
 
-def assemble(fire, run, pixels):
+def assemble(fire, run, pixels, check_corrected=None):
     """Screens and risk for these pixels (point_id, Severity, lon, lat) from
-    the run's saved parts."""
+    the run's saved parts. check_corrected: if given, the corrected medians
+    are computed a second time and check_corrected(first, second) is called
+    before they are used (it stops the run if the two differ; Nov 28
+    addendum A4)."""
     import geopandas as gpd
     import point_ownership as po
     import shapely
@@ -456,7 +459,10 @@ def assemble(fire, run, pixels):
         raise SystemExit(f"STOP: {fire['fire_name']} {run}: inputs for {len(inputs)} of {len(pixels)} pixels")
     if len(comps) != len(pixels) * len(summers):
         raise SystemExit(f"STOP: {fire['fire_name']} {run}: {len(comps)} composite rows, {len(pixels) * len(summers)} expected")
-    expected_parts = len(rp.chunks(pixels["point_id"])) * len(rp.scene_tasks(summers))
+    if run == "full":   # the faster route (Nov 26): one part per listed scene
+        expected_parts = sum(len(pd.read_parquet(p)) for p in folder.glob("list_*.parquet"))
+    else:
+        expected_parts = len(rp.chunks(pixels["point_id"])) * len(rp.scene_tasks(summers))
     if len(list(folder.glob("scenes_*.parquet"))) != expected_parts:
         raise SystemExit(f"STOP: {fire['fire_name']} {run}: scene parts missing")
     px = pixels.merge(inputs, on="point_id", validate="one_to_one")
@@ -474,6 +480,8 @@ def assemble(fire, run, pixels):
     ps = comps.assign(sensor_era=np.where(comps["summer_year"] <= 2012, "L5/L7", "L8/L9"))
     source = "read_parquet('" + str(folder / "scenes_*.parquet") + "')"
     cor = corrected_for(source, raw_points[["point_id", "veg_group"]])
+    if check_corrected is not None:
+        check_corrected(cor, corrected_for(source, raw_points[["point_id", "veg_group"]]))
     cal, sw = warehouse_tables(fire)
     scr = screen(raw_points, ps, cor, own, cal, sw)
     scr["fire_acres"] = fire["acres"]
@@ -612,14 +620,14 @@ def base_name(fire):
     return f"{fire['fire_name'].lower().replace(' ', '-')}_{fire['event_id']}_{tag}"
 
 
-def perimeter_reasons(fire):
+def perimeter_reasons(fire, run="map"):
     """Every pixel inside the perimeter (Earth Engine's list, plus any eligible
     pixel it lacks) with its reason and risk."""
     import shapely
     folder = rp.fire_dir(fire)
     perim = pd.read_parquet(folder / "pixels" / "perimeter.parquet")
     elig = pd.read_parquet(folder / "pixels" / "eligible.parquet")
-    pix = pd.read_parquet(folder / "map_pixels.parquet")
+    pix = pd.read_parquet(folder / f"{run}_pixels.parquet")
     extra = elig[~elig["point_id"].isin(perim["point_id"])]
     if len(extra):
         perim = pd.concat([perim, extra.assign(not_water=1)[["Severity", "not_water", "x", "y", "col", "row", "point_id"]]],
