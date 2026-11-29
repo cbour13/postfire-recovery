@@ -71,3 +71,16 @@ Found while building the fire-wide weather for the rain model (`data/results_v2/
 
 - For five fires (THOMAS, ALAMO, EL DORADO, POWER, COYOTE) the stored centre-cell series is the gridMET cell next to the one that holds the fire's centroid, one cell to the north or east. The Nov 8 download asked for the centroid at gridMET's nominal scale without naming gridMET's own grid. At the centroid's own cell the registered rain measure would be 122.0 instead of 127.8 for COYOTE, 53.3 instead of 48.2 for EL DORADO, 88.2 instead of 84.2 for THOMAS, 135.4 instead of 134.5 for POWER and 90.0 instead of 90.3 for ALAMO. H3 as registered keeps the stored series; a robustness row with the centroid's own cell gives +0.0051 per 10 points (p 0.61) against +0.0056 (p 0.57).
 - For the other 31 fires the stored series equals the centroid's cell on every day but one: gridMET marks September 12 to 30, 2026 as provisional and has revised the temperatures of September 30 since Nov 8 at 29 of them (minimum by up to 1.9 deg C, maximum by up to 2.8 deg C; precipitation unchanged). The stored series is kept, so the centre-cell and fire-wide series are of two download dates for that one day.
+
+## The risk maps' training fires: the in-sample check (Nov 26; added after the results)
+
+- **What it asked.** How different is the frozen logistic's risk at a training fire's points from the risk of a model that never saw that fire? At each training fire's kept burned points, the frozen fit was compared with the same fit (same code, labels, weights and cutoffs) refitted without the fire's cross-validation fold, in each of the five fold assignments (`docs/in_sample_check_spec.md`).
+- **The rule, set before the result (Christian, Nov 26).** "Essentially unchanged" if every fire, in every one of the five repeats, has a rank correlation of at least 0.99 and a top-20% overlap of at least 0.95.
+- **The reading: not essentially unchanged.** 27 of the 36 fires fall short in at least one repeat, 76 shortfalls in all.
+  - Over the 36 fires and five repeats, the Spearman correlation within a fire is 0.9677 at its lowest (median 0.9986).
+  - The top-20% overlap by area weight is 0.831 at its lowest (median 0.959).
+  - The largest difference in risk at any point is 0.2194; the median of the fires' median differences is 0.0110.
+- **What was done.** The training fires' risk maps show held-out predictions by default: at each pixel, the mean of the model validation's fits that held the fire out (Christian, Nov 26; the validation's own fits since Nov 28).
+  - The frozen fit's in-sample prediction is kept beside it under its own name.
+  - The external fires' maps show the frozen fit, out-of-sample.
+  - Sources: `data/exports/risk_maps/in_sample_check.md`, and `docs/risk_map_predictions_spec.md` with its Nov 28 addendum.
