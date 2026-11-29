@@ -6,10 +6,10 @@ An interactive map of the risk maps in `data/exports/risk_maps/`, one fire at a 
 
 ## Open the page
 
-The page loads its files with `fetch`, so it needs a local web server. From a terminal on the Mac:
+The page loads its files with `fetch`, so it needs a local web server. In a terminal on the Mac, from the project folder:
 
 ```bash
-python3 -m http.server 8765 --bind 127.0.0.1 -d "/Users/christianbour/Documents/forest project/demo" & sleep 1 && open http://127.0.0.1:8765/
+python3 -m http.server 8765 --bind 127.0.0.1 -d demo & sleep 1 && open http://127.0.0.1:8765/
 ```
 
 Stop the server with `kill %1` in the same terminal, or by closing it.
