@@ -519,7 +519,8 @@ function initControls() {
     });
   });
   $("how-list").innerHTML = T.how_to_read.items.map((s) => `<li>${esc(s)}</li>`).join("");
-  $("credits").innerHTML = [T.attribution.data, T.attribution.terrain, T.attribution.satellite].map((s) => `<p>${esc(s)}</p>`).join("");
+  $("credits").innerHTML = [T.attribution.data, T.attribution.terrain, T.attribution.satellite, T.attribution.reference]
+    .map((s) => `<p>${esc(s)}</p>`).join("");
 }
 
 // ------------------------------------------------------------------ hooks for the checks (demo/checks/)

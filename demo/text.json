@@ -154,14 +154,15 @@
    "Do not use it to compare a forest fire with a shrubland fire. \"Slow\" means a year-3 recovery index below 0.61 in forest and below 0.15 in shrubland, and the model's scores are not probabilities that hold fire by fire.",
    "Grey is not low risk. Grey land was not assessed: water, land outside the sampled area, or land that failed a screen. Point at it to see why.",
    "The map shows association, not cause. Severity, vegetation type and fire era were not assigned at random.",
-   "The recovery index is built from NBR, which can't tell forest regrowth from shrub taking its place.",
+   "The recovery index is built from NBR. NBR may not tell regrowing forest from shrubs: in severely burned conifer forest in the Blue Mountains of Oregon and Washington, outside California, a fast NBR recovery went with shrub cover more than with young conifers (Celebrezze et al., 2024).",
    "The model's gain over burn severity alone is modest. Its score, the share of a fire's slow-recovering area placed in the fire's top 20%, was 0.3624 against 0.3014 for severity alone in validation, and 0.4078 against 0.3434 on the external test fires, where the median gain per fire was +0.020. In forest fires it adds little to severity."
   ]
  },
  "attribution": {
   "terrain": "Elevation: United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration. Terrain Tiles on AWS (Registry of Open Data).",
   "satellite": "Imagery: USDA, USGS The National Map: Orthoimagery.",
-  "data": "Fire data: MTBS burn severity mosaics and burned-area boundaries; Landsat Collection 2 (USGS); SRTM; NLCD 2019 release; JRC Global Surface Water; CAL FIRE FRAP fire perimeters, prescribed burns and California land ownership; USDA Forest Service FACTS."
+  "data": "Fire data: MTBS burn severity mosaics and burned-area boundaries; Landsat Collection 2 (USGS); SRTM; NLCD 2019 release; JRC Global Surface Water; CAL FIRE FRAP fire perimeters, prescribed burns and California land ownership; USDA Forest Service FACTS.",
+  "reference": "Reference: Celebrezze, J. V., Franz, M. C., Andrus, R. A., Stahl, A. T., Steen-Adams, M., & Meddens, A. J. H. (2024). A fast spectral recovery does not necessarily indicate post-fire forest recovery. Fire Ecology, 20, 54. https://doi.org/10.1186/s42408-024-00288-6"
  },
  "loading": "Loading the fire's maps...",
  "load_error": "This fire's files could not be loaded.",
