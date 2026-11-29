@@ -1,0 +1,169 @@
+{
+ "page_title": "Slow recovery after wildfire: risk maps",
+ "title": "Where burned land may recover slowly",
+ "subtitle": "Risk maps for the training and external test fires of the post-fire recovery project in California.",
+ "added_after_results": "Added after the study's results, on Nov 28, 2026. It is not part of the findings or the model card.",
+ "skip_to_controls": "Skip to the map controls",
+ "picker": {
+  "label": "Fire",
+  "external_group": "External test fires (never seen by the model)",
+  "training_group": "Training fires (maps from held-out fits)"
+ },
+ "layers": {
+  "label": "Layer",
+  "rank": {
+   "name": "Rank within the fire",
+   "legend_low": "lower rank",
+   "legend_high": "highest rank",
+   "note": "Dark is the highest rank in this fire: the land the model ranks as most likely to recover slowly."
+  },
+  "display": {
+   "name": "Model score",
+   "legend": "higher = more likely slow",
+   "legend_low": "lower",
+   "legend_high": "higher"
+  },
+  "severity": {
+   "name": "Burn severity",
+   "legend": "MTBS burn severity class",
+   "classes": {"1": "Unburned to low", "2": "Low", "3": "Moderate", "4": "High"}
+  },
+  "disagreement": {
+   "name": "Disagreement with severity",
+   "higher": "Model ranks it higher than its severity class does",
+   "lower": "Model ranks it lower than its severity class does",
+   "inside": "White: the model's rank falls within its severity class's band",
+   "from_default": "Drawn from the held-out risk."
+  }
+ },
+ "not_assessed": "Not assessed",
+ "perimeter": "Fire perimeter",
+ "versions": {
+  "label": "Prediction at training fires",
+  "default": "Held-out (default)",
+  "frozen": "Frozen fit (in-sample)",
+  "frozen_banner": "Showing the frozen fit (in-sample): it was fitted on this fire's own points.",
+  "external_note": "External test fires have one prediction: the frozen fit, out-of-sample."
+ },
+ "budget": {
+  "label": "Budget",
+  "value": "Top {x}% of the fire's assessed land",
+  "highlight": "Highlight it on the map",
+  "legend_faded": "Faded: outside the top {x}%",
+  "min": "5%",
+  "max": "50%"
+ },
+ "counter": {
+  "title": "Share of slow-recovering land found at this budget",
+  "model": "Model",
+  "severity": "Severity alone",
+  "no_slow": "No slow-recovering points were sampled here.",
+  "note": "The counter is measured at the sampled points; the highlight is drawn for every pixel.",
+  "training_note": "At training fires the counter is averaged over the validation's five repeats, and the slow / not-slow markers use the final labels, which differ from the fold labels at 3.4% of point-repeats.",
+  "frozen_note": "The counter stays the held-out validation score; no in-sample score was computed."
+ },
+ "points": {
+  "label": "Show sampled points",
+  "slow": "Slow to recover",
+  "not_slow": "Not slow",
+  "note": "Only points with a label are shown."
+ },
+ "swipe": {
+  "label": "Compare two layers",
+  "left": "Left side",
+  "right": "Right side",
+  "divider": "Swipe divider between the two layers"
+ },
+ "three_d": {
+  "label": "3D terrain",
+  "note": "In 3D, terrain heights are exaggerated 1.5 times."
+ },
+ "settings": {
+  "title": "Settings",
+  "opacity": "Layer opacity",
+  "background": "Background",
+  "terrain": "Shaded terrain",
+  "satellite": "Satellite imagery (USGS)"
+ },
+ "hover": {
+  "title": "Pixel readout",
+  "prompt": "Point at the map, or tap it, to read a pixel.",
+  "loading": "Loading the pixel values...",
+  "rank": "Rank",
+  "rank_value": "top {x}% of this fire",
+  "score": "Model score",
+  "severity": "Severity class",
+  "elevation": "Elevation",
+  "slope": "Slope",
+  "northness": "Northness",
+  "dist": "Distance to the perimeter edge",
+  "ndvi": "Pre-fire NDVI",
+  "not_assessed": "Not assessed",
+  "why": "Why",
+  "outside": "Outside the fire perimeter.",
+  "metres": "m",
+  "degrees": "°"
+ },
+ "reasons": {
+  "1": "No burn severity class from MTBS",
+  "2": "MTBS: greener after the fire",
+  "3": "MTBS: not processed (for example cloud or a gap in the imagery)",
+  "4": "No MTBS value",
+  "5": "Water at some time in the surface water record",
+  "6": "Outside the sampled area: burned in the years before this fire",
+  "7": "Outside the sampled area: private land in a forest fire",
+  "8": "Outside the sampled area for another reason: an undated burn record, or a polygon edge",
+  "9": "Screened out: forest-fire land outside the public ownership layer",
+  "10": "Screened out: developed land or farmland",
+  "11": "Screened out: too few clear summers before the fire",
+  "12": "Screened out: a pre-fire NBR that was not positive",
+  "13": "Screened out: a pre-fire NDVI that was not positive",
+  "14": "Screened out: low pre-fire NDVI",
+  "15": "Screened out: low pre-fire NBR",
+  "16": "A model input is missing"
+ },
+ "panel": {
+  "year": "Ignition year",
+  "veg": "Vegetation group",
+  "acres": "Acres",
+  "sample": "Sample",
+  "share_assessed": "Share of the burned area assessed",
+  "row_title": "Its row of the fire table",
+  "sample_values": {"external": "External test fire", "training": "Training fire"},
+  "veg_values": {"forest": "Forest", "shrubland": "Shrubland"},
+  "fields": {
+   "event_id": "MTBS fire ID",
+   "fire_name": "Fire",
+   "sample": "Sample",
+   "ignition_year": "Ignition year",
+   "veg_group": "Vegetation group",
+   "era": "Era",
+   "acres": "Acres",
+   "kept_burned_points": "Burned sample points kept",
+   "labeled_points": "Points with a label",
+   "slow_share": "Share of labeled area that is slow",
+   "recall20_logistic": "Model: share of slow land in the top 20%",
+   "recall20_severity": "Severity alone: share of slow land in the top 20%",
+   "logistic_lead": "Model minus severity alone"
+  }
+ },
+ "how_to_read": {
+  "title": "How to read this map",
+  "items": [
+   "The map ranks land within one fire. A pixel's rank says how its predicted risk of slow recovery compares with the rest of the same fire's assessed land.",
+   "Do not use it to compare a forest fire with a shrubland fire. \"Slow\" means a year-3 recovery index below 0.61 in forest and below 0.15 in shrubland, and the model's scores are not probabilities that hold fire by fire.",
+   "Grey is not low risk. Grey land was not assessed: water, land outside the sampled area, or land that failed a screen. Point at it to see why.",
+   "The map shows association, not cause. Severity, vegetation type and fire era were not assigned at random.",
+   "The recovery index is built from NBR, which can't tell forest regrowth from shrub taking its place.",
+   "The model's gain over burn severity alone is modest. Its score, the share of a fire's slow-recovering area placed in the fire's top 20%, was 0.3624 against 0.3014 for severity alone in validation, and 0.4078 against 0.3434 on the external test fires, where the median gain per fire was +0.020. In forest fires it adds little to severity."
+  ]
+ },
+ "attribution": {
+  "terrain": "Elevation: United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. Global ETOPO1 terrain data U.S. National Oceanic and Atmospheric Administration. Terrain Tiles on AWS (Registry of Open Data).",
+  "satellite": "Imagery: USDA, USGS The National Map: Orthoimagery.",
+  "data": "Fire data: MTBS burn severity mosaics and burned-area boundaries; Landsat Collection 2 (USGS); SRTM; NLCD 2019 release; JRC Global Surface Water; CAL FIRE FRAP fire perimeters, prescribed burns and California land ownership; USDA Forest Service FACTS."
+ },
+ "loading": "Loading the fire's maps...",
+ "load_error": "This fire's files could not be loaded.",
+ "big_fire": "This is a large fire; its maps take a few seconds to load."
+}

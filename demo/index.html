@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Risk maps</title>
+<link rel="stylesheet" href="vendor/maplibre-gl-6.18.0/maplibre-gl.css">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="js/app.mjs"></script>
+</head>
+<body>
+<a class="skip" href="#controls" data-t="skip_to_controls"></a>
+<header class="top">
+  <h1 data-t="title"></h1>
+  <p class="sub" data-t="subtitle"></p>
+  <p class="after" data-t="added_after_results"></p>
+</header>
+
+<main class="layout">
+  <section class="map-area" aria-label="Map">
+    <div id="map-wrap">
+      <div id="map-a" class="map"></div>
+      <div id="map-b" class="map" hidden></div>
+      <div id="divider" role="slider" tabindex="0" hidden aria-valuemin="5" aria-valuemax="95" aria-valuenow="50"><span></span></div>
+      <div id="status" class="status" role="status" hidden></div>
+      <div id="legend" class="legend"></div>
+    </div>
+    <div id="hover" class="hover">
+      <h2 data-t="hover.title"></h2>
+      <div id="hover-body"></div>
+    </div>
+  </section>
+
+  <aside class="panel" id="controls">
+    <div class="block">
+      <label for="fire" class="h" data-t="picker.label"></label>
+      <select id="fire"></select>
+    </div>
+
+    <fieldset class="block" id="layer-set">
+      <legend class="h" data-t="layers.label"></legend>
+      <label><input type="radio" name="layer" value="rank"> <span data-t="layers.rank.name"></span></label>
+      <label><input type="radio" name="layer" value="display"> <span data-t="layers.display.name"></span></label>
+      <label><input type="radio" name="layer" value="severity"> <span data-t="layers.severity.name"></span></label>
+      <label><input type="radio" name="layer" value="disagreement"> <span data-t="layers.disagreement.name"></span></label>
+      <p id="version-banner" class="note warn" hidden data-t="versions.frozen_banner"></p>
+    </fieldset>
+
+    <div class="block">
+      <label for="budget" class="h"><span data-t="budget.label"></span>: <output id="budget-out"></output></label>
+      <div class="range-row"><span data-t="budget.min"></span><input type="range" id="budget" min="5" max="50" step="1"><span data-t="budget.max"></span></div>
+      <label><input type="checkbox" id="highlight"> <span data-t="budget.highlight"></span></label>
+      <div id="counter" class="counter" aria-live="polite"></div>
+      <p class="note" data-t="counter.note"></p>
+      <p class="note" id="training-note" hidden data-t="counter.training_note"></p>
+      <p class="note" id="frozen-note" hidden data-t="counter.frozen_note"></p>
+    </div>
+
+    <div class="block">
+      <label><input type="checkbox" id="points"> <span data-t="points.label"></span></label>
+      <p class="note" data-t="points.note"></p>
+    </div>
+
+    <div class="block">
+      <label><input type="checkbox" id="swipe"> <span data-t="swipe.label"></span></label>
+      <div id="swipe-opts" hidden>
+        <label for="swipe-right" data-t="swipe.right"></label>
+        <select id="swipe-right"></select>
+      </div>
+    </div>
+
+    <div class="block">
+      <label><input type="checkbox" id="three-d"> <span data-t="three_d.label"></span></label>
+      <p class="note" data-t="three_d.note"></p>
+    </div>
+
+    <details class="block" id="settings">
+      <summary data-t="settings.title"></summary>
+      <label for="opacity" data-t="settings.opacity"></label>
+      <input type="range" id="opacity" min="0.2" max="1" step="0.05">
+      <fieldset>
+        <legend data-t="settings.background"></legend>
+        <label><input type="radio" name="bg" value="terrain"> <span data-t="settings.terrain"></span></label>
+        <label><input type="radio" name="bg" value="satellite"> <span data-t="settings.satellite"></span></label>
+      </fieldset>
+      <fieldset id="version-set">
+        <legend data-t="versions.label"></legend>
+        <label><input type="radio" name="version" value="default"> <span data-t="versions.default"></span></label>
+        <label><input type="radio" name="version" value="frozen"> <span data-t="versions.frozen"></span></label>
+        <p class="note" id="version-external" data-t="versions.external_note"></p>
+      </fieldset>
+    </details>
+
+    <section class="block facts" id="facts" aria-live="polite"></section>
+
+    <details class="block" id="how" open>
+      <summary data-t="how_to_read.title"></summary>
+      <ul id="how-list"></ul>
+    </details>
+
+    <footer class="block credits" id="credits"></footer>
+  </aside>
+</main>
+<pre id="check-out" hidden></pre>
+</body>
+</html>

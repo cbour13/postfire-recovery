@@ -10,3 +10,7 @@ extract/*backup*
 .DS_Store
 
 docs/brief_amendment_1.md
+demo/data/
+demo/data.tmp/
+demo/checks/screenshots/
+demo/checks/work/
