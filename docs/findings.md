@@ -146,7 +146,7 @@ Every row but the first is exploratory, with 9,999 Webb draws and no adjustment 
 
   So the bars differ much less in NBR units than in the index. Since most of H4's gap goes with the bar, much of that gap reflects the index's scale. Source: `bar_scale/spread_by_group.csv`, `spread_split.csv`, `bars_by_group.csv`, `bars_split.csv`.
 
-Charts: `day4_km_by_severity.png`, `day4_robustness.png` (right panel). Caveat: neither bar is simply right. The common one sits well above the 10th percentile of shrubland's own unburned land, and NBR can't tell forest turning into shrub from forest growing back.
+Charts: `day4_km_by_severity.png`, `day4_robustness.png` (right panel). Caveat: neither bar is simply right. The common one sits well above the 10th percentile of shrubland's own unburned land. NBR may not tell regrowing forest from shrubs: in severely burned conifer forest in the Blue Mountains of Oregon and Washington, outside California, a fast NBR recovery went with shrub cover more than with young conifers (Celebrezze et al., 2024).
 
 ## 3. On NBR against its fire's bar, half of older forest had not recovered by year 15, against a tenth of shrubland
 
@@ -417,7 +417,7 @@ Apart from the comparison above, the papers read serve as method sources, and wh
   - *The recent 18* were chosen on Oct 21, before those screens existed, by the plan's simpler Day 0 recipe: MTBS wildfires of 2017 to 2020 in California, sorted by acres, mixing forest and shrubland and skipping fires that burned mostly through towns (lines 81, 107 and 109). The plan states no cutoff for "mostly through towns". Line 109 records that none of the 18 is over 10% developed (CARR is highest at 4.9%), and the external test takes that 10% as its reading of the recipe.
   - *Seven of the recent 18 would fail the older screens.* ALAMO, THOMAS and APPLE are mixed land cover. RANCH, LAKE and CARR are under 60% forest or shrub. COUNTY reburned 75% within 6 years. The results without those seven are under What holds up.
   - *The check on the choice* is the external test, whose fires are drawn era by era, each by the rules its own training fires were chosen by.
-- **NBR is not forest.** The index can't tell forest regrowth from shrub taking its place, and year-3 NBR mostly sees shrubs and grass.
+- **NBR is not forest.** NBR may not tell regrowing forest from shrubs: in severely burned conifer forest in the Blue Mountains of Oregon and Washington, outside California, a fast NBR recovery went with shrub cover more than with young conifers (Celebrezze et al., 2024). Bright et al.'s field observations tied NBR's rise to herbs and shrubs (Comparison with published work).
 - **Spatial correlation.** Stage 1's residuals are correlated over short distances (`stage1_residual_correlogram.csv`).
   - *How far.* The correlation is 0.35 in forest and 0.44 in shrubland between points under 250 m apart. It falls below 0.1 beyond about 1 km in forest and 2 km in shrubland, the fade distances recorded with it, and is close to zero by about 2 km and 3 km.
   - *Why it matters for the controls.* Controls 1 to 5 km out are within that range of burned points near the edge. So they may share edge effects with them, such as unmapped burn or fire-line work.
@@ -477,6 +477,7 @@ From the checked reference list, `docs/references_checked.md`, as written there.
 - Bright, B. C., Hudak, A. T., Kennedy, R. E., Braaten, J. D., & Henareh Khalyani, A. (2019). Examining post-fire vegetation recovery with Landsat time series analysis in three western North American forest types. *Fire Ecology*, 15, 8. https://doi.org/10.1186/s42408-018-0021-9
 - Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2008). Bootstrap-based improvements for inference with clustered errors. *The Review of Economics and Statistics*, 90(3), 414–427. https://doi.org/10.1162/rest.90.3.414
 - Cameron, A. C., Gelbach, J. B., & Miller, D. L. (2011). Robust inference with multiway clustering. *Journal of Business & Economic Statistics*, 29(2), 238–249. https://doi.org/10.1198/jbes.2010.07136
+- Celebrezze, J. V., Franz, M. C., Andrus, R. A., Stahl, A. T., Steen-Adams, M., & Meddens, A. J. H. (2024). A fast spectral recovery does not necessarily indicate post-fire forest recovery. *Fire Ecology*, 20, 54. https://doi.org/10.1186/s42408-024-00288-6
 - Chen, S., Wang, J., Liu, Q., Liang, X., Liu, R., Qin, P., Yuan, J., Wei, J., Yuan, S., Huang, H., & Gong, P. (2024). Global 30 m seamless data cube (2000–2022) of land surface reflectance generated from Landsat 5, 7, 8, and 9 and MODIS Terra constellations. *Earth System Science Data*, 16(11), 5449–5475. https://doi.org/10.5194/essd-16-5449-2024
 - Hainmueller, J. (2012). Entropy balancing for causal effects: A multivariate reweighting method to produce balanced samples in observational studies. *Political Analysis*, 20(1), 25–46. https://doi.org/10.1093/pan/mpr025
 - Hislop, S., Jones, S., Soto-Berelov, M., Skidmore, A., Haywood, A., & Nguyen, T. H. (2018). Using Landsat spectral indices in time-series to assess wildfire disturbance and recovery. *Remote Sensing*, 10(3), 460. https://doi.org/10.3390/rs10030460

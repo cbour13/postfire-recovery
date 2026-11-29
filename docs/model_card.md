@@ -426,6 +426,7 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 - **The 20% budget is a setting of this project,** not a tested optimum; gains at 10% and 30% are in section 7.
 - **Transfer follows the vegetation.** With a forest region held out the chosen model's lead is +0.0011 (North) and +0.0133 (Sierra Nevada) (section 8.3).
 - **The label carries the recovery rule's caveats, and severity's link to it is partly built in,** because severity and the label both come from NBR (section 4).
+- **What NBR sees.** NBR may not tell regrowing forest from shrubs: in severely burned conifer forest in the Blue Mountains of Oregon and Washington, outside California, a fast NBR recovery went with shrub cover more than with young conifers (Celebrezze et al., 2024).
 - **The split checks are incomplete for the comparison models.** Four cells are left empty because a censoring model cannot be fitted in one inner tuning split (note 1 of section 8.3), and the Southern California split scores a much rarer label (note 2 of section 8.3).
 
 ## 13. Files
@@ -445,14 +446,13 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 
 ## 14. Statements waiting for a checked reference
 
-The two MTBS statements once listed here (that severity classes are drawn from the drop in NBR, and that class 1 is "unburned to low") now cite Eidenshink et al. (2007); the class wording matches the severity mosaics' metadata. They are off this list.
+The two MTBS statements once listed here (that severity classes are drawn from the drop in NBR, and that class 1 is "unburned to low") now cite Eidenshink et al. (2007); the class wording matches the severity mosaics' metadata. They are off this list. So is the statement that NBR cannot tell a returning forest from the shrub that replaces it: section 12 now states a weaker form, with a reference (Celebrezze et al., 2024).
 
 The Nov 10 card made the statements below. None has a source in the checked reference list, so none is repeated here. The list itself names the first as having no source.
 
 - That replanting usually happens 1 to 3 years after a fire.
 - That severity is the rule of thumb managers already use.
 - That MTBS severity maps come from imagery taken in the next growing season.
-- That NBR cannot tell a returning forest from the shrub that replaces it.
 - That a random ranking scores 0.20 at a 20% budget. This follows from the score's definition and is not a measured number; it is left for Christian to decide whether to state it.
 - That a land manager has a fixed treatment budget of 20% of the burned area. The 20% is kept only as this project's setting.
 
@@ -465,6 +465,7 @@ From the checked reference list, `docs/references_checked.md`, as written there.
 - Bouckaert, R. R., & Frank, E. (2004). Evaluating the replicability of significance tests for comparing learning algorithms. In *Advances in Knowledge Discovery and Data Mining (PAKDD 2004)*, Lecture Notes in Computer Science 3056 (pp. 3–12). Springer.
 - Breiman, L. (2001). Random forests. *Machine Learning*, 45(1), 5–32. https://doi.org/10.1023/A:1010933404324
 - Breiman, L., Friedman, J. H., Olshen, R. A., & Stone, C. J. (1984). *Classification and Regression Trees*. Wadsworth.
+- Celebrezze, J. V., Franz, M. C., Andrus, R. A., Stahl, A. T., Steen-Adams, M., & Meddens, A. J. H. (2024). A fast spectral recovery does not necessarily indicate post-fire forest recovery. *Fire Ecology*, 20, 54. https://doi.org/10.1186/s42408-024-00288-6
 - Hastie, T., Tibshirani, R., & Friedman, J. (2009). *The Elements of Statistical Learning* (2nd ed.). Springer.
 - Holm, S. (1979). A simple sequentially rejective multiple test procedure. *Scandinavian Journal of Statistics*, 6(2), 65–70.
 - Key, C. H., & Benson, N. C. (2006). Landscape assessment (LA): Sampling and analysis methods. In D. C. Lutes et al. (Eds.), *FIREMON: Fire Effects Monitoring and Inventory System* (Gen. Tech. Rep. RMRS-GTR-164-CD, pp. LA-1–LA-55). USDA Forest Service, Rocky Mountain Research Station.

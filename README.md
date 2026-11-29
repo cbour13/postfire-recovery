@@ -89,7 +89,7 @@ Step 3 also needs the archived first run (`data/archive_v1/` and `data/results/`
 
 ## Limits
 
-- **"Recovered" depends on the measure.** It means reaching the range of a fire's unburned land on a ratio index, which favours land with a low baseline. NBR also can't tell forest regrowing from shrub taking its place.
+- **"Recovered" depends on the measure.** It means reaching the range of a fire's unburned land on a ratio index, which favours land with a low baseline. NBR may not tell regrowing forest from shrubs: in severely burned conifer forest in the Blue Mountains of Oregon and Washington, outside California, a fast NBR recovery went with shrub cover more than with young conifers (Celebrezze et al., 2024).
 - **The sample.** The 36 fires were chosen by hand; the external test drew 20 at random. The shrubland results describe shrubland fires in three ecoregions of coastal and southern California, and shrubland elsewhere, such as the Sierra Nevada, may recover less.
 - **Associations, not causes,** and with few independent clusters, especially for the long-run results (9 fires per vegetation group).
 - **Not every sensor check passed.** The NBR correction made shrubland agree worse with MODIS, an independent sensor, and the NDVI correction failed its tolerance in seven cells. See [Limits in docs/findings.md](docs/findings.md#limits).

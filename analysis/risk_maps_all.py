@@ -1311,7 +1311,7 @@ The Nov 26 to 27 run made the external fires' outputs with `--stage fires --foll
 
 Composites and scenes come from the faster route: each downloaded once per fire on the points' 30 m longitude/latitude grid, in strips under the documented download limits, sampled at the eligible pixels in memory and dropped; only the sampled rows are kept (`work/<event_id>/full/`). Pixel lists, terrain and land cover come from the pilot's route. `work/` also holds the request log (`requests.csv`, `stages.csv`, `full_fires.csv`). Files outside `data/exports/risk_maps/` changed since the Nov 25 snapshot: {len(changed) if changed else 'none'}.
 
-Sources: MTBS annual burn severity mosaics and burned-area boundaries, Landsat Collection 2 Level-2 (USGS), SRTM, NLCD 2019 release, JRC Global Surface Water, CAL FIRE land ownership, as listed in `docs/references_checked.md`.
+Sources: MTBS annual burn severity mosaics and burned-area boundaries, Landsat Collection 2 Level-2 (USGS), SRTM, NLCD 2019 release, JRC Global Surface Water, CAL FIRE FRAP fire perimeters, prescribed burns and California land ownership, and USDA Forest Service FACTS, as listed in `docs/references_checked.md`.
 """
     rp.check_out(OUT / "README.md").write_text(text)
     files = sorted(p for p in OUT.iterdir() if p.is_file() and p.name != "manifest.json")
