@@ -129,3 +129,80 @@ The report gives:
 - about 1,400 requests for the pixel lists, 7,500 for terrain and land cover, and 8,600 on the faster route;
 - about 5 hours of Earth Engine time;
 - a peak disk use of about 15 to 20 GB, almost all of it the kept scene rows.
+
+---
+
+## Addendum, Nov 28, 2026: the training fires' held-out risk, ALAMO and THOMAS
+
+**Written on Nov 28, 2026, from 22:52 until the commit that adds it. The text above (Nov 26) is not changed. Christian's decisions of Nov 28 were made after the 56-fire run and after the held-out gate above had failed. Committed before anything below is coded or run.** Where a detail is left open, the reading taken is marked **(reading)**.
+
+### A1. Why the held-out risk changes (Christian, Nov 28, decision 1a)
+
+- **The gate failed on Nov 27.** The mean held-out risk equalled `predicted_risk` in `points.csv` at 0 of the 27,929 labeled kept burned points. The largest difference was 0.338 (MILLARD) and the median 0.0135.
+- **Why.** `points.csv` holds the validation's out-of-fold fits, whose label cutoffs were re-chosen in each fold. The Nov 26 text above used fits with the frozen cutoffs (0.61 and 0.15).
+- **The choice.** The training-fire maps use the validation's fits. Those fits are the predictions behind the reported held-out scores, and their cutoffs never used the held-out fire.
+- **When.** This choice was made after seeing the gate fail.
+
+### A2. The validation's 30 fits
+
+- They are rebuilt with the validation's own code and settings: the logistic regression on feature set A, with the main label and corrected scoring (`model/validate_v2.py`, `model/fit_v2.py`).
+- Each fold is fitted on its training rows, labels and training weights, rescaled to mean 1, on one thread. The fit call is the one `fit_v2.run_fold` makes.
+- **(reading)** The validation saved its inputs but not the fitted models. So the inputs are read from what `validate_v2.py --prepare` wrote:
+  - the fold's pack, `data/results_v2/model/packs/fold_<repeat>_<fold>.pkl`;
+  - the design matrix, `design.npy` with `design_columns.json`.
+  - The packs are not rebuilt.
+- **Two checks before the gate (added by me):**
+  - each rebuilt fit must reproduce its fold's saved held-out predictions (`tasks/main__corrected__logistic__A__<repeat>_<fold>.pkl`, `p_test`) within 1e-12;
+  - the set A columns that `model/final_fit.features` builds from the stored inputs must equal `design.npy`'s set A columns at every point, bit for bit. This is the function that turns a pixel's inputs into the model's columns.
+- **The gate (Christian):** at every labeled kept burned point of the 36 training fires, the mean held-out risk must equal `predicted_risk` in `points.csv` within 1e-12. If it does not, the run stops and this is reported. The tolerance is not loosened.
+
+### A3. The held-out risk at a pixel
+
+- At every predicted pixel of a training fire, the held-out risk is the mean over the fits that held that fire out.
+  - **(reading)** That is one fit per repeat, five in all, taken in repeat order 0 to 4 (as the export did).
+- The frozen-fit risk stays beside it, as before.
+- The second check of section 1, at the stored points, is run again with these fits, within 1e-12.
+- **(reading)** In the points GeoJSON, `risk_held_out` is the same mean at the stored inputs, at every kept burned point. That includes the unlabeled points, which `points.csv` leaves blank because the validation never predicted them.
+- **The Nov 26 held-out risks are not used for any output.** These are the risks from the frozen-cutoff fits: `work/heldout/`, and `work/<event_id>/full_heldout.parquet` per fire. They stay in `work/`, and the README says so. The new ones are written under their own names (`work/heldout_validation/`, and `full_heldout_validation.parquet` per fire).
+
+### A4. ALAMO and THOMAS (Christian, Nov 28, decision 2a)
+
+1. **Re-assemble from the files on disk.**
+   - No new Earth Engine requests. Same route, same tolerances.
+   - **(reading)** The failed assembly's files are moved into `work/<event_id>/failed_assembly_2026-11-27/`, not deleted.
+2. **Compute the corrected medians twice in the assembly** and stop if the two differ in any value, any blank or any row.
+3. **Recompute at every pixel-summer.**
+   - The assembled corrected medians must equal an independent recompute at every pixel-summer of the fire, not only at the stored points.
+   - **(reading)** This is the comparison the other 54 fires passed:
+     - run in a separate process after the assembly;
+     - recomputed from the same scene files once with DuckDB's default threads and once with one thread;
+     - both must match exactly.
+4. **Then the check at the stored points**, unchanged.
+5. **Failures.** A fire that fails any of these gets no outputs, and this is reported.
+6. **One job at a time.** Nothing else runs during the assembly or the output writing.
+
+### A5. Outputs and checks after them
+
+- **The 36 training fires get the outputs of section 4**, with the held-out risk of A3 as the default.
+- **Every-pixel check (Christian).** After writing, for every training fire, the written risk rasters must equal an independent recompute at every predicted pixel.
+  - **(reading)** It runs in a separate process. It reads each risk GeoTIFF back from disk and places its pixels by the file's own tie point and pixel size. It recomputes both risks from the fire's pixel inputs, with the 30 rebuilt fits and the frozen fit loaded from disk.
+  - **(reading)** "Equal" for a float32 raster means two things:
+    - each predicted pixel's value equals the recomputed risk rounded to float32;
+    - the -9999 value sits on exactly the pixels without a prediction.
+  - The largest float64 difference is reported beside it.
+- **New fields in every fire's `_map.json`, all 56** (Christian): pixels inside the perimeter, pixels predicted, and the share predicted.
+  - **(reading)** These go in `counts` as `perimeter_pixels`, `predicted_pixels` and `share_predicted`. The share is predicted / perimeter pixels and is not rounded.
+  - The first two are already there. The 20 external fires' JSON files are rewritten only to add the share, and their recorded checksums are updated.
+- **The report** gives:
+  - the largest difference between the held-out and frozen risk at each training fire's predicted pixels.
+
+### A6. Housekeeping (Christian)
+
+- **Pilot files.** Once the new SHEEP COMPLEX and HOLY training-fire files exist and pass, the Nov 25 pilot files tagged `in-sample` for those two fires are removed. The README notes the removal.
+- **`.DS_Store`** goes into `.gitignore`.
+- **The README of `data/exports/risk_maps/`** gets a dated section on the ALAMO and THOMAS fault. It says:
+  - what happened;
+  - that the cause was not found;
+  - what was checked for the other 54 fires;
+  - what was done here.
+- **Commits.** After everything passes, the code and tests are committed, and `.gitignore`. Nothing is pushed.
