@@ -1,4 +1,4 @@
-"""Checks of the demo page (Christian, Nov 28), in headless Chrome
+"""Checks of the demo page, in headless Chrome
 (demo/checks/browser.mjs). Writes demo/checks/check_report.json and the
 screenshots in demo/checks/screenshots/. Nothing outside demo/checks/ is
 written.

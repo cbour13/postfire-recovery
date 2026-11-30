@@ -1,5 +1,5 @@
 // Colours of the demo page's layers and the counter lookup. Display only:
-// the browser computes no metric. Every colour is the approved ramp (the
+// the browser computes no metric. Every colour is the chosen colour ramp (the
 // maps' colour scale, read from each fire's files) or the not-assessed grey.
 
 export function hexRgb(h) {

@@ -143,7 +143,7 @@ async function loadFire(slug) {
   const [counter, outline, points, reason, severity, disagreement] = await Promise.all([
     getJSON(`${base}counter.json`), getJSON(`${base}outline.geojson`), getJSON(`${base}points.geojson`),
     rgbaOf(`${base}reason.png`), rgbaOf(`${base}severity.png`), rgbaOf(`${base}disagreement.png`)]);
-  // the hover file loads on the first hover or tap (ensureInputs), not here (Christian, Nov 29)
+  // the hover file loads on the first hover or tap (ensureInputs), not here
   const fire = { slug, meta, counter, outline, points, inputs: null, inputsPromise: null, rank: {}, display: {}, score: {},
     reason: greyOf(sameGrid(meta, reason, "reason"), 255), severity: sameGrid(meta, severity, "severity").data,
     disagreement: greyOf(sameGrid(meta, disagreement, "disagreement"), 128),

@@ -2,7 +2,7 @@
  "page_title": "Slow recovery after wildfire: risk maps",
  "title": "Where burned land may recover slowly",
  "subtitle": "Risk maps for the training and external test fires of the post-fire recovery project in California.",
- "added_after_results": "Added after the study's results, on Nov 28, 2026. It is not part of the findings or the model card.",
+ "added_after_results": "Added after the study's results. It is not part of the findings or the model card.",
  "skip_to_controls": "Skip to the map controls",
  "picker": {
   "label": "Fire",

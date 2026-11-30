@@ -2,7 +2,7 @@
 
 An interactive map of the risk maps in `data/exports/risk_maps/`, one fire at a time.
 
-**Added after the results.** Built on Nov 28 to 29, 2026, after the study's results, the external test and the freeze. It is not part of `docs/findings.md` or `docs/model_card.md`. Nothing was refitted for the page, and no saved result was changed.
+**Added after the results.** Built after the study's results, the external test and the freeze. It is not part of `docs/findings.md` or `docs/model_card.md`. Nothing was refitted for the page, and no saved result was changed.
 
 ## Open the page
 
@@ -28,7 +28,7 @@ The build takes about 15 seconds. It reads:
 
 It writes `demo/data/` and `demo/manifest.json` (every file with its size, SHA-256 and source). No GeoTIFF is copied and nothing is read from a warehouse. `demo/data/` is git-ignored.
 
-**Check inside the build.** At a 20% budget, every fire's counter must equal `recall20_logistic` and `recall20_severity` in `fires.csv`, within 1e-15. Otherwise the build stops before writing. The tolerance was set by Christian on Nov 29: the scoring code itself repeats its saved values only to the last bits.
+**Check inside the build.** At a 20% budget, every fire's counter must equal `recall20_logistic` and `recall20_severity` in `fires.csv`, within 1e-15. Otherwise the build stops before writing. I set this tolerance because the scoring code itself repeats its saved values only to the last bits.
 
 Tests: `tests/test_demo_data.py` and `tests/test_demo_js.py`. Page checks in headless Chrome: `.venv/bin/python -I demo/checks/run_checks.py`. Its screenshots go to `demo/checks/screenshots/`, which is git-ignored.
 

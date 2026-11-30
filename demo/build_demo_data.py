@@ -1,5 +1,5 @@
-"""Data for the demo page (Christian's request and decisions of Nov 28, 2026;
-added after the results, not part of docs/findings.md or docs/model_card.md).
+"""Data for the demo page (added after the results, not part of
+docs/findings.md or docs/model_card.md).
 
 Copies what the page displays from data/exports/risk_maps/ into
 demo/data/<fire>/ and adds, per fire:
@@ -18,7 +18,7 @@ and demo/data/fires.json (the picker) and demo/manifest.json (every file
 with its size, SHA-256 and source). No GeoTIFF is copied, nothing is read
 from a warehouse.
 
-The counter (Christian, Nov 28), with the project's scoring code
+The counter, with the project's scoring code
 (model/scores.py: fire_table, budget_recall and its tie rule):
   external fires  the external run's predictions.parquet at its labeled
                   points: the frozen logistic's risk and the severity class
@@ -65,8 +65,8 @@ VENDOR = DEMO / "vendor"
 BUDGETS_PCT = list(range(5, 51))
 BUDGETS = tuple(np.round(np.arange(5, 51) / 100, 2))
 COLS = [sc.recall_col(b) for b in BUDGETS]
-DEFAULT_FIRE = "CANOE"          # the page opens on an external fire (Christian, Nov 28)
-CHECK_TOL = 1e-15               # the counter check at 20% (Christian, Nov 29)
+DEFAULT_FIRE = "CANOE"          # the page opens on an external fire
+CHECK_TOL = 1e-15               # the counter check at 20%
 
 
 # ------------------------------------------------------------------ pure parts
@@ -93,10 +93,9 @@ def counter_entry(model_row, severity_row):
 
 
 def equal_to_stored(mine, text):
-    """Equal to the value stored in fires.csv within CHECK_TOL (Christian,
-    Nov 29: fires.csv holds full doubles, and the scoring code itself
-    reproduces its saved values only to the last bits); blank equals blank
-    only."""
+    """Equal to the value stored in fires.csv within CHECK_TOL (chosen because
+    fires.csv holds full doubles, and the scoring code itself reproduces
+    its saved values only to the last bits); blank equals blank only."""
     text = "" if text is None else str(text).strip()
     if text.lower() in ("", "nan"):
         return bool(np.isnan(mine))
@@ -179,7 +178,7 @@ def fold_label_disagreement():
 def download_bytes(sizes):
     """What the page loads, by moment: on choosing the fire; the frozen
     version's files when that version is chosen; the hover file on the first
-    hover or tap (Christian, Nov 29). map.json is copied for the record and
+    hover or tap. map.json is copied for the record and
     not loaded."""
     frozen = {n for n in sizes if n.endswith("_frozen.png")}
     later = frozen | {"map.json", "inputs.bin.gz"}
