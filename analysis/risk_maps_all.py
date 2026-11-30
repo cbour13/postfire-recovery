@@ -1164,9 +1164,9 @@ def write_readme(names):
     fault = fault_section(table)
     verification = verification_section()
     removed = json.loads((WORK / "pilot_in_sample_removed.json").read_text()) if (WORK / "pilot_in_sample_removed.json").exists() else None
-    pilot_line = ("the pilot's `_cells_90m.geojson` and `_display.json` of CANOE and HORSE. I removed the pilot's "
+    pilot_line = ("the pilot's `_cells_90m.geojson` and `_display.json` of CANOE and HORSE. The pilot's "
                   f"{len(removed['removed'])} files tagged `in-sample` of SHEEP COMPLEX and HOLY (risk and reason GeoTIFFs, "
-                  "display PNG and JSON, 90 m cells) once those fires' training-fire "
+                  "display PNG and JSON, 90 m cells) were removed once those fires' training-fire "
                   "files existed and passed the raster check; their names and checksums are in "
                   "`work/pilot_in_sample_removed.json`" if removed else
                   "the pilot's `_cells_90m.geojson` and `_display.json` of SHEEP COMPLEX, HOLY, CANOE and HORSE (the "
@@ -1175,7 +1175,7 @@ def write_readme(names):
 
 Written by `analysis/risk_maps_all.py` (Earth Engine side: `extract/risk_map_pixels.py`, stage `full`) at commit `{state['commit'][:7]}`{' with uncommitted changes' if state['status'] else ''}. The data stay out of git.
 
-**New work added after the results.** I made a four-fire pilot first and then the 56-fire maps. Both came after the study's results, the external test and the freeze; the 56-fire maps also came after the in-sample check. The external fires get the frozen model as it is, with nothing refitted. The training fires' held-out risk comes from the model validation's 30 fits, rebuilt with the validation's own code and settings. No frozen file was edited and no finding or saved result was changed. The maps are not part of `docs/findings.md` or `docs/model_card.md`. Specifications: `docs/in_sample_check_spec.md`, `docs/risk_map_predictions_spec.md` (with its addendum, added after the first held-out version failed its check).
+**New work added after the results.** A four-fire pilot was made first and then the 56-fire maps. Both came after the study's results, the external test and the freeze; the 56-fire maps also came after the in-sample check. The external fires get the frozen model as it is, with nothing refitted. The training fires' held-out risk comes from the model validation's 30 fits, rebuilt with the validation's own code and settings. No frozen file was edited and no finding or saved result was changed. The maps are not part of `docs/findings.md` or `docs/model_card.md`. Specifications: `docs/in_sample_check_spec.md`, `docs/risk_map_predictions_spec.md` (with its addendum, added after the first held-out version failed its check).
 
 ## What a map shows
 

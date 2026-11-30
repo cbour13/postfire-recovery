@@ -412,7 +412,7 @@ Apart from the comparison above, the papers read serve as method sources, and wh
 **Limits of the design.**
 
 - **Association, not cause.** Severity, vegetation type and fire era are not assigned at random. H5 compares fires that differ in calendar time, sensor and size at once: the older forest fires are 9,614 to 27,234 acres and the recent ones 22,300 to 381,441.
-- **The 36 fires were chosen by hand, not drawn at random, and the two eras by different rules.**
+- **The 36 fires were selected by judgment, not at random, and the two eras by different rules.**
   - *The older 18* were chosen from a shortlist that met written screens (my original project plan, kept outside the repository, lines 128 and 133; an earlier version of it is in the repository's history, commit 86041a6 (`docs/plan.md`, lines 92, 118 and 144)).
   - *The recent 18* were chosen before those screens existed, by a simpler recipe in the same plan: MTBS wildfires of 2017 to 2020 in California, sorted by acres, mixing forest and shrubland and skipping fires that burned mostly through towns (lines 81, 107 and 109 of that plan; an earlier version of it is in the repository's history, commit 86041a6 (`docs/plan.md`, lines 92, 118 and 144)). That plan states no cutoff for "mostly through towns". Its line 109 records that none of the 18 is over 10% developed (CARR is highest at 4.9%), and the external test takes that 10% as its reading of the recipe.
   - *Seven of the recent 18 would fail the older screens.* ALAMO, THOMAS and APPLE are mixed land cover. RANCH, LAKE and CARR are under 60% forest or shrub. COUNTY reburned 75% within 6 years. The results without those seven are under What holds up.

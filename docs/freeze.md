@@ -9,8 +9,9 @@ My decisions, made before the entry point was built:
 - the block size is frozen at 3,000 m;
 - censoring weights come from the frozen 36-fire model;
 - the common bar and sigma2_between are frozen from the 36;
-- the 4 archive-pinned tests and gridMET's provisional days are listed as known exceptions;
-- after the dry run, Earth Engine's last-digit coordinate noise is listed as a third known exception (below).
+- the 4 archive-pinned tests and gridMET's provisional days are listed as known exceptions.
+
+My decision made after the dry run: Earth Engine's last-digit coordinate noise is listed as a third known exception (below).
 
 ## Running it
 

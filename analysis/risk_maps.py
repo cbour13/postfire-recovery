@@ -967,7 +967,7 @@ def write_readme(names):
 
 Written by `analysis/risk_maps.py` (Earth Engine side: `extract/risk_map_pixels.py`) at commit `{state['commit'][:7]}` with uncommitted changes. The data stay out of git.
 
-**New work added after the results.** I made these maps after the study's results, the external test and the freeze. They apply the frozen model as it is: nothing was refitted, no frozen file was edited and no finding or saved result was changed. They are not part of `docs/findings.md` or `docs/model_card.md`.
+**New work added after the results.** These maps were made after the study's results, the external test and the freeze. They apply the frozen model as it is: nothing was refitted, no frozen file was edited and no finding or saved result was changed. They are not part of `docs/findings.md` or `docs/model_card.md`.
 
 ## What a map shows
 

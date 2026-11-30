@@ -75,7 +75,7 @@ No registered number is recomputed under a new definition and presented as the r
 
 ## A note on the record
 
-The first version of the header gave a wrong time of writing: I typed it before reading the clock. The file was written and committed (`caf8f48`) before anything was run.
+The first version of the header gave a wrong time of writing: it was typed before the clock was read. The file was written and committed (`caf8f48`) before anything was run.
 
 ## e. Rambachan-Roth bounds with the scale from pre-fire changes outside the three-summer window
 

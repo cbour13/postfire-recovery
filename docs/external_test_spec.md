@@ -42,7 +42,7 @@ Readings for the draw:
 - **(reading) A forest fire must also be conifer-type.** Forest is the largest group, at 50% or more, and evergreen forest is at least other forest. All 18 forest fires of the 36 are conifer, and a woodland-type forest fire would be outside them. This is not a written screen; it is the stricter reading of "the same as the 36".
 - **(reading) Not applied as screens:**
   - "one fire per cluster": rule h now decides clusters among the external fires;
-  - "spread across years and regions": a judgment the 36 were picked by hand with, which the seeded draw replaces.
+  - "spread across years and regions": part of the judgment by which the 36 were selected, not at random; the seeded draw replaces it.
 - **(reading) The 5 km ring** is the whole area within 5 km of the perimeter, the perimeter included, not only the 1 to 5 km band. "Touches" means the two areas intersect, edges included. This excludes more fires than the band alone. It is measured in California Albers (EPSG:3310) on the saved MTBS perimeters (`data/external/mtbs_ca/mtbs_ca.gpkg`).
 - **(reading) Era years:** older is ignition in 2000 to 2010 and recent in 2017 to 2020, as `fire_group` is defined (my original project plan, kept outside the repository, data dictionary); screen 4 then removes 2000 and 2001. **Vegetation rule:** forest if forest share (evergreen plus other) is at least 50%, else shrubland, on the 2001 map for older fires and the 2016 map for recent ones, as for the 36.
 - **(reading) The generator.** One generator, `numpy.random.default_rng(20261121)`, used once per group in the order of rule c: forest-older, forest-recent, shrubland-older, shrubland-recent. Each group's seeded order is `rng.permutation(n)` applied to its eligible fires sorted by MTBS ID. The first 5 in that order are drawn and the rest, in order, are the replacements.
@@ -121,8 +121,8 @@ This specification. Then:
 **I decided this amendment after the first draw (commit `07e017b`) had been seen. No external fire had been extracted, so no external outcome existed. It was written and committed before the redraw and before any extraction.**
 
 **Why.** A read-only check after the first draw found that the 36 fires' two eras were chosen by different rules.
-- **The older 18** were chosen by hand. They came from the 77-fire shortlist that met the written screens (my original project plan, kept outside the repository, lines 128 and 133; an earlier version of the plan is in the repository's history, commit 86041a6, `docs/plan.md`, lines 92, 118 and 144).
-- **The recent 18** were chosen by hand first (commit `c473d40`), before those screens existed, by the simpler recipe for choosing fires in my original project plan (lines 81, 107 and 109; an earlier version of the plan is in the repository's history, commit 86041a6, `docs/plan.md`, lines 92, 118 and 144). Seven of them fail the written screens: ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR and COUNTY.
+- **The older 18** were selected by judgment, not at random. They came from the 77-fire shortlist that met the written screens (my original project plan, kept outside the repository, lines 128 and 133; an earlier version of the plan is in the repository's history, commit 86041a6, `docs/plan.md`, lines 92, 118 and 144).
+- **The recent 18** were selected first, by judgment, not at random (commit `c473d40`), before those screens existed, by the simpler recipe for choosing fires in my original project plan (lines 81, 107 and 109; an earlier version of the plan is in the repository's history, commit 86041a6, `docs/plan.md`, lines 92, 118 and 144). Seven of them fail the written screens: ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR and COUNTY.
 - **The effect.** The first draw applied the written screens to both eras, so the recent test fires would have been cleaner than the recent training fires.
 - **The change.** Each era's test fires are now drawn by the rules that era's training fires were actually chosen by.
 
