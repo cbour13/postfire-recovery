@@ -1,4 +1,4 @@
-"""Recovery curves, NBR (decided before the first analysis was run).
+"""Recovery curves, NBR (decided during the first analysis).
 
 Curve point: the weighted median RI of kept burned points with a valid,
 natural summer in that year since fire, each weighted by its area weight x its
@@ -16,8 +16,8 @@ project's weighted_quantile at 0.5 (sql/intermediate_models.py).
                  to one severity mix: within a panel each weight is multiplied
                  by (pooled share of the point's severity class) / (its fire
                  group's share of that class), both shares from area weights
-                 over the panel's year 1-6 point-years (decided before the
-                 first analysis was run).
+                 over the panel's year 1-6 point-years (decided during the
+                 first analysis).
                  The unadjusted version is saved as a check.
 
 95% bands: plain cluster bootstrap (analysis/bootstrap.run_plain; 33 clusters,
