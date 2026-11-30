@@ -43,7 +43,7 @@ BUILDS = {
 
 
 NOTES = {"ndvi_stored_builds_6_and_10": "builds 6 and 10 are one build: with the index-level line as the main NBR, "
-                                        "stored NDVI is also the previous method for both indices (Christian, Nov 16)"}
+                                        "stored NDVI is also the previous method for both indices"}
 
 
 def clipped_ndvi(con):
@@ -95,7 +95,7 @@ def summarize(name, stem, switches):
             "sha256": manifest.sha256_of(path)}
 
 
-def main(builds=BUILDS, out=OUT, note="Builds of plan brief v13 5.4 and amendment 1 5.6."):
+def main(builds=BUILDS, out=OUT, note="Builds of section 5.4 of the written plan for the second round of analysis and section 5.6 of its amendment."):
     pd.set_option("display.width", 250)
     rows = [summarize(name, stem, sw) for name, (stem, sw) in builds.items()
             if (ROOT / "data" / f"{stem}.duckdb").exists()]

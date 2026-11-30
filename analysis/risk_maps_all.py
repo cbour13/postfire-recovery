@@ -989,7 +989,7 @@ def remove_pilot():
             removed.append({"file": p.name, "bytes": p.stat().st_size, "sha256": rm.sha256(p)})
             rp.check_out(p).unlink()
     record.write_text(json.dumps({"removed": removed, "when": time.strftime("%Y-%m-%d %H:%M"),
-                                  "why": "Christian, Nov 28: the Nov 25 pilot's in-sample files of SHEEP COMPLEX and "
+                                  "why": "the pilot's in-sample files of SHEEP COMPLEX and "
                                          "HOLY, replaced by the training-fire files"}, indent=1) + "\n")
     print(f"removed {len(removed)} files: {', '.join(r['file'] for r in removed)}")
     return removed

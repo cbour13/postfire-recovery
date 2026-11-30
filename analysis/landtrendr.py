@@ -241,8 +241,8 @@ def write_from_saved():
                         "n_no_longer_compared": dropped[(event_id, run)]})
         print(summary[-1])
     RESULTS.mkdir(parents=True, exist_ok=True)
-    points.assign(inputs="raw (saved run of Nov 9)").to_csv(points_path, index=False)
-    pd.DataFrame(summary).assign(inputs="raw (saved run of Nov 9)").to_csv(agreement_path, index=False)
+    points.assign(inputs="raw (the saved first-round run)").to_csv(points_path, index=False)
+    pd.DataFrame(summary).assign(inputs="raw (the saved first-round run)").to_csv(agreement_path, index=False)
 
 
 def line_value(nbr, summer, line):
@@ -366,8 +366,8 @@ def write_pick(con):
                         "FROM stg_fires").df()
     picked = pick_fires(fires)
     lines = [
-        "LandTrendr cross-check (Part 4D, check 9): fires and settings.",
-        f"Written {date.today().isoformat()}, before any LandTrendr result was computed.",
+        "LandTrendr cross-check (robustness check 9 of the first analysis): fires and settings.",
+        "Written before any LandTrendr result was computed.",
         "",
         "Draw: numpy.random.default_rng(42); rng.choice(sorted older forest event_ids, 2,",
         "replace=False), then rng.choice(sorted older shrubland event_ids, 1).",
@@ -385,7 +385,7 @@ def write_pick(con):
         "  recovery speed; the default 0.25 disallows recoveries faster than about 4 years).",
         "Segmented band: NBR x -1 (LandTrendr treats increases as disturbance).",
         f"Series: one image per summer, ignition year - {YEARS_BEFORE} through {LAST_SUMMER}; "
-        "Day 2's median",
+        "the yearly export's median",
         "  composite (June 1 to August 31, unadjusted NBR, QA_PIXEL bits 1-4 masked);",
         f"  summers with fewer than {MIN_CLEAR} clear scenes masked.",
         f"Recovery year: Y2R80, the first post-fire year with fitted NBR >= {SHARE} x the mean",

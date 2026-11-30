@@ -209,7 +209,7 @@ distance_values = quantile_values          # the name of the first version, for 
 
 def not_run_note(failed):
     """Why a tuned model has no result in a split: the table note."""
-    return ("left empty (Christian, Nov 18): the model is tuned on five inner splits and "
+    return ("left empty: the model is tuned on five inner splits and "
             + "; ".join(f"inner split {x['inner']} could not be built ({x['reason']})" for x in failed)
             + ": the registered censoring model has an ownership group with point-years and no censoring event "
               "among that inner split's training fires (docs/model_spec.md, section 12)")
@@ -588,7 +588,7 @@ def report():
     (out / "checks_report.txt").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
     manifest.write(out, manifest.build({"main": paths.WAREHOUSE}, {"step": "checks report", "models": list(MODELS), "set": SET},
-                                       note="Phase 8 checks after the choice (docs/model_spec.md, section 12.2)."))
+                                       note="Model validation: checks after the choice (docs/model_spec.md, section 12.2)."))
 
 
 def main(argv=None):

@@ -77,9 +77,9 @@ def sources(meta, weather_manifest):
     today = meta["date_of_access"]
     m, p = meta["sources"]["mtbs"], meta["sources"]["prism"]
     rows = [
-        ("nlcd_* (land-cover class)", "NLCD, 2019 release, layers 2001 (older fires) and 2016 (recent fires)", "USGS/NLCD_RELEASES/2019_REL/NLCD in Earth Engine", "sampled with the points on Day 1; in the warehouse"),
-        ("baseline_nbr, prefire_nbr_slope", "Landsat Collection 2 Level-2 surface reflectance, Landsat 5, 7, 8 and 9", "this project's summer medians and NBR correction", "warehouse of Nov 17, 2026"),
-        ("eastness", "SRTM elevation, slope and aspect", "USGS/SRTMGL1_003 in Earth Engine", "sampled with the points on Day 1; in the warehouse"),
+        ("nlcd_* (land-cover class)", "NLCD, 2019 release, layers 2001 (older fires) and 2016 (recent fires)", "USGS/NLCD_RELEASES/2019_REL/NLCD in Earth Engine", "sampled with the points; in the warehouse"),
+        ("baseline_nbr, prefire_nbr_slope", "Landsat Collection 2 Level-2 surface reflectance, Landsat 5, 7, 8 and 9", "this project's summer medians and NBR correction", "the main warehouse as rebuilt under the new NDVI screen rule"),
+        ("eastness", "SRTM elevation, slope and aspect", "USGS/SRTMGL1_003 in Earth Engine", "sampled with the points; in the warehouse"),
         ("dist_unburned_low_m, high_sev_patch_ha", "MTBS annual burn severity mosaics", f"{m['asset']} in Earth Engine, band {m['band']}, {m['grid']}, updated {m['update_time']}", f"read {today}; computed locally, no cap"),
         ("fire_precip_mm, fire_tmean_c", "gridMET daily precipitation and temperature, fire-wide", "IDAHO_EPSCOR/GRIDMET in Earth Engine", f"downloaded Nov 16 to 17, 2026 (manifest {weather_manifest})"),
         ("prism_ppt_mm, prism_tmean_c", "PRISM 1991 to 2020 monthly normals, current release", f"{p['asset']} in Earth Engine, images {p['images'][0]} to {p['images'][-1]}, bands ppt and tmean, updated {p['update_time']}", f"read {today}"),

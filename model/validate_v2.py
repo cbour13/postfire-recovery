@@ -228,7 +228,7 @@ def prepare(smoke=False):
         print(f"pack repeat {r} fold {k}: {time.perf_counter() - t:.0f} s", flush=True)
     con.close()
     manifest.write(out, manifest.build({"main": paths.WAREHOUSE}, {"step": "prepare", "smoke": smoke},
-                                       note="Phase 8 model validation (docs/model_spec.md)."))
+                                       note="Model validation (docs/model_spec.md)."))
 
 
 # ------------------------------------------------------------------ tasks
@@ -347,7 +347,7 @@ def run(smoke=False, jobs=N_JOBS):
     print(f"ran {len(done)} tasks in {(time.perf_counter() - start) / 60:.1f} min "
           f"({sum(s for _, s in done) / 3600:.1f} CPU-hours)", flush=True)
     manifest.write(out, manifest.build({"main": paths.WAREHOUSE}, {"step": "run", "smoke": smoke, "tasks": len(tasks)},
-                                       note="Phase 8 model validation (docs/model_spec.md)."))
+                                       note="Model validation (docs/model_spec.md)."))
 
 
 def main(argv=None):

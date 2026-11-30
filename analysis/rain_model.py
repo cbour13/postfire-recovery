@@ -97,7 +97,7 @@ VERSIONS = [
     ("e", "forest fires only", {"measures": ["pct"], "group": "forest"}),
     ("e", "shrubland fires only", {"measures": ["pct"], "group": "shrubland"}),
     ("f", "centre-cell weather", {"measures": ["pct"], "weather": "centre"}),
-    ("g", "rain by vegetation group (added Nov 17 after the results were seen)",
+    ("g", "rain by vegetation group (added after the results were seen)",
      {"measures": ["pct"], "by_group": True}),
 ]
 REFERENCE_GROUP = "forest"
@@ -446,7 +446,7 @@ H3_ROWS = [("registered", "rain_y12_pct", "centre cell; water years ending with 
            ("from_ignition_24_months", "rain_24m_pct",
             "centre cell; the 24 months from the ignition date (second reading)"),
            ("centroid_cell", "rain_y12_centroid_cell",
-            "the cell that holds the centroid; the same two water years (added Nov 17 before any result)")]
+            "the cell that holds the centroid; the same two water years (added before any result)")]
 
 
 def h3_rows(fires, measures):
@@ -503,7 +503,7 @@ def main():
     manifest.write(out, manifest.build(
         {"main": WAREHOUSE}, {"nbr_correction": "indexmap", "ndvi": "corrected", "seed": SEED, "draws": N_DRAWS,
                               "weather_firewide_manifest_sha256": manifest.sha256_of(weather)},
-        note="Rain model (plan brief v13, section 5.5; docs/rain_model_spec.md). Exploratory. "
+        note="Rain model (section 5.5 of the written plan for the second round of analysis; docs/rain_model_spec.md). Exploratory. "
              "Fire-wide weather from data/raw/weather_firewide (see its manifest.json)."))
     show = ["version", "label", "term", "estimate", "se_cluster", "se_twoway", "p_wcr", "ci_lo", "ci_hi",
             "point_years", "clusters"]

@@ -177,8 +177,8 @@ def main(argv=None):
     recorded = json.loads(BUILDS_MANIFEST.read_text())
     base = manifest.build({}, {"results": str(results.relative_to(ROOT)), "figures": str(figures.relative_to(ROOT)),
                                "builds": recorded.get("switches", {}).get("builds", {})},
-                          note="Rerun of the analysis on the corrected warehouses (plan brief v13; steps of Phase 5, "
-                               "extended in Phase 9).")
+                          note="Rerun of the analysis on the corrected warehouses (the full rerun of the written plan for the second "
+                               "round of analysis, extended for the one-command rerun).")
     base["warehouses"] = recorded["warehouses"]
     log_path = results / "run_log.csv"
     done = []

@@ -58,7 +58,7 @@ LARGE, VERY_LARGE = 0.10, 0.15
 LAST_RULE_YEAR = 16
 RED_EDGES = [-np.inf, 0.015, 0.02, 0.03, np.inf]
 RED_LABELS = ["under 0.015", "0.015 to 0.02", "0.02 to 0.03", "0.03 and over"]
-LABEL = "added on 2026-11-16 after the corrected warehouse was built; descriptive, decides nothing"
+LABEL = "added after the corrected warehouse was built; descriptive, decides nothing"
 
 
 def flag_summers(frame):

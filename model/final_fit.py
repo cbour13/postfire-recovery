@@ -251,7 +251,7 @@ def main():
             and np.allclose(by_hand, est.predict_proba(X)[:, 1], rtol=0, atol=1e-12)):
         raise SystemExit("the saved fit does not reproduce the fitted model")
     m = manifest.build({"main": paths.WAREHOUSE}, {"step": "final fit", "model": MODEL, "set": SET},
-                       note="Phase 8 final fit (docs/model_spec.md, section 12.1). Not scored on its own fires.")
+                       note="Model validation: final fit (docs/model_spec.md, section 12.1). Not scored on its own fires.")
     m["files"] = {f.name: manifest.sha256_of(f) for f in files}
     manifest.write(out, m)
     print(f"final fit: {MODEL} on set {SET}; {counts['points']} labeled points of {counts['fires']} fires, "
@@ -338,7 +338,7 @@ def main_comparison():
               f"the registered tuning of section 6 would choose {fit.label(setting_registered)}"
               f"{' (the same)' if setting_registered == setting else ' (DIFFERENT)'}", flush=True)
     m = manifest.build({"main": paths.WAREHOUSE}, {"step": "final fit, comparison models", "models": list(COMPARISON), "set": SET},
-                       note="Phase 8 final fits of the comparison models (docs/model_spec.md, section 12). Not scored on their own fires.")
+                       note="Model validation: final fits of the comparison models (docs/model_spec.md, section 12). Not scored on their own fires.")
     m["files"] = {f.name: manifest.sha256_of(f) for f in files}
     (out / "manifest_comparison.json").write_text(json.dumps(m, indent=2, sort_keys=True) + "\n")
     print("saved and read back:", ", ".join(f.name for f in files))

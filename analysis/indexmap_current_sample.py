@@ -32,7 +32,7 @@ import modis_diagnostics as md  # noqa: E402
 import passed_cells as pc  # noqa: E402
 
 OUT = bc.OUT
-NOTE = ("index-level map on the Phase 3 kept sample; computed 2026-11-16 after the candidates' results were seen; "
+NOTE = ("index-level map on the kept sample of the sample-rule rebuild; computed after the candidates' results were seen; "
         "diagnostic only")
 
 

@@ -53,7 +53,7 @@ import modis_check as mc  # noqa: E402
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 PHASE2_SERIES = mc.OUT / "modis_series_nbr.csv"
 OUT = mc.OUT / "post_phase2_diagnostics"
-SPECIFIED = "specified on 2026-11-12 after the Phase 2 results were seen (Q8, option iv); not a registered test"
+SPECIFIED = "specified after the results of the checks of the NBR map were seen; not a registered test"
 
 DROUGHT_SUMMERS = (2013, 2014, 2015, 2016)
 WINDOWS = {"2001_2011": (2001, 2011), "2013_2019_landsat8": (2013, 2019)}
@@ -218,7 +218,7 @@ def fmt(r, est, lo90, hi90, lo95, hi95):
 
 
 def report_lines(d1, d2, d3, notes):
-    lines = [f"Post-Phase-2 diagnostics of the MODIS check: {SPECIFIED}.",
+    lines = [f"Diagnostics of the MODIS check: {SPECIFIED}.",
              "Verdict columns apply the 5.2 (c) reading (90% inside +-0.01 pass; 95% excluding 0 and |step| > 0.01 fail) "
              "to a diagnostic; they decide nothing.", *notes, ""]
     for title, table in (("1. Test 1 without the drought years (2013 to 2016 left out)", d1),
@@ -262,7 +262,7 @@ def main():
         frames[controls] = frame
         if controls == "registered":
             ok = same_as_phase2(frame, pd.read_csv(PHASE2_SERIES))
-            notes.append(f"registered inputs reproduce the Phase 2 series ({len(frame)} fire-summers): {ok}")
+            notes.append(f"registered inputs reproduce the MODIS check's series ({len(frame)} fire-summers): {ok}")
             if not ok:
                 raise SystemExit("the registered Landsat means no longer reproduce modis_series_nbr.csv; stop")
         notes.append(f"{controls}: {len(frame)} fire-summers, {frame['event_id'].nunique()} fires, "
@@ -289,7 +289,7 @@ def main():
          "rain": "stg_weather_water_year.rain_pct_normal / 10, water year = summer year",
          "never_disturbed": "kept controls with reburn_year and mgmt_year both null",
          "n_draws": mc.N_DRAWS, "seed": mc.SEED, "modis_series": str(mc.VALUES_DIR.relative_to(ROOT))},
-        note="Diagnostics on the MODIS check, no Earth Engine; inputs from Phase 2 and the main warehouse."))
+        note="Diagnostics on the MODIS check, no Earth Engine; inputs from the MODIS check and the main warehouse."))
     print(f"wrote {OUT.relative_to(ROOT)}")
 
 

@@ -638,7 +638,7 @@ def main(argv=None):
         print(f"wrote {MAPS_CSV.relative_to(ROOT)} and {CORRECTED_DIR.relative_to(ROOT)}/point_summer_corrected.parquet")
     manifest.write(OUT, manifest.build({"main": WAREHOUSE}, {"candidates": args.candidates, "selected": selected,
                                                                "order": list(CANDIDATES), "median": MEDIAN},
-                                       note="Band-level calibration, plan brief amendment 1."))
+                                       note="Band-level calibration, the amendment to the written plan for the second round of analysis."))
     con.close()
 
 
