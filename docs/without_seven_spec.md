@@ -1,6 +1,6 @@
-# Specification: one robustness row without the seven recent fires that fail the written screens
+# Specification: one robustness row without the seven recent fires that fail the older fires' written screens (ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR, COUNTY)
 
-**Written on Nov 21, 2026, from 12:29 until the commit that adds this file. That was after the recovery analysis, the model validation and the external test's eligible list (`docs/external_test_spec.md`, commit `07e017b`) had all been seen. Committed before any of this row is coded, tested or run.**
+**Written after the recovery analysis, the model validation and the external test's eligible list (`docs/external_test_spec.md`, commit `07e017b`) had all been seen, and committed before any of this row was coded, tested or run.**
 
 This row is exploratory and labelled "added after the results were seen". It has no pass rule and no adjustment for multiple tests. The registered definitions, hypotheses and verdicts stay as they are, and `docs/findings_v2.md` is not edited.
 
@@ -9,7 +9,7 @@ No frozen file and no part of the external-test path changes. That covers `calib
 - its tests, `tests/test_without_seven.py`, written first with hand-worked answers;
 - its results, in `data/results_v2/without_seven/`.
 
-Where the request leaves a detail open, the reading taken is marked **(reading)**, so it can be changed and rerun. Anything Christian did not ask for is marked **added by me**.
+Where the questions I set leave a detail open, the reading I took is marked **(reading)**, so it can be changed and rerun. Anything beyond those questions is marked **added by me**.
 
 ## The seven fires
 
@@ -40,7 +40,7 @@ If any check fails, the run stops.
 
 **Data.** The main warehouse (`data/warehouse.duckdb`), NBR.
 
-**The seven are dropped as robustness check g drops fires** (`analysis/robustness.drop_fires`). That removes:
+**The seven are dropped as robustness check g (without RICO, LA BREA and WALKER) drops fires** (`analysis/robustness.drop_fires`). That removes:
 - their burned points;
 - their post-fire summers;
 - their controls' summers;

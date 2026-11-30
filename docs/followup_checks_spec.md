@@ -1,10 +1,10 @@
-# Specification: four exploratory checks after Christian's critique of the findings draft
+# Specification: four exploratory checks after my critique of the findings draft
 
-**Written on Nov 18, 2026 at 21:38, after the results of the recovery analysis and the draft `docs/findings_v2.md` were seen, and committed before any of these checks is run.** Everything here is exploratory and is labelled "added after the results were seen". There is no pass rule and no adjustment for multiple tests. The registered definitions, hypotheses and verdicts stay as they are, and `docs/findings_v2.md` is not edited. No citation is added while the hold on citations stands.
+**Written after the results of the recovery analysis and the draft `docs/findings_v2.md` were seen, and committed before any of these checks was run.** Everything here is exploratory and is labelled "added after the results were seen". There is no pass rule and no adjustment for multiple tests. The registered definitions, hypotheses and verdicts stay as they are, and `docs/findings_v2.md` is not edited. No citation is added while the hold on citations stands.
 
-Where Christian's request leaves a detail open, the more conservative reading is taken and marked **(reading)**, so it can be changed and rerun.
+Where my questions leave a detail open, I take the more conservative reading and mark it **(reading)**, so it can be changed and rerun.
 
-Data: the main warehouse (`data/warehouse.duckdb`, the build of Nov 17), NBR, the registered thresholds (`int_thresholds_binned`), the registered recovery outcome (`int_recovery`) and the censoring weights of the Nov 17 rerun (`data/results_v2/ipcw_weights.parquet`). Code: `analysis/followup_checks.py`. Results: `data/results_v2/followup/`. Tests are written first with hand-worked answers.
+Data: the main warehouse (`data/warehouse.duckdb`, the build current when this was written), NBR, the registered thresholds (`int_thresholds_binned`), the registered recovery outcome (`int_recovery`) and the censoring weights saved by the rerun of the recovery analysis (`data/results_v2/ipcw_weights.parquet`). Code: `analysis/followup_checks.py`. Results: `data/results_v2/followup/`. Tests are written first with hand-worked answers.
 
 Words used below, all as in the registered rule (`sql/rules/recovery.sql`):
 
@@ -75,11 +75,11 @@ No registered number is recomputed under a new definition and presented as the r
 
 ## A note on the record
 
-The header gives 21:38 as the time of writing. That is wrong: I typed it before reading the clock. The file was written and committed at 21:30 (`caf8f48`), before anything was run.
+The first version of the header gave a wrong time of writing: I typed it before reading the clock. The file was written and committed (`caf8f48`) before anything was run.
 
 ## e. Rambachan-Roth bounds with the scale from pre-fire changes outside the three-summer window
 
-**Added Nov 18, 2026 at Christian's request, committed at 21:56:57 (`b62d5fc`) before it is run.** (The first version of this line said "written at 21:58": typed before the clock was read.) Exploratory, added after the results were seen.
+**I added this check after the four above and committed it (`b62d5fc`) before it was run.** (The first version of this line gave a wrong time of writing, typed before the clock was read.) Exploratory, added after the results were seen.
 
 - **Why.** Under the relative-magnitudes restriction, each post-fire change in the trend violation may be at most Mbar times the largest pre-fire change. The registered bounds (`analysis/honestdid.R`) take that largest change from all five consecutive pre-fire changes, years -6 to -5, -5 to -4, -4 to -3, -3 to -2 and -2 to -1 (the reference). Every point's index is normalized so that its three baseline summers, years -3 to -1, average to its own baseline. That normalization constrains the changes inside that window, so the largest change can be a feature of the window, not of a drift. That happens in three of the six cases: shrubland (years 1, 3 and 5), all older fires (year 10) and older shrubland (year 10).
 - **Row 0.** The same cases, the same coefficients and covariance (`data/results_v2/honestdid_cases.json`, unchanged) and the same Mbar values (0.5, 1, 1.5, 2) and breakdown search (bisection to 0.01), with the scale taken only from the changes outside the window. **(reading)** "Outside" means both summers of the change lie outside years -3 to -1: the changes -6 to -5 and -5 to -4. The change -4 to -3 ends inside the window and is left out. A second row that also allows it is reported beside, as the other reading.

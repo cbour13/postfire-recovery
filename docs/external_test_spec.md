@@ -1,8 +1,8 @@
-# Specification: the external test (Phase 11)
+# Specification: the external test on 20 new fires
 
-**Written on Nov 21, 2026, and committed before the eligible list was built or any external fire was drawn.**
+**Written and committed before the eligible list was built or any external fire was drawn.**
 
-Christian decided rules a to q below on Nov 21, 2026, before any external fire was drawn. The work starts from the frozen tag `frozen-for-external-test` (`docs/freeze.md`), and nothing in it changes the method.
+I decided rules a to q below before any external fire was drawn. The work starts from the frozen tag `frozen-for-external-test` (`docs/freeze.md`), and nothing in it changes the method.
 
 Where a rule leaves a detail open, the more conservative reading is taken and marked **(reading)**, so it can be changed before anything is extracted. Each reading is listed after the rules it belongs to.
 
@@ -24,7 +24,7 @@ Readings for the draw:
   - Older: wildfires with an MTBS ID beginning "CA", ignited 2000-01-01 to 2010-12-31, the 150 largest by acres (`extract/build_older_candidates.py`). After its three named exclusions (MINE/OTAY, LICK and LOCKHEED, each with its reason) 147 remain. That pool, with the land-cover, severity and reburn values measured for it on Nov 6, is `extract/candidates_older.csv`, and it is used as saved.
   - Recent: wildfires touching California, ignited 2017-01-01 to 2020-12-31, the 60 largest by acres (`extract/list_recent_candidates.py`). That list was printed and never saved, so it is queried again now. Its land-cover shares, severity hectares and reburn shares are measured with the same rules as the older pool's. The only differences are the 2016 land-cover map, as for the 36 recent fires, and the MTBS perimeters for the reburn step, which come from the saved California layer `data/external/mtbs_ca/mtbs_ca.gpkg`.
   - Taking the same pools keeps the test fires from the population the 36 came from: large fires.
-- **(reading) The written screens** are those `docs/plan.md` records for choosing the older 18 (lines 113, 128 and 133, which concern the older picks only, and the 77-fire shortlist built on them; line 81 gives the aim for both groups, "skip fires that burned mostly through towns"). Corrected by amendment 1; for recent fires, amendment 1 replaces them:
+- **(reading) The written screens** are those my original project plan (kept outside the repository) records for choosing the older 18 (lines 113, 128 and 133, which concern the older picks only, and the 77-fire shortlist built on them; line 81 gives the aim for both groups, "skip fires that burned mostly through towns"); an earlier version of it is in the repository's history, commit 86041a6 (`docs/plan.md`, lines 92, 118 and 144). Corrected by amendment 1; for recent fires, amendment 1 replaces them:
   1. a wildfire with an MTBS ID beginning "CA", whose perimeter lies wholly in California (the rule behind MINE/OTAY's exclusion);
   2. its ignition year's severity mosaic has pixels in classes 1 to 4 inside the perimeter (the rule behind LICK's and LOCKHEED's exclusion);
   3. developed land at most 10% (no developed flag: "skip fires that burned mostly through towns");
@@ -44,7 +44,7 @@ Readings for the draw:
   - "one fire per cluster": rule h now decides clusters among the external fires;
   - "spread across years and regions": a judgment the 36 were picked by hand with, which the seeded draw replaces.
 - **(reading) The 5 km ring** is the whole area within 5 km of the perimeter, the perimeter included, not only the 1 to 5 km band. "Touches" means the two areas intersect, edges included. This excludes more fires than the band alone. It is measured in California Albers (EPSG:3310) on the saved MTBS perimeters (`data/external/mtbs_ca/mtbs_ca.gpkg`).
-- **(reading) Era years:** older is ignition in 2000 to 2010 and recent in 2017 to 2020, as `fire_group` is defined (`docs/plan.md`, data dictionary); screen 4 then removes 2000 and 2001. **Vegetation rule:** forest if forest share (evergreen plus other) is at least 50%, else shrubland, on the 2001 map for older fires and the 2016 map for recent ones, as for the 36.
+- **(reading) Era years:** older is ignition in 2000 to 2010 and recent in 2017 to 2020, as `fire_group` is defined (my original project plan, kept outside the repository, data dictionary); screen 4 then removes 2000 and 2001. **Vegetation rule:** forest if forest share (evergreen plus other) is at least 50%, else shrubland, on the 2001 map for older fires and the 2016 map for recent ones, as for the 36.
 - **(reading) The generator.** One generator, `numpy.random.default_rng(20261121)`, used once per group in the order of rule c: forest-older, forest-recent, shrubland-older, shrubland-recent. Each group's seeded order is `rng.permutation(n)` applied to its eligible fires sorted by MTBS ID. The first 5 in that order are drawn and the rest, in order, are the replacements.
 - **(reading) No outcome is read.** Nothing used before the draw reads NBR, NDVI, a recovery index or any result. The screens read only perimeters, dates, acres, land-cover shares, severity hectares and reburn shares.
 
@@ -61,7 +61,7 @@ Readings for the draw:
 Readings:
 - **(reading) f.** "Too few eligible pixels" is the pipeline's own stop: a severity class with fewer than 250 eligible pixels, or a ring under 1,000. "Fails balance" is the build's stop: not converged, or fewer than 100 effective controls. A replacement takes the next fire in the seeded order that is not already drawn.
 - **(reading) h** uses the same 5 km ring and the same "touches" as rule b.
-- **(reading) Other stops.** The frozen pipeline also stops on an undated CAL FIRE record from the year after ignition that touches the ring (no rule set) and on a failed scene integrity gate. Neither is covered by f or g. If one happens, I stop and report.
+- **(reading) Other stops.** The frozen pipeline also stops on an undated CAL FIRE record from the year after ignition that touches the ring (no rule set) and on a failed scene integrity check. Neither is covered by f or g. If one happens, the run stops and this is reported.
 
 ## Success, judged once
 
@@ -95,7 +95,7 @@ Readings:
 - **(reading) l, "the registered test".** The wild cluster restricted bootstrap with Webb weights, null imposed, 9,999 draws, seed 42 (`analysis/wild_bootstrap.py`, `analysis/h4.py`), on the test fires' inference clusters. The one-sided p-value in the registered direction (negative for both H1 and H4) is the share of bootstrap t-statistics at or below the observed one. The interval is by test inversion, as registered. No Holm adjustment (rule p).
 - **(reading) m.** As in the second round's check a (`docs/followup_checks_2_spec.md`): judged on the year-15 summer, with the mean of years 14 to 16 beside it. The interval is by test inversion with 9,999 Webb draws, the bars frozen from the 36.
 - **(reading) n.** The validation's outcome score on the older test fires' settled points (`model/outcome.py`, as `model/validate_v2.py` builds its sample), reported only.
-- **(reading) o.** The tolerances of plan brief v13, 5.1 and 5.2: 0.005 for a vegetation group's mean gap and 0.01 for a fifth of level. The gaps come from the new fires' own scenes:
+- **(reading) o.** The tolerances of my written plan for the second round of analysis (kept outside the repository), sections 5.1 and 5.2: 0.005 for a vegetation group's mean gap and 0.01 for a fifth of level. The gaps come from the new fires' own scenes:
   - Landsat 7 against 8 in 2013 to 2016 after correction;
   - Landsat 5 against 7 in 1999 to 2011, where the older fires have them;
   - Landsat 8 against 9 in 2022 to 2026.
@@ -116,13 +116,13 @@ This specification. Then:
 - each group's seeded order (`extract/external_order.csv`);
 - the drawn 20, with any shortfall (`extract/external_fires.csv`).
 
-## Amendment 1 (Nov 21, 2026)
+## Amendment 1
 
-**Christian decided this amendment on Nov 21, 2026, after the first draw (commit `07e017b`) had been seen. No external fire had been extracted, so no external outcome existed. It was written from 13:10 and committed before the redraw and before any extraction.**
+**I decided this amendment after the first draw (commit `07e017b`) had been seen. No external fire had been extracted, so no external outcome existed. It was written and committed before the redraw and before any extraction.**
 
 **Why.** A read-only check after the first draw found that the 36 fires' two eras were chosen by different rules.
-- **The older 18** were chosen by hand on Nov 6. They came from the 77-fire shortlist that met the written screens (`docs/plan.md`, lines 128 and 133).
-- **The recent 18** were chosen by hand on Oct 21 (commit `c473d40`), before those screens existed, by the plan's simpler Day 0 recipe (`docs/plan.md`, lines 81, 107 and 109). Seven of them fail the written screens: ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR and COUNTY.
+- **The older 18** were chosen by hand. They came from the 77-fire shortlist that met the written screens (my original project plan, kept outside the repository, lines 128 and 133; an earlier version of the plan is in the repository's history, commit 86041a6, `docs/plan.md`, lines 92, 118 and 144).
+- **The recent 18** were chosen by hand first (commit `c473d40`), before those screens existed, by the simpler recipe for choosing fires in my original project plan (lines 81, 107 and 109; an earlier version of the plan is in the repository's history, commit 86041a6, `docs/plan.md`, lines 92, 118 and 144). Seven of them fail the written screens: ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR and COUNTY.
 - **The effect.** The first draw applied the written screens to both eras, so the recent test fires would have been cleaner than the recent training fires.
 - **The change.** Each era's test fires are now drawn by the rules that era's training fires were actually chosen by.
 
@@ -152,17 +152,17 @@ Every result under rules j to o is also given for the test fires inside the thre
 
 The ecoregions are those of the US Level III shapefile, `data/external/epa_eco_l3/us_eco_l3.shp`.
 
-- **Placement** (Christian's ruling, Nov 21, before the redraw). Each fire is placed by a representative point of its MTBS perimeter: a point guaranteed to lie inside it (shapely's representative point, in EPSG:3310). This holds for the 36 and the test fires alike.
+- **Placement** (my decision, made before the redraw). Each fire is placed by a representative point of its MTBS perimeter: a point guaranteed to lie inside it (shapely's representative point, in EPSG:3310). This holds for the 36 and the test fires alike.
   - Placed this way, the 36's 17 shrubland fires lie in these three ecoregions: 6, 9 and 2 fires.
   - Placed by centroid, as `model/regions.py` places fires for the model's region check, RANCH falls in 78, Klamath Mountains/California High North Coast Range, which holds 50.6% of its perimeter. The shrubland would then span four ecoregions.
-- **Correction.** The log entry of Nov 21, midday, says the first draw's fires were placed by their centroids. The code used representative points.
+- **Correction.** The log entry on the external test's specification and draw (`docs/deviations.md`) says the first draw's fires were placed by their centroids. The code used representative points.
 - **(reading) Clusters in the subset** are rule h's clusters among the fires inside. A cluster member outside the three ecoregions is left out.
 - **(reading) Few clusters.** Where the subset has fewer than 3 clusters, an interval by test inversion is not possible (`external_test/frozen_pipeline.interval_possible`), and the estimate is reported alone.
 - **Reported only.** The breakdown changes no rule and no verdict.
 
 ### 3. Rule j, a second reference
 
-The lead is also read against the 29-fire validation value: the logistic on set A without the seven fires, +0.034 (-0.009 to 0.077). It comes from `data/results_v2/without_seven/table.csv` (`docs/without_seven_spec.md`) and is read beside +0.061.
+The lead is also read against the 29-fire validation value: the logistic on set A without the seven recent fires that fail the older fires' written screens (ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR, COUNTY), +0.034 (-0.009 to 0.077). It comes from `data/results_v2/without_seven/table.csv` (`docs/without_seven_spec.md`) and is read beside +0.061.
 - +0.061 stays the committed benchmark, and rule j's scale is unchanged.
 - **(reading)** Beside rule j's statement, the interval is also stated as smaller than, consistent with, or larger than +0.034, in the same way as for +0.061.
 
@@ -181,7 +181,7 @@ The first draw's files are kept unchanged and moved to `extract/external_draw_1_
 
 ### 5. Line 27 corrected
 
-Line 27 read: "are those `docs/plan.md` records for choosing the 36 (lines 81, 113, 128 and 133, ...)". Lines 113, 128 and 133 concern the older picks only, and the line now says so.
+Line 27 read: "are those `docs/plan.md` records for choosing the 36 (lines 81, 113, 128 and 133, ...)". Lines 113, 128 and 133 of my original project plan (kept outside the repository; an earlier version of it is in the repository's history, commit 86041a6, `docs/plan.md`, lines 92, 118 and 144) concern the older picks only, and the line now says so.
 
 ### What is committed before anything is extracted, after this amendment
 
@@ -192,11 +192,11 @@ Line 27 read: "are those `docs/plan.md` records for choosing the 36 (lines 81, 1
 - the drawn fires, with any shortfall;
 - the clusters.
 
-## Amendment 2 (Nov 21, 2026)
+## Amendment 2
 
-**Christian decided this amendment on Nov 21, 2026, after the redraw (commit `323f7f5`) and before any extraction. No external fire has been extracted and no external outcome exists. It was written from 13:21 and committed at 13:22, before the extraction started.**
+**I decided this amendment after the redraw (commit `323f7f5`) and before any extraction. No external fire has been extracted and no external outcome exists. It was written and committed before the extraction started.**
 
-**Why.** Amendment 1's wording for the breakdown, taken from the planning chat, was imprecise. It compared every test fire, forest or shrubland, with the three ecoregions of the 36's shrubland fires. The intent is to compare each test fire with the ecoregions of the 36's fires in its own vegetation group.
+**Why.** Amendment 1's wording for the breakdown was imprecise. It compared every test fire, forest or shrubland, with the three ecoregions of the 36's shrubland fires. The intent is to compare each test fire with the ecoregions of the 36's fires in its own vegetation group.
 
 ### The breakdown, restated
 
@@ -225,11 +225,11 @@ A replacement under rule f is placed by the same rule, from its ecoregion in `ex
 
 **Not changed.** The draw, the screens, rules a to q, amendment 1's other sections and their readings all stand. The column `in_shrubland_ecoregions` in the draw's files keeps amendment 1's meaning; the breakdown is computed from `eco_l3_code` and the vegetation group.
 
-## Amendment 3 (Nov 21, 2026)
+## Amendment 3
 
-**Christian decided this amendment on Nov 21, 2026, after extraction and the integrity checks and before any outcome. No external outcome has been computed: no recovery index was read, and the analysis step and the evaluation have not run. It was written from 15:23 and committed before the points and build steps were rerun.**
+**I decided this amendment after extraction and the integrity checks and before any outcome. No external outcome has been computed: no recovery index was read, and the analysis step and the evaluation have not run. It was written and committed before the points and build steps were rerun.**
 
-**Why.** The integrity stage flagged four things before any outcome (log entry of Nov 21, afternoon): what rule g does with code 1116, and three fires that lie outside what the 36 hold.
+**Why.** The integrity stage flagged four things before any outcome (the log entry on amendment 2, the extraction and the integrity checks, in `docs/deviations.md`): what rule g does with code 1116, and three fires that lie outside what the 36 hold.
 
 ### a. FACTS code 1116 is a fire code
 

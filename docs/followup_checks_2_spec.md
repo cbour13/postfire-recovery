@@ -1,12 +1,12 @@
 # Specification: five more exploratory checks (second round)
 
-**Written on Nov 21, 2026, between 09:10 and the time of the commit that adds this file, after the results of the recovery analysis, the draft `docs/findings_v2.md` and the first round of follow-up checks (`docs/followup_checks_spec.md`) were seen. Committed before any of these checks is coded, tested or run.** Everything here is exploratory and is labelled "added after the results were seen". There is no pass rule and no adjustment for multiple tests. The registered definitions, hypotheses and verdicts stay as they are, and `docs/findings_v2.md` is not edited.
+**Written after the results of the recovery analysis, the draft `docs/findings_v2.md` and the first round of follow-up checks (`docs/followup_checks_spec.md`) were seen, and committed before any of these checks was coded, tested or run.** Everything here is exploratory and is labelled "added after the results were seen". There is no pass rule and no adjustment for multiple tests. The registered definitions, hypotheses and verdicts stay as they are, and `docs/findings_v2.md` is not edited.
 
-Where Christian's request leaves a detail open, the more conservative reading is taken and marked **(reading)**, so it can be changed and rerun. Anything Christian did not ask for is marked **added by me**.
+Where my questions leave a detail open, I take the more conservative reading and mark it **(reading)**, so it can be changed and rerun. Anything beyond those questions is marked **added by me**.
 
-The checks are lettered a to e as in the request. They are a second round: the first round's checks a to e are in `docs/followup_checks_spec.md` and `data/results_v2/followup/`. To keep the two apart, this round's code is `analysis/followup_checks_2.py`, its tests `tests/test_followup_checks_2.py` and its results `data/results_v2/followup2/`.
+The checks are lettered a to e as in my list of questions. They are a second round: the first round's checks a to e are in `docs/followup_checks_spec.md` and `data/results_v2/followup/`. To keep the two apart, this round's code is `analysis/followup_checks_2.py`, its tests `tests/test_followup_checks_2.py` and its results `data/results_v2/followup2/`.
 
-Data, unless a check says otherwise: the main warehouse (`data/warehouse.duckdb`, the build of Nov 17), NBR, the registered thresholds (`int_thresholds_binned`), the registered recovery outcome (`int_recovery`) and the censoring weights of the Nov 17 rerun (`data/results_v2/ipcw_weights.parquet`). Tests are written first with hand-worked answers.
+Data, unless a check says otherwise: the main warehouse (`data/warehouse.duckdb`, the build current when this was written), NBR, the registered thresholds (`int_thresholds_binned`), the registered recovery outcome (`int_recovery`) and the censoring weights saved by the rerun of the recovery analysis (`data/results_v2/ipcw_weights.parquet`). Tests are written first with hand-worked answers.
 
 Words used below, as in the registered rule (`sql/rules/recovery.sql`) and the first round:
 
@@ -32,7 +32,7 @@ Words used below, as in the registered rule (`sql/rules/recovery.sql`) and the f
 - **Reported beside,** from the saved results: the registered H4, and H4 with the common bar and the first passage (check k).
 - **Not changed:** the censoring weights. They describe leaving the record and do not depend on the bar.
 
-**Added on Nov 21, 2026, after check a's results were seen, at Christian's request; committed before it is coded or run.** One more row for check a: the common bar pooled with equal weight per fire.
+**I added this after check a's results were seen, and committed it before it was coded or run.** One more row for check a: the common bar pooled with equal weight per fire.
 
 - **The bar.** For each bin, the weighted 10th percentile of all fires' control-summers in the bin, as for the common bar, but with each fire's control-summers in the bin together carrying the same total weight. In the common bar each control-summer carries its control weight, so a fire with more controls in a bin counts for more (in the bins 1 to 5 and 6 to 10 a fire's total control weight ranges from about 350 to about 4,800).
 - **(reading)** Within a fire, the control-summers keep their control weights' relative sizes: each control-summer's weight is divided by its fire's total control weight in the bin. Only the weighting between fires changes, and the controls still resemble the burned points they stand for. **The other reading, reported beside:** every control-summer of a fire equal, weight 1 divided by the number of the fire's control-summers in the bin.
@@ -107,7 +107,7 @@ Words used below, as in the registered rule (`sql/rules/recovery.sql`) and the f
 
 - **Points.** Kept burned points of the older shrubland fires.
 - **Pairs.** The calibration pairs on disk (`data/interim/nbr_calibration_values.csv`, summers 2013 to 2016), under the calibration's own rules (`extract/nbr_calibration.sensor_pairs`: at least 3 clear scenes from each satellite in the same summer, no summer in or after a reburn or management year, none in a year the point burned), in the point's post-fire summers.
-- **Gap after correction.** (intercept + slope x Landsat 7) minus Landsat 8, with the applied line (`calibration/nbr_l7_to_l8.csv`). **(reading)** The applied line is used because it is the one in the data. The gap held out by inference cluster (the validation's T1) is reported beside.
+- **Gap after correction.** (intercept + slope x Landsat 7) minus Landsat 8, with the applied line (`calibration/nbr_l7_to_l8.csv`). **(reading)** The applied line is used because it is the one in the data. The gap held out by inference cluster (test T1 of the correction's validation, which leaves one inference cluster out at a time) is reported beside.
 - **Summaries.** Area-weighted over pairs: the mean gap in NBR, the mean and median gap on the index scale, and the share of the drop it explains. **(reading)** 2013 is the switch summer, so the 2013 pairs are the main row; 2014, 2015, 2016 and the four summers pooled are reported beside.
 - **Interval.** Plain cluster bootstrap over the older shrubland fires (999 draws, seed 42), percentile interval, for the mean gap on the index scale and its share of the drop. With 9 fires this interval is rough.
 - **Also reported:** the NBR gap that would be needed to explain the whole drop, 0.27 divided by k, where k is the area-weighted mean of 1 / (baseline x trend in 2013) over the older shrubland points observed in both 2012 and 2013 (the points behind the drop); the median of the same; and the mean corrected gap of the same fires' control points in NBR, for context.
@@ -120,13 +120,13 @@ Words used below, as in the registered rule (`sql/rules/recovery.sql`) and the f
 
 **(iii) The NBR line refitted on 2013 to 2018.**
 
-- **Pairs.** The 2013 to 2016 calibration pairs plus the 2017 and 2018 pairs sampled on Nov 12 for check (a) (`data/interim/nbr_checks/l7_l8_2017_2021/`), all 36 fires, burned and control points, under the calibration's rules. No Earth Engine call.
-- **Fit.** As the Nov 10 line (`extract/nbr_calibration.py`): D = a + b M by least squares with D = Landsat 7 minus 8 and M their mean, every pair weighted equally, one pooled line, CR2 intervals by inference cluster; the map is Landsat 8 = c + d x Landsat 7. Written to `calibration/nbr_l7_to_l8_2013_2018.csv`.
+- **Pairs.** The 2013 to 2016 calibration pairs plus the 2017 and 2018 pairs sampled on Nov 12 for the check of Landsat 7 against Landsat 8 in 2017 to 2021 (`data/interim/nbr_checks/l7_l8_2017_2021/`), all 36 fires, burned and control points, under the calibration's rules. No Earth Engine call.
+- **Fit.** As the applied line (`extract/nbr_calibration.py`): D = a + b M by least squares with D = Landsat 7 minus 8 and M their mean, every pair weighted equally, one pooled line, CR2 intervals by inference cluster; the map is Landsat 8 = c + d x Landsat 7. Written to `calibration/nbr_l7_to_l8_2013_2018.csv`.
 - **This line is not a candidate correction.** It is not put through the validation tests, and the main build does not change.
 - **Build.** `run_sql.py` with a new option that names the line file, into `data/warehouse_nbrline-2013-2018.duckdb`; everything else as the main build. The line is applied to summers through 2012, as the main line is. The screens read the original NBR, so the kept sample must equal the main build's (checked, or the run stops).
 - **H1 and H4 on that build,** through the path every robustness build takes (`analysis/robustness.run_variant`): thresholds re-estimated, the recovery rule rerun, censoring weights refitted on the build; H1 is stage 1's severity 4 against 1 coefficient and H4 the share difference, each with 9,999 Webb draws and the interval by test inversion.
 - **Reported beside:** the registered H1 and H4, and the main build put through the same path, as a check of the path.
-- **Also reported:** the refitted line beside the Nov 10 line, with the number of pairs per summer.
+- **Also reported:** the refitted line beside the applied line, with the number of pairs per summer.
 - **Added by me:** the jump test at the switch (`analysis/sensor_switch.jump_test`, 999 draws) on that build, for older shrubland and older forest, since the drop is what this section is about.
 
 ## What is not done

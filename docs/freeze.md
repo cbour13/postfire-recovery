@@ -1,11 +1,11 @@
 # The pipeline frozen for the external test
 
-Frozen on Nov 21, 2026, on branch `sensor-harmonization`.
+Frozen on branch `sensor-harmonization`, before any external fire was drawn.
 - **The code.** Commit `925bf26`: the entry point, `4c9abf4`, plus one fix found by the first dry run (below). The final dry run ran on it with a clean tree.
 - **The tagged commit.** `frozen-for-external-test` adds only this file and the log entry in `docs/deviations.md`.
 - **No method changed.** The 36-fire build rebuilt from this code is identical to the main warehouse in all 34 tables, and the 36 fires' sampling areas rebuilt from it are identical to the stored file in all five layers.
 
-Christian's decisions of Nov 21, given before the entry point was built:
+My decisions, made before the entry point was built:
 - the block size is frozen at 3,000 m;
 - censoring weights come from the frozen 36-fire model;
 - the common bar and sigma2_between are frozen from the 36;
@@ -37,7 +37,7 @@ The steps, in order:
 8. The frozen NDVI band lines applied to the scenes.
 9. The build (`run_sql.py` with the frozen block size and pooling).
 10. Table sizes against the sampling design.
-11. The scene integrity gate (`extract/scene_integrity.py`).
+11. The scene integrity check, which stops the run if it fails (`extract/scene_integrity.py`).
 12. The analysis (`external_test/analysis_step.py`):
     - censoring weights from the frozen model;
     - H1;
@@ -57,11 +57,11 @@ The extraction scripts read their fire list and write their outputs where `PIPEL
 | R packages | HonestDiD 0.2.8, clubSandwich 0.7.0, fixest 0.14.2, jsonlite 2.0.0, metafor 5.2.1, sandwich 3.1.3 (`env/r-packages.csv`) |
 | Earth Engine | 18 assets with their type, last update time as read on Nov 21, use and the dates the project read them (`env/earth_engine_assets.csv`) |
 
-Earth Engine gives no version numbers for these assets. The Landsat, gridMET and MODIS collections are live and were all updated after the November extraction. A run reads them as they are on its day; the scene integrity gate then checks that day's scenes against that day's summer medians. The project's Earth Engine account is in restricted mode.
+Earth Engine gives no version numbers for these assets. The Landsat, gridMET and MODIS collections are live and were all updated after the November extraction. A run reads them as they are on its day; the scene integrity check then compares that day's scenes with that day's summer medians. The project's Earth Engine account is in restricted mode.
 
 ## What is frozen and what is computed
 
-**Frozen from the 36 fires.** The items Christian listed:
+**Frozen from the 36 fires.** The items I listed first:
 
 | Item | File |
 |---|---|
@@ -71,7 +71,7 @@ Earth Engine gives no version numbers for these assets. The Landsat, gridMET and
 | Pooled thresholds each fire is shrunk toward | `calibration/frozen/pooling.csv` (tau_pool per index, bin and vegetation group; bin "all" for the one threshold per fire) |
 | Three saved model fits and their label cutoffs (forest 0.61, shrubland 0.15) | `data/frozen/model/`, copied from `data/results_v2/model/final_fit/` with matching checksums |
 
-The items added on Nov 21:
+The items added by the decisions above:
 
 | Item | File |
 |---|---|
@@ -80,7 +80,7 @@ The items added on Nov 21:
 | Censoring model: the 36 fires' full and numerator coefficients (lambda 0.01) and the caps at their 1st and 99th percentiles | `censoring_model.csv`, `censoring_caps.csv` |
 | Common bar: control weights; equal weight per fire, in both readings | `calibration/frozen/common_bars.csv` |
 
-Frozen as rules or inputs that the code already fixes, which I found while listing:
+Frozen as rules or inputs that the code already fixes, found while making this list:
 - **Recovery rule.** The quantile 0.10; the years-since-fire bins; two observed summers in a row, with first passage; a summer counts when it has 3 clear scenes.
 - **Summer medians.** The clear-pixel rule; scale and offset; the even-count median (mean of the two middles); which satellites serve each year (Landsat 5 and 7 to 2011, 7 in 2012, 8 from 2013, 8 and 9 from 2022).
 - **Sampling design.** 250 points per MTBS class and 1,000 controls; seed 42; the 1 to 5 km ring; the 10-year prior-fire window; the 30-day rule.
@@ -108,12 +108,12 @@ The block-size rule is still run on the list's own controls; its answer is recor
 
 An interval by test inversion needs at least 3 clusters; with fewer it is marked "not computed".
 
-**Things that stop a run, by the frozen rules.** Each would need Christian's ruling for that fire:
+**Things that stop a run, by the frozen rules.** Each would need my decision for that fire:
 - a FACTS code with no rule in the code table;
 - an undated CAL FIRE record from the year after ignition touching the ring;
 - a fire that fails balance or keeps fewer than 100 effective controls;
 - a severity class without 250 eligible pixels, or a ring under 1,000;
-- a scene integrity gate that fails.
+- a scene integrity check that fails.
 
 **One rule that does not carry over by itself: clusters.** `sql/staging/stg_fires.sql` names the two groups of the 36 that share a cluster (CARR, HIRZ and DELTA; APPLE and EL DORADO). Every other fire is its own cluster. If two fires of an external list burned into each other, the same rule says they share a cluster, but the code will not find that on its own. The list's overlaps are in its `interim/` report, and stg_fires would need those names before the run.
 
@@ -127,11 +127,11 @@ An interval by test inversion needs at least 3 clusters; with fewer it is marked
 
 The suite on commit `925bf26`: 859 passed, 4 skipped, 4 errors.
 
-The 4 errors are the known, archive-pinned tests in `tests/test_robustness.py`. They read the archived Nov 8 to 9 results (`data/results/`) and pin 27,935 stage-1 points, while the current warehouse has 27,934. They fail by design, and no expected answer was changed.
+The 4 errors are the known, archive-pinned tests in `tests/test_robustness.py`. They read the archived results of the first analysis (`data/results/`) and pin 27,935 stage-1 points, while the current warehouse has 27,934. They fail by design, and no expected answer was changed.
 
 The second known exception is gridMET: it marks its most recent days provisional and revises them. Weather re-extracted from Earth Engine therefore need not match the stored Nov 8 download on those days. In the dry run one day differed per fire, 2026-09-30. Weather enters neither H1, nor H4, nor the model.
 
-The third known exception is Earth Engine's coordinates. Since the Nov 7 extraction, Earth Engine returns the same sampled pixels, but some latitudes differ in the last digits. In the dry run, 136 of 4,000 latitudes differed by 1 to 6 units in the last place, at most 5.7e-14 degrees; all longitudes were identical. Two runs on Nov 21 agreed with each other exactly, so a run is deterministic on its day. Everything computed from the coordinates moves accordingly; the dry run below gives each size. Accepted by Christian on Nov 21.
+The third known exception is Earth Engine's coordinates. Since the Nov 7 extraction, Earth Engine returns the same sampled pixels, but some latitudes differ in the last digits. In the dry run, 136 of 4,000 latitudes differed by 1 to 6 units in the last place, at most 5.7e-14 degrees; all longitudes were identical. Two runs on the same day agreed with each other exactly, so a run is deterministic on its day. Everything computed from the coordinates moves accordingly; the dry run below gives each size. I accepted this exception (see the decisions above).
 
 ## The dry run
 
@@ -139,7 +139,7 @@ The third known exception is Earth Engine's coordinates. Since the Nov 7 extract
 
 **The run.** Run folder `data/results_external/dry_run_2026-11-21/`, on commit `925bf26` with a clean tree. Every step ran, extraction from Earth Engine included, in 8 minutes; the scene export took 5.3 of them. The run checked and passed:
 - the sizes: 2 fires, 4,000 points and 96,000 point-summers, as the sampling design gives;
-- the integrity gate, which passed with the mean-of-the-middles convention on all 96,000 point-summers;
+- the integrity check, which passed with the mean-of-the-middles convention on all 96,000 point-summers;
 - no file outside the run folder changed.
 
 **The check** (`external_test/compare_stored.py`, `results/dry_run_comparison.csv`). 51 items were compared with the stored values, exactly. 38 are identical:

@@ -1,13 +1,13 @@
 # Reference list for the post-fire recovery project
 
-Compiled Nov 18, 2026 from every paper, method source and data product discussed while planning the project.
+Compiled from every paper, method source and data product considered while planning the project.
 
 How to read the status column:
 
 - **Checked:** the citation was confirmed on the publisher's or indexer's page on Nov 18.
-- **Standard:** a widely cited reference given from the planning chat's knowledge. It was not re-checked online, because the citation database was not reachable. Spot-check the DOI when adding it.
+- **Standard:** a widely cited reference given from memory, without re-checking it online, because the citation database was not reachable. Spot-check the DOI when adding it.
 
-Rule for this project (Nov 17): methods are cited; no other study's numbers or results are copied. Papers in section D are cited in words only, for context.
+Rule for this project: methods are cited; no other study's numbers or results are copied. Papers in section D are cited in words only, for context.
 
 ## A. Methods used in the analysis
 
@@ -20,7 +20,7 @@ Rule for this project (Nov 17): methods are cited; no other study's numbers or r
 | Ju, J., Zhou, Q., Freitag, B., Roy, D., Zhang, H., Sridhar, M., Mandel, J., Arab, S., Schmidt, G. L., Crawford, C., Gascon, F., Strobl, P., Masek, J. G., & Neigh, C. (2025). The Harmonized Landsat and Sentinel-2 version 2.0 surface reflectance dataset. *Remote Sensing of Environment*, 324, 114723. https://doi.org/10.1016/j.rse.2025.114723 | Normalization target for the BRDF candidates | Checked |
 | Ju, J., Neigh, C., Sridhar, M., Claverie, M., Skakun, S., Roger, J.-C., Vermote, E., Dungan, J., & Ashokkumar, L. Harmonized Landsat and Sentinel-2 (HLS) Product User Guide, Version 2.0 (last updated April 2026). NASA LP DAAC. https://lpdaac.usgs.gov/documents/1698/HLS_User_Guide_V2.pdf | Normalization target for the BRDF candidates | Checked |
 | Bland, J. M., & Altman, D. G. (1986). Statistical methods for assessing agreement between two methods of clinical measurement. *The Lancet*, 327(8476), 307–310. https://doi.org/10.1016/S0140-6736(86)90837-8 | NBR calibration: the difference between the two satellites set against their mean (the paper plots the difference against the mean; it fits no regression, as its text on the authors' page, https://www-users.york.ac.uk/~mb55/meas/ba.htm, read Nov 22, shows) | Standard |
-| Bland, J. M., & Altman, D. G. (1999). Measuring agreement in method comparison studies. *Statistical Methods in Medical Research*, 8, 135–160. | NBR calibration: the difference regressed on the mean (added Nov 22 at Christian's instruction) | Checked Nov 22 on the authors' own pages. The details (authors, year, title, journal, volume 8, pages 135–160; no issue or DOI given) are from their bibliography, https://www-users.york.ac.uk/~mb55/meas/comref.htm. The attribution of the regression method is from https://www-users.york.ac.uk/~mb55/meas/glucose.htm, which says "A better fit can be found by using a regression method (Bland and Altman 1999)" and then regresses the difference on the average. The paper's full text is not on the authors' site and was not read |
+| Bland, J. M., & Altman, D. G. (1999). Measuring agreement in method comparison studies. *Statistical Methods in Medical Research*, 8, 135–160. | NBR calibration: the difference regressed on the mean | Checked Nov 22 on the authors' own pages. The details (authors, year, title, journal, volume 8, pages 135–160; no issue or DOI given) are from their bibliography, https://www-users.york.ac.uk/~mb55/meas/comref.htm. The attribution of the regression method is from https://www-users.york.ac.uk/~mb55/meas/glucose.htm, which says "A better fit can be found by using a regression method (Bland and Altman 1999)" and then regresses the difference on the average. The paper's full text is not on the authors' site and was not read |
 | Key, C. H., & Benson, N. C. (2006). Landscape assessment (LA): Sampling and analysis methods. In D. C. Lutes et al. (Eds.), *FIREMON: Fire Effects Monitoring and Inventory System* (Gen. Tech. Rep. RMRS-GTR-164-CD, pp. LA-1–LA-55). USDA Forest Service, Rocky Mountain Research Station. | NBR definition | Standard |
 | Rouse, J. W., Haas, R. H., Schell, J. A., & Deering, D. W. (1974). Monitoring vegetation systems in the Great Plains with ERTS. In *Third Earth Resources Technology Satellite-1 Symposium* (NASA SP-351, Vol. 1, pp. 309–317). NASA. | NDVI definition | Standard |
 | Hainmueller, J. (2012). Entropy balancing for causal effects: A multivariate reweighting method to produce balanced samples in observational studies. *Political Analysis*, 20(1), 25–46. https://doi.org/10.1093/pan/mpr025 | Control weights | Standard |
@@ -98,4 +98,4 @@ Keep these out unless a source is found:
 - Replanting usually happens 1 to 3 years after a fire (old model card).
 - Landsat's published nominal crossing time of 10:00 (cite the USGS Landsat mission page if kept).
 - The northness index: cos(aspect) x sin(slope), as computed; no standard source.
-- "The 0.005 tolerance was stricter than published practice" is Christian's own statement of Nov 16, and is attributed to him as such.
+- "The 0.005 tolerance was stricter than published practice" is my own statement, and is attributed to me as such.

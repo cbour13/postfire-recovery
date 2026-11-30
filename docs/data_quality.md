@@ -1,6 +1,6 @@
 # Data quality report
 
-Written by `sql/build_data_quality.py` from `data/warehouse.duckdb` on Nov 17, 2026; `run_sql.py` rebuilds it after every SQL test passes. Do not edit by hand. The last summer in the data is 2026. Shares of points are plain counts, not area-weighted.
+Written by `sql/build_data_quality.py` from `data/warehouse.duckdb`; `run_sql.py` rebuilds it after every SQL test passes. Do not edit by hand. The last summer in the data is 2026. Shares of points are plain counts, not area-weighted.
 
 ## Rows at each layer
 
@@ -45,7 +45,7 @@ Every table in the warehouse.
 
 ## Points dropped, and why
 
-Each point gets the first screen it fails (stg_point_screen). A point dropped from one index is dropped from both. Reasons: `baseline_incomplete` (fewer than 3 valid baseline summers), `baseline_nonpositive_*` (a baseline summer at or below 0), `low_nbr` / `low_ndvi` (6-summer pre-fire mean NBR below 0.1 or NDVI below 0.2), `developed_or_farm` (NLCD 21 to 24, 81, 82), `private_forest` (a forest-fire point outside the public land ownership layer: the Day 1 rule, applied after the Day 3 review).
+Each point gets the first screen it fails (stg_point_screen). A point dropped from one index is dropped from both. Reasons: `baseline_incomplete` (fewer than 3 valid baseline summers), `baseline_nonpositive_*` (a baseline summer at or below 0), `low_nbr` / `low_ndvi` (6-summer pre-fire mean NBR below 0.1 or NDVI below 0.2), `developed_or_farm` (NLCD 21 to 24, 81, 82), `private_forest` (a forest-fire point outside the public land ownership layer: the rule the sampling areas used, applied to the points after the review of the built data).
 
 | reason                    | burned   | burned share   | control   | control share   |
 |:--------------------------|:---------|:---------------|:----------|:----------------|
@@ -171,7 +171,7 @@ The 6-summer screening means (years -6 to -1) use the valid summers among the 6;
 
 ## Land ownership of kept points
 
-From the CAL FIRE public land ownership layer (extract/point_ownership.py; Day 3 review). `private` is land outside the layer plus non-profit conservancies and trusts. Day 1 removed land outside the layer from forest fires only, so the 168 private points kept in forest fires are all on non-profit land. Shares are within each fire vegetation group.
+From the CAL FIRE public land ownership layer (extract/point_ownership.py; added after the review of the built data). `private` is land outside the layer plus non-profit conservancies and trusts. Building the sampling areas removed land outside the layer from forest fires only, so the 168 private points kept in forest fires are all on non-profit land. Shares are within each fire vegetation group.
 
 | fire_veg_group   | owner_group    | kept_burned   | kept_burned share   | kept_controls   | kept_controls share   |
 |:-----------------|:---------------|:--------------|:--------------------|:----------------|:----------------------|
@@ -184,7 +184,7 @@ From the CAL FIRE public land ownership layer (extract/point_ownership.py; Day 3
 | shrubland        | private        | 3,605         | 30.3%               | 2,675           | 32.5%                 |
 | shrubland        | state_local    | 705           | 5.9%                | 343             | 4.2%                  |
 
-## Area removed before sampling (Day 1)
+## Area removed before sampling
 
 `prior_fire_share`: share of the perimeter removed by the 10-year prior-fire rule. `private_share_in_perimeter`: share of the perimeter on private land, removed in forest fires. `ring_removed_share`: share of the 1 to 5 km control ring removed (recent burns, private land in forest fires).
 
@@ -280,7 +280,7 @@ Kept controls and the effective number of controls, (sum w)^2 / sum w^2, from th
 
 ## Control points inside another study fire's perimeter
 
-1,251 controls (999 kept) lie inside a different study fire's perimeter; none lies inside its own. Day 1 reported these overlapping pairs and changed no geometry. Inside an earlier fire: it burned more than 10 years before, which the ring rule allows. Inside a later fire: the control stays in the trend until that fire ends its natural record (`record_ended_by_it`, Part A date rule), then drops out. The SQL test controls_outside_perimeters checks both (decided Nov 8).
+1,251 controls (999 kept) lie inside a different study fire's perimeter; none lies inside its own. The sampling-area step (extract/prepare_sampling_areas.py) reported these overlapping pairs and changed no geometry. Inside an earlier fire: it burned more than 10 years before, which the ring rule allows. Inside a later fire: the control stays in the trend until that fire ends its natural record (`record_ended_by_it`; by the date rule of stg_points, an event on or before August 31 of a year ends the record after the previous summer, a later one after that year's summer), then drops out. The SQL test controls_outside_perimeters checks both.
 
 | control_of   | inside_perimeter_of   | that_fire_is   | years_apart   | controls   | kept   | record_ended_by_it   |
 |:-------------|:----------------------|:---------------|:--------------|:-----------|:-------|:---------------------|
@@ -296,7 +296,7 @@ Kept controls and the effective number of controls, (sum w)^2 / sum w^2, from th
 
 ## Natural records ended by reburn or management
 
-Kept points whose natural record ends before the last summer (2026). When a reburn and a management event end it in the same summer, the earlier date wins and ties count as management. `event_after_last_summer`: an event that would end the record only after the 2026 summer; the record is whole, so stg_points gives censor_reason `none` and the recovery rule end_of_data (Day 3 review). Events dated on or before the fire's ignition date are ignored (Day 3 review): 1 sampled point(s), 0 of them kept.
+Kept points whose natural record ends before the last summer (2026). When a reburn and a management event end it in the same summer, the earlier date wins and ties count as management. `event_after_last_summer`: an event that would end the record only after the 2026 summer; the record is whole, so stg_points gives censor_reason `none` and the recovery rule end_of_data (set after the review of the built data). Events dated on or before the fire's ignition date are ignored (set after the same review): 1 sampled point(s), 0 of them kept.
 
 | fire_group   | point_type   | kept_points   | ended_by_reburn   | ended_by_management   | event_after_last_summer   |
 |:-------------|:-------------|:--------------|:------------------|:----------------------|:--------------------------|
@@ -430,7 +430,7 @@ Kept controls' valid, natural summers can't be logged when the index is at or be
 
 ## Thresholds by years-since-fire bin
 
-Per bin: each fire's weighted 10th percentile of control RI (tau_f), partially pooled toward its vegetation group's pool in that bin (tau_pool, the weighted 10th percentile of the group's control RI; decided after the Day 3 methods check). `sigma2_between` is one value per bin, from each fire's distance to its group's mean tau_f (n - 2). `single_median` is the median of Part B's one pooled threshold per fire (int_thresholds, pooled the same way), kept as the comparison. A fire with no control-summers in a bin has no row for it (recent fires stop at 6-10).
+Per bin: each fire's weighted 10th percentile of control RI (tau_f), partially pooled toward its vegetation group's pool in that bin (tau_pool, the weighted 10th percentile of the group's control RI; decided after the methods check of the warehouse build). `sigma2_between` is one value per bin, from each fire's distance to its group's mean tau_f (n - 2). `single_median` is the median of the one pooled threshold per fire from sql/intermediate_models.py (int_thresholds, pooled the same way), kept as the comparison. A fire with no control-summers in a bin has no row for it (recent fires stop at 6-10).
 
 | idx   | bin   | veg_group   | fires   | median_tau_f   | median_tau_pooled   | tau_pool   | sigma2_between   | min_w_f   | max_w_f   | min_controls   | single_median   |
 |:------|:------|:------------|:--------|:---------------|:--------------------|:-----------|:-----------------|:----------|:----------|:---------------|:----------------|
@@ -457,7 +457,7 @@ None.
 
 ## Recovery outcomes and censoring
 
-Kept burned points. Recovery is ruled out in an observed summer below its threshold or followed by an observed summer below its own, and in a gap summer only when the next observed summer is below its threshold; E is the earliest summer where it isn't (Day 3 review). `exact`: recovered with a known year (E is the recovery year). `interval`: recovered between E, a gap summer, and the recovery year. `right_*`: not recovered, right-censored at E - 1, by reason: `gap` when E is a gap summer, else whatever ended the natural record, else end_of_data. Rows of each table sum to 100%.
+Kept burned points. Recovery is ruled out in an observed summer below its threshold or followed by an observed summer below its own, and in a gap summer only when the next observed summer is below its threshold; E is the earliest summer where it isn't (set after the review of the built data). `exact`: recovered with a known year (E is the recovery year). `interval`: recovered between E, a gap summer, and the recovery year. `right_*`: not recovered, right-censored at E - 1, by reason: `gap` when E is a gap summer, else whatever ended the natural record, else end_of_data. Rows of each table sum to 100%.
 
 **By index and severity**
 
@@ -562,7 +562,7 @@ Kept points flagged after year 2 for an NBR recovery-index drop of at least 0.2 
 
 ## Recovery under one threshold per fire (comparison)
 
-The same 2-summer rule run against Part B's single pooled threshold per fire (int_thresholds) in every year instead of the binned thresholds. `changed_status`: recovered under one version and not the other.
+The same 2-summer rule run against the single pooled threshold per fire from sql/intermediate_models.py (int_thresholds) in every year instead of the binned thresholds. `changed_status`: recovered under one version and not the other.
 
 | idx   | fire_group   | burned_points   | recovered_binned_only   | recovered_single_only   | both_other_year   | year15_status_changed   | changed_status   | changed_share   |
 |:------|:-------------|:----------------|:------------------------|:------------------------|:------------------|:------------------------|:-----------------|:----------------|

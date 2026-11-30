@@ -58,7 +58,7 @@ def main():
     q = lambda sql: con.execute(sql).df()
     data_end = con.execute("SELECT max(summer_year) FROM stg_point_summer").fetchone()[0]
     out = [f"# Data quality report\n\nWritten by `sql/build_data_quality.py` from "
-           f"`data/warehouse.duckdb` on {date.today():%b %d, %Y}; `run_sql.py` rebuilds it "
+           f"`data/warehouse.duckdb`; `run_sql.py` rebuilds it "
            f"after every SQL test passes. Do not edit by hand. The last summer in the data is "
            f"{data_end}. Shares of points are plain counts, not area-weighted."]
 
@@ -104,8 +104,8 @@ def main():
         "baseline summers), `baseline_nonpositive_*` (a baseline summer at or below 0), "
         "`low_nbr` / `low_ndvi` (6-summer pre-fire mean NBR below 0.1 or NDVI below 0.2), "
         "`developed_or_farm` (NLCD 21 to 24, 81, 82), `private_forest` (a forest-fire point "
-        "outside the public land ownership layer: the Day 1 rule, applied after the Day 3 "
-        "review).",
+        "outside the public land ownership layer: the rule the sampling areas used, applied "
+        "to the points after the review of the built data).",
         overall,
         "**By vegetation group and fire group, burned points**", drops_by(["fire_group", "veg_group"], "burned"),
         "**By vegetation group and fire group, control points**", drops_by(["fire_group", "veg_group"], "control"),
@@ -153,9 +153,10 @@ def main():
     """).fetchone()[0]
     out.append(section(
         "Land ownership of kept points",
-        "From the CAL FIRE public land ownership layer (extract/point_ownership.py; Day 3 "
-        "review). `private` is land outside the layer plus non-profit conservancies and "
-        "trusts. Day 1 removed land outside the layer from forest fires only, so the "
+        "From the CAL FIRE public land ownership layer (extract/point_ownership.py; added "
+        "after the review of the built data). `private` is land outside the layer plus "
+        "non-profit conservancies and trusts. Building the sampling areas removed land "
+        "outside the layer from forest fires only, so the "
         f"{nonprofit:,} private points kept in forest fires are all on non-profit land. Shares "
         "are within each fire vegetation group.",
         pct(owners, "kept_burned share", "kept_controls share")))
@@ -170,7 +171,7 @@ def main():
     areas = areas.drop(columns=["ring_ha_before_removals", "ring_ha_after_removals"])
     areas["perimeter_ha"] = areas["perimeter_ha"].round().astype("int64")
     out.append(section(
-        "Area removed before sampling (Day 1)",
+        "Area removed before sampling",
         "`prior_fire_share`: share of the perimeter removed by the 10-year prior-fire rule. "
         "`private_share_in_perimeter`: share of the perimeter on private land, removed in "
         "forest fires. `ring_removed_share`: share of the 1 to 5 km control ring removed "
@@ -244,12 +245,14 @@ def main():
     out.append(section(
         "Control points inside another study fire's perimeter",
         f"{overlap['controls'].sum():,} controls ({overlap['kept'].sum():,} kept) lie inside a "
-        "different study fire's perimeter; none lies inside its own. Day 1 reported these "
-        "overlapping pairs and changed no geometry. Inside an earlier fire: it burned more "
+        "different study fire's perimeter; none lies inside its own. The sampling-area step "
+        "(extract/prepare_sampling_areas.py) reported these overlapping pairs and changed no "
+        "geometry. Inside an earlier fire: it burned more "
         "than 10 years before, which the ring rule allows. Inside a later fire: the control "
-        "stays in the trend until that fire ends its natural record (`record_ended_by_it`, "
-        "Part A date rule), then drops out. The SQL test controls_outside_perimeters checks "
-        "both (decided Nov 8).", overlap))
+        "stays in the trend until that fire ends its natural record (`record_ended_by_it`; "
+        "by the date rule of stg_points, an event on or before August 31 of a year ends the "
+        "record after the previous summer, a later one after that year's summer), then "
+        "drops out. The SQL test controls_outside_perimeters checks both.", overlap))
 
     # ------------------------------------------------- natural record ends
     ends = q(f"""
@@ -261,7 +264,7 @@ def main():
                avg((p.censor_reason = 'management' AND p.last_natural_summer < {data_end})::int)
                    AS ended_by_management,
                -- An event after ignition that leaves the record whole: it would
-               -- end it at or after the last summer (Day 3 review).
+               -- end it at or after the last summer (set after the review of the built data).
                count(*) FILTER (WHERE p.censor_reason = 'none'
                                   AND (p.reburn_date > p.ignition_date
                                        OR (p.reburn_date IS NULL AND p.reburn_year IS NOT NULL)
@@ -285,8 +288,9 @@ def main():
         "reburn and a management event end it in the same summer, the earlier date wins and "
         "ties count as management. `event_after_last_summer`: an event that would end the "
         f"record only after the {data_end} summer; the record is whole, so stg_points gives "
-        "censor_reason `none` and the recovery rule end_of_data (Day 3 review). Events dated "
-        f"on or before the fire's ignition date are ignored (Day 3 review): {before[0]:,} "
+        "censor_reason `none` and the recovery rule end_of_data (set after the review of "
+        "the built data). Events dated on or before the fire's ignition date are ignored "
+        f"(set after the same review): {before[0]:,} "
         f"sampled point(s), {before[1]:,} of them kept.",
         pct(ends, "ended_by_reburn", "ended_by_management")))
 
@@ -363,10 +367,12 @@ def main():
         "Thresholds by years-since-fire bin",
         "Per bin: each fire's weighted 10th percentile of control RI (tau_f), partially "
         "pooled toward its vegetation group's pool in that bin (tau_pool, the weighted 10th "
-        "percentile of the group's control RI; decided after the Day 3 methods check). "
+        "percentile of the group's control RI; decided after the methods check of the "
+        "warehouse build). "
         "`sigma2_between` is one value per bin, from each fire's distance to its group's mean "
-        "tau_f (n - 2). `single_median` is the median of Part B's one pooled threshold per "
-        "fire (int_thresholds, pooled the same way), kept as the comparison. A fire with no "
+        "tau_f (n - 2). `single_median` is the median of the one pooled threshold per fire "
+        "from sql/intermediate_models.py (int_thresholds, pooled the same way), kept as the "
+        "comparison. A fire with no "
         "control-summers in a bin has no row for it (recent fires stop at 6-10).",
         num(summary, "median_tau_f", "median_tau_pooled", "tau_pool", "min_w_f", "max_w_f",
             "single_median").pipe(num, "sigma2_between", digits=5),
@@ -405,7 +411,8 @@ def main():
         "Kept burned points. Recovery is ruled out in an observed summer below its "
         "threshold or followed by an observed summer below its own, and in a gap summer only "
         "when the next observed summer is below its threshold; E is the earliest summer "
-        "where it isn't (Day 3 review). `exact`: recovered with a known year (E is the "
+        "where it isn't (set after the review of the built data). `exact`: recovered with a "
+        "known year (E is the "
         "recovery year). `interval`: recovered between E, a gap summer, and the recovery "
         "year. `right_*`: not recovered, right-censored at E - 1, by reason: `gap` when E is "
         "a gap summer, else whatever ended the natural record, else end_of_data. Rows of "
@@ -480,8 +487,9 @@ def main():
     change["changed_share"] = change["changed_status"] / change["burned_points"]
     out.append(section(
         "Recovery under one threshold per fire (comparison)",
-        "The same 2-summer rule run against Part B's single pooled threshold per fire "
-        "(int_thresholds) in every year instead of the binned thresholds. "
+        "The same 2-summer rule run against the single pooled threshold per fire from "
+        "sql/intermediate_models.py (int_thresholds) in every year instead of the binned "
+        "thresholds. "
         "`changed_status`: recovered under one version and not the other.",
         pct(change, "changed_share")))
 

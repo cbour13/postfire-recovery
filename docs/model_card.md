@@ -1,20 +1,20 @@
 # Model card: risk of slow vegetation recovery after a California wildfire
 
-**Status.** Approved by Christian, Nov 22, 2026, after an independent review (drafted Nov 18). It replaces the Nov 10 card for the archived run, kept as `docs/archive/model_card_v1.md`.
+**Status.** Final version. Later changes are listed in docs/deviations.md. It replaces the earlier card for the archived run, kept as `docs/archive/model_card_v1.md`.
 
 - Every performance number on this card comes from fires that were held out of fitting, tuning and the setting of the label cutoffs, with one exception: the stable-points row (sections 4 and 8.2) is not strictly held out, because a label's stability is defined against the full-data label. The saved final fit is fitted on all 36 fires and is not scored on them.
 - Every number here is read from a result file of this project, named under each table. No number is taken from outside the project.
-- Everything Phase 8 adds to the registered model is labelled "added after the first results were seen". The first results are the model run of Nov 9 to 10 on the archived data (`docs/model_spec.md`).
+- Everything the model validation adds to the registered model is labelled "added after the first results were seen". The first results are the first model run, on the archived data (`docs/model_spec.md`).
 - Citations follow the checked reference list, `docs/references_checked.md`, and are collected in section 15.
 
 ## 1. What the model does
 
-It ranks the points of one burned area by their risk of slow recovery, from values known within about a year of the fire (`docs/model_spec.md`, section 3). The model is a logistic regression on ten columns, feature set A. The registered one-standard-error rule picks it, and Christian confirmed the choice on Nov 18, 2026 (`docs/deviations.md`).
+It ranks the points of one burned area by their risk of slow recovery, from values known within about a year of the fire (`docs/model_spec.md`, section 3). The model is a logistic regression on ten columns, feature set A. The registered one-standard-error rule picks it, and I confirmed the choice (`docs/deviations.md`).
 
 **Scope.**
 - *Validation.* The model's gain over severity is in shrubland fires, mostly recent ones.
 - *The external test* (section 7.1). The pre-set reading is met: +0.0644 over all test fires. But the lead leans on a few fires with few slow points, and the median per-fire lead is +0.020 (derived). No test by vegetation group was set in advance. The shrubland test fires give +0.0988, +0.0559 without SESNON (derived), and the gain's location in recent shrubland is not reproduced.
-- *Where the training shrubland lies.* The shrubland fires the model was trained on lie in three EPA Level III ecoregions: 6, Central California Foothills and Coastal Mountains; 8, Southern California Mountains; and 85, Southern California/Northern Baja Coast. Each fire is placed by a point inside its perimeter, as Christian ruled on Nov 21; by its centroid, RANCH falls in ecoregion 78. Shrubland elsewhere, such as the Sierra Nevada, may recover less, and the test held only four shrubland fires outside the three, three of them in the Sierra Nevada.
+- *Where the training shrubland lies.* The shrubland fires the model was trained on lie in three EPA Level III ecoregions: 6, Central California Foothills and Coastal Mountains; 8, Southern California Mountains; and 85, Southern California/Northern Baja Coast. Each fire is placed by a point inside its perimeter, as I decided before the external test was run; by its centroid, RANCH falls in ecoregion 78. Shrubland elsewhere, such as the Sierra Nevada, may recover less, and the test held only four shrubland fires outside the three, three of them in the Sierra Nevada.
 - *Forest and the year-15 outcome.* In forest fires the model adds little to severity. On the year-15 outcome its lead over the 10 older test fires is +0.0019, a point estimate with no interval; constrained boosting's is +0.0658.
 
 "Slow" is defined in section 4. The score that every comparison uses is defined in section 7.
@@ -28,7 +28,7 @@ It ranks the points of one burned area by their risk of slow recovery, from valu
    - Over shrubland fires the chosen model scores 0.3562, against 0.2288 for severity.
    - Over recent fires its lead is +0.1042 (p 0.002); over older fires it is +0.0183 (p 0.292).
    - Over the 8 recent shrubland fires its mean lead is +0.2096, and it is ahead in all 8.
-   - Without the seven recent fires that fail the older fires' written screens, six of them recent shrubland, the overall lead is +0.0342 (-0.0091 to +0.0774, p 0.117) instead of +0.0610 (section 8.1).
+   - Without the seven recent fires that fail the older fires' written screens (ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR, COUNTY), six of them recent shrubland, the overall lead is +0.0342 (-0.0091 to +0.0774, p 0.117) instead of +0.0610 (section 8.1).
    - On the external test the lead is +0.0750 over the 4 recent shrubland fires with a score, and +0.1179 over the 5 older shrubland fires, +0.0367 without SESNON (derived from `j_by_fire.csv`; section 7.1). So the test does not reproduce the gain's location in recent shrubland.
 
    Source: `primary.csv`, `older_recent.csv`, `lead_by_group.csv`, `without_seven/model.csv`.
@@ -60,13 +60,13 @@ Source: `model_cutoffs_full.csv`, `label_shares.csv`. The shares use the weights
 - In every held-out test the cutoffs are tuned again on the training fires only, and the held-out fires are labeled with them.
 - The recent fires have not reached year 15. They are labeled with cutoffs learned on the older fires.
 - **Unstable labels.** A label is unstable when it differs from the main label in more than 10% of 199 bootstrap draws that redo the cutoffs. That is 6,266 of the 27,929 labeled points, 0.2226 of the labeled burned area (0.1988 in forest, 0.2528 in shrubland). Source: `label_shares.csv`. Scored on stable points only, the chosen model's lead over severity is +0.0666 (section 8.2). That row is not strictly held out: stability is defined against the full-data label, and keeping only stable points also keeps points far from the cutoff.
-- **The label uses the recovery analysis's own rule, so that analysis's caveats apply to it** (added Nov 18 at Christian's request). The cutoff is tuned against "not recovered by year 15" as `docs/findings.md` defines it: a point recovers the first time its NBR recovery index reaches its fire's bar, set from the fire's unburned controls, two observed summers in a row (an empirical threshold and a persistence requirement, the approach of Martín-Ortiz et al., 2026).
+- **The label uses the recovery analysis's own rule, so that analysis's caveats apply to it** (added in a later revision). The cutoff is tuned against "not recovered by year 15" as `docs/findings.md` defines it: a point recovers the first time its NBR recovery index reaches its fire's bar, set from the fire's unburned controls, two observed summers in a row (an empirical threshold and a persistence requirement, the approach of Martín-Ortiz et al., 2026).
   - The bar is lower in shrubland, mainly because the index divides by shrubland's low baseline NBR, which turns the same variation in NBR into a larger spread of the index (exploratory, added after the results were seen; `docs/findings.md`, finding 2). So "not recovered" is rarer in shrubland partly for that reason.
-  - The label inherits the registered bar, so "slow" means slow relative to a fire's own unburned variability, not slow against one standard shared by every fire (added Nov 21 at Christian's request; how the bar shapes the forest and shrubland comparison: `docs/findings.md`, finding 2).
+  - The label inherits the registered bar, so "slow" means slow relative to a fire's own unburned variability, not slow against one standard shared by every fire (added in a later revision; how the bar shapes the forest and shrubland comparison: `docs/findings.md`, finding 2).
   - A recovery stands once confirmed, though some points fall below the bar again. Counted per later observed summer after a recovery is confirmed, 15.7% (12.7% to 19.0%) of recovered burned points' later summers are below their bar, against 9.3% (8.7% to 9.9%) for unburned controls under the same rule (exploratory, added after the results were seen; `docs/findings.md`, finding 3; `data/results_v2/followup2/b_rates_per_later_summer.csv`).
   - The pre-fire decline of burned points relative to their controls, and the drop in older shrubland's index at the 2012 to 2013 sensor switch, which the control adjustment does not cancel, are in the label as they are in the recovery analysis.
-- **Severity's strength as a predictor is partly built in** (added Nov 18 at Christian's request). MTBS severity classes are drawn from the drop in NBR across the fire (Eidenshink et al., 2007), and the label is the NBR recovery index three years later. A point with a deep drop therefore tends to be both class 4 and slow, so part of the link between severity and the label, and between any model using severity and the label, is mechanical (`docs/findings.md`, finding 1).
-- **Baseline NDVI's link to the label may also be partly built in** (added Nov 22, after an independent review).
+- **Severity's strength as a predictor is partly built in** (added in a later revision). MTBS severity classes are drawn from the drop in NBR across the fire (Eidenshink et al., 2007), and the label is the NBR recovery index three years later. A point with a deep drop therefore tends to be both class 4 and slow, so part of the link between severity and the label, and between any model using severity and the label, is mechanical (`docs/findings.md`, finding 1).
+- **Baseline NDVI's link to the label may also be partly built in** (added after an independent review).
   - *Why.* Points with a low baseline have unstable ratio indexes and fall below a fixed cutoff more easily. The model's shrubland gain comes mainly through baseline NDVI (section 10), so part of it may be the model learning where the NBR-ratio label is unstable, not where recovery is slow.
   - *The other labels.* The gain vanishes under the own-threshold label (-0.0016) and the NDVI label (-0.0105) (section 8.2).
   - *The shrubland cutoff is unstable.* Holding out the Sierra Nevada region moves the chosen cutoff from 0.15 to 0.05, and the best cutoff from 0.44 to 0.22. The five random folds give chosen cutoffs of 0.06 to 0.16 (`checks/split_cutoffs.csv`).
@@ -149,7 +149,7 @@ Source: `primary.csv`, `fold_sd.csv`.
 
 - On the primary score all 15 comparisons with severity have an unadjusted p of 0.033 or less. After Holm's adjustment five are below 0.05: the logistic on A (0.021) and B (0.025), the L2 logistic on A (0.025) and B (0.027), and the interaction logistic on B (0.048). The other ten lie between 0.060 and 0.070.
 - **Other budgets.** The chosen model's gain over severity is +0.0438 at a 10% budget, +0.0610 at 20% and +0.0708 at 30%. Source: `budgets.csv`.
-- **Registered scoring beside the corrected scoring.** Phase 8 corrected two things in the scoring (held-out weights from the training fires only; label cutoffs re-tuned inside the tuning folds). Scored as registered, the logistic's mean is 0.3622 and severity's 0.3016, against 0.3624 and 0.3014 as corrected. Source: `registered_rows.csv`.
+- **Registered scoring beside the corrected scoring.** The model validation corrected two things in the scoring (held-out weights from the training fires only; label cutoffs re-tuned inside the tuning folds). Scored as registered, the logistic's mean is 0.3622 and severity's 0.3016, against 0.3624 and 0.3014 as corrected. Source: `registered_rows.csv`.
 
 **Outcome score.** For the held-out older fires in each fold, the same ranking is scored against actual non-recovery by year 15 instead of the year-3 label. One repeat scores 13,247 labeled points of older fires with a settled year-15 status; 53 settled points are left out for lacking a year-3 index. Source: `report.txt`.
 
@@ -168,9 +168,9 @@ The two scores agree on the pick: the same rule read on the outcome score also p
 
 ### 7.1 The external test: 20 fires drawn at random, evaluated once
 
-The saved fits were frozen and scored on 20 fires that played no part in any choice, by rules written before any fire was drawn (`docs/external_test_spec.md`). The evaluation ran once, on Nov 21, 2026. How the fires were drawn, the three dated amendments and the per-fire table are in `docs/findings.md` (External test). The 20 fires form 17 clusters; one fire has no slow labeled point and no score.
+The saved fits were frozen and scored on 20 fires that played no part in any choice, by rules written before any fire was drawn (`docs/external_test_spec.md`). The evaluation ran once. How the fires were drawn, the three amendments and the per-fire table are in `docs/findings.md` (External test). The 20 fires form 17 clusters; one fire has no slow labeled point and no score.
 
-**Primary score, lead over severity alone.** The interval resamples the test clusters (9,999 draws). Pre-set reading: an interval "entirely above zero" is "a gain confirmed", also stated as smaller than, consistent with, or larger than +0.061, and, by amendment 1, against +0.034, the validation value without the seven recent fires of section 8.1.
+**Primary score, lead over severity alone.** The interval resamples the test clusters (9,999 draws). Pre-set reading: an interval "entirely above zero" is "a gain confirmed", also stated as smaller than, consistent with, or larger than +0.061, and, by amendment 1 of the test's specification, against +0.034, the validation value without the seven recent fires of section 8.1.
 
 | Model on set A | All test fires (19 with a score) | One-sided p | Inside the 36's ecoregions (14) | Without CLOVER, SESNON and ISLAND (16) |
 |---|---|---|---|---|
@@ -212,7 +212,7 @@ The chosen model's lead, fire by fire (each fire's score averaged over the five 
 
 Source: `lead_by_group.csv`.
 
-The lead does not rest on a few fires: it holds with any one fire left out and without the three fires named in the Nov 10 card. It does rest on one kind of fire, the recent shrubland fires.
+The lead does not rest on a few fires: it holds with any one fire left out and without the three fires named in the earlier card. It does rest on one kind of fire, the recent shrubland fires.
 
 **Without the seven recent fires that fail the older fires' written screens** (exploratory, added after the results were seen; `docs/without_seven_spec.md`). The seven are ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR and COUNTY. They were chosen with the other recent fires before the written screens existed (`docs/findings.md`, Limits). The overall lead was recomputed from the saved held-out predictions without the seven's test points, with the registered ratio in the corrected t-test. The models were still trained on the seven; only the scoring leaves them out.
 
@@ -244,7 +244,7 @@ Source: `label_checks.csv`.
 
 The gain vanishing under the own-threshold and NDVI labels fits the model partly learning where the NBR-ratio label is unstable (section 4). Under the NDVI label none of the five models is distinguishable from severity: their differences run from -0.0105 to +0.0034. The two labels disagree most in shrubland: 0.0922 of the shrubland burned area is slow under both labels, 0.0281 under NBR only and 0.1521 under NDVI only. Source: `ndvi_models.csv`, `label_2x2.csv`.
 
-### 8.3 Five checks of the Nov 9 to 10 run, rerun for the chosen model
+### 8.3 Five checks of the first model run, rerun for the chosen model
 
 The definitions are in `docs/model_spec.md`, section 12.2. Each split is tuned, fitted and scored like a fold of the validation, and severity only is fitted beside the models as the reference. A single split has no fold-to-fold spread, so these rows carry no test.
 
@@ -261,7 +261,7 @@ The definitions are in `docs/model_spec.md`, section 12.2. Each split is tuned, 
 
 Source: `checks/split_scores.csv`, `checks/region_mean.csv`.
 
-- **Note 1, the four empty cells.** The interaction logistic and constrained boosting are tuned on five inner splits of a split's training fires, and each inner split refits the censoring models on its own training fires. In these two splits one inner split cannot be built: the registered censoring model has an ownership group with point-years and no censoring event among that inner split's training fires, so it does not converge. Christian ruled on Nov 18 that the cells stay empty rather than change the tuning or the censoring model for them. The chosen model has no tuning and ran in every split. The same note is in the `not_run` column of `checks/split_scores.csv`; see also `checks/split_cutoffs.csv` and `docs/model_spec.md`, section 12.
+- **Note 1, the four empty cells.** The interaction logistic and constrained boosting are tuned on five inner splits of a split's training fires, and each inner split refits the censoring models on its own training fires. In these two splits one inner split cannot be built: the registered censoring model has an ownership group with point-years and no censoring event among that inner split's training fires, so it does not converge. I decided that the cells stay empty rather than change the tuning or the censoring model for them. The chosen model has no tuning and ran in every split. The same note is in the `not_run` column of `checks/split_scores.csv`; see also `checks/split_cutoffs.csv` and `docs/model_spec.md`, section 12.
 - **Note 2, Southern California.** With this region held out, the shrubland cutoff is tuned on the 3 older shrubland clusters left in training and comes out at -0.15, against 0.15 on all fires. Under that cutoff few of the region's shrubland points are slow (0.0026 of the burned area in WITCH, 0.0035 in HOLY, 0.0038 in THOMAS, none in WILLIAMS, which therefore has no score). The lead in this row is measured on that much rarer label and is not comparable with the other rows. For the same reason no mean over all four regions is quoted here; it is in `checks/region_mean.csv`.
 
 - **Older to recent.** Fitted on the 18 older fires alone, the chosen model is ahead of severity in all 18 recent fires. Its lead is +0.0415 over the 10 recent forest fires and +0.2197 over the 8 recent shrubland fires.
@@ -359,7 +359,7 @@ Source: `checks/partial_dependence.csv`.
 
 For distance to the fire's edge the chosen model is flat: from 70 m to 10,096 m the mean predicted risk stays between 0.4117 and 0.4132 over all held-out fires.
 
-**Baseline NDVI** (added on Nov 18 at Christian's request, as the second most important feature). Read at 25 values, the weighted quantiles from the 2nd to the 98th percentile of the labeled points' baseline NDVI; five of them are shown for the chosen model:
+**Baseline NDVI** (added after the results were seen, as the second most important feature). Read at 25 values, the weighted quantiles from the 2nd to the 98th percentile of the labeled points' baseline NDVI; five of them are shown for the chosen model:
 
 | Baseline NDVI set to | All held-out fires | Forest fires | Shrubland fires |
 |---|---|---|---|
@@ -398,7 +398,7 @@ For the other columns the direction is read from the final fit's coefficients (s
 
 Source: `final_fit/final_fit_numbers.csv`. The coefficients describe associations in these 36 fires. They are not estimates of cause.
 
-**The two comparison models.** Final fits of the interaction logistic and constrained boosting on set A are saved beside the chosen model's, so that Phase 11 can report them as comparisons (Christian's ruling of Nov 18). They are comparison models, not the chosen model. Like the chosen model's fit, they are fitted on the 27,929 labeled points of all 36 fires and are not scored on them.
+**The two comparison models.** Final fits of the interaction logistic and constrained boosting on set A are saved beside the chosen model's, so that the external test can report them as comparisons (my decision). They are comparison models, not the chosen model. Like the chosen model's fit, they are fitted on the 27,929 labeled points of all 36 fires and are not scored on them.
 
 | Comparison model | Setting chosen by the tuning | Inner score of that setting | Files in `final_fit/` |
 |---|---|---|---|
@@ -409,7 +409,7 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 
 - **How they were tuned.** With the validation's own tuning, applied to all 36 fires: the registered grids, the registered five inner folds of the 33 clusters, ties to the simpler setting, and each inner split with its own label step (`docs/model_spec.md`, section 12). All five inner splits could be built, so the censoring problem of section 8.3 does not arise here.
 - **Each model's row** is rebuilt from the ten columns of set A by a rule saved with the fit: the interaction logistic adds each point-level column times the forest indicator; constrained boosting takes severity as one ordered value from 1 to 4. The interaction logistic's numbers reproduce its predictions by hand to 1e-12. The saved boosting fit never lowers a labeled point's predicted risk when its severity class is raised.
-- **Why not the registered tuning.** Under the registered tuning of `docs/model_spec.md`, section 6 (the full-data labels and weights in every inner split), the settings chosen would differ: `C=0.00316228` for the interaction logistic, and 200 iterations with at least 500 points per leaf for constrained boosting. Christian ruled on Nov 18 that the final fits use the validation's tuning: the registered tuning lets the inner validation fires help set the cutoff they are judged by, the leak his Nov 12 ruling removed. The inner scores under the registered tuning stay in the tuning files as a diagnostic. No fit is saved under that tuning.
+- **Why not the registered tuning.** Under the registered tuning of `docs/model_spec.md`, section 6 (the full-data labels and weights in every inner split), the settings chosen would differ: `C=0.00316228` for the interaction logistic, and 200 iterations with at least 500 points per leaf for constrained boosting. I decided that the final fits use the validation's tuning: the registered tuning lets the inner validation fires help set the cutoff they are judged by, the leak that my earlier fix of the inner-fold cutoffs removed (`docs/model_spec.md`, section 6). The inner scores under the registered tuning stay in the tuning files as a diagnostic. No fit is saved under that tuning.
 
 ## 12. Limits
 
@@ -433,9 +433,9 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 
 | What | Where |
 |---|---|
-| Specification, with dated additions | `docs/model_spec.md` |
+| Specification, with its later additions | `docs/model_spec.md` |
 | The external test: specification with its three amendments; results | `docs/external_test_spec.md`; `data/results_external/external_test_2026-11-21/results/evaluation/` |
-| Dated log of decisions, departures and corrections | `docs/deviations.md` |
+| Log of decisions, departures and corrections | `docs/deviations.md` |
 | Validation tables | `data/results_v2/model/`: `primary.csv`, `outcome.csv`, `choice.csv`, `step_two_by_set.csv`, `fold_sd.csv`, `fold_sd_pairs.csv`, `budgets.csv`, `registered_rows.csv`, `label_checks.csv`, `ndvi_models.csv`, `label_2x2.csv`, `feature_auc.csv`, `by_fire.csv`, `lead_by_fire.csv`, `lead_by_group.csv`, `without_three_fires.csv`, `older_recent.csv`, `calibration.csv`, `calibration_by_fire.csv`, `reliability.csv`, `fold_scores.csv`, `report.txt` |
 | The five checks of section 8.3 and section 10 | `data/results_v2/model/checks/` |
 | Final fits: the chosen model, and the two comparison models | `data/results_v2/model/final_fit/` |
@@ -448,12 +448,12 @@ Source: `final_fit/final_fit_logistic_x_tuning.csv`, `final_fit/final_fit_hgb_mo
 
 The two MTBS statements once listed here (that severity classes are drawn from the drop in NBR, and that class 1 is "unburned to low") now cite Eidenshink et al. (2007); the class wording matches the severity mosaics' metadata. They are off this list. So is the statement that NBR cannot tell a returning forest from the shrub that replaces it: section 12 now states a weaker form, with a reference (Celebrezze et al., 2024).
 
-The Nov 10 card made the statements below. None has a source in the checked reference list, so none is repeated here. The list itself names the first as having no source.
+The earlier card made the statements below. None has a source in the checked reference list, so none is repeated here. The list itself names the first as having no source.
 
 - That replanting usually happens 1 to 3 years after a fire.
 - That severity is the rule of thumb managers already use.
 - That MTBS severity maps come from imagery taken in the next growing season.
-- That a random ranking scores 0.20 at a 20% budget. This follows from the score's definition and is not a measured number; it is left for Christian to decide whether to state it.
+- That a random ranking scores 0.20 at a 20% budget. This follows from the score's definition and is not a measured number; I have not yet decided whether to state it.
 - That a land manager has a fixed treatment budget of 20% of the burned area. The 20% is kept only as this project's setting.
 
 ## 15. References
@@ -475,7 +475,7 @@ From the checked reference list, `docs/references_checked.md`, as written there.
 - Robins, J. M., & Finkelstein, D. M. (2000). Correcting for noncompliance and dependent censoring in an AIDS clinical trial with inverse probability of censoring weighted (IPCW) log-rank tests. *Biometrics*, 56(3), 779–788. https://doi.org/10.1111/j.0006-341X.2000.00779.x
 - Rouse, J. W., Haas, R. H., Schell, J. A., & Deering, D. W. (1974). Monitoring vegetation systems in the Great Plains with ERTS. In *Third Earth Resources Technology Satellite-1 Symposium* (NASA SP-351, Vol. 1, pp. 309–317). NASA.
 
-**Data products**, each completed from the version and dates recorded in the project (`docs/plan.md`, the manifests in `data/raw/`, `data/results_v2/model/predictor_sources.csv`):
+**Data products**, each completed from the version and dates recorded in the project (my original project plan, kept outside the repository; the manifests in `data/raw/`; `data/results_v2/model/predictor_sources.csv`):
 
 - Monitoring Trends in Burn Severity (MTBS), USDA Forest Service, Earth Engine copy: burned area boundaries `USFS/GTAC/MTBS/burned_area_boundaries/v1`, read Oct 21, 2026 (the 18 recent fires' land cover), Oct 28 to 29 (the older candidate pool and the 18 recent fires' reburn shares), Nov 7 (the California layer, the sampling areas and the points) and Nov 21 (the external test); annual burn severity mosaics `USFS/GTAC/MTBS/annual_burn_severity_mosaics/v1`, band Severity, 30 m, collection updated 2026-07-07, measured for the candidates and the 18 recent fires Oct 29, sampled at the points Nov 7, read again Nov 17, and for the external test Nov 21, 2026 (sources in `docs/findings.md`, References). Class names from the mosaics' metadata (`Severity_class_names`): 1 Unburned to Low, 2 Low, 3 Moderate, 4 High. Reference: Eidenshink, J., Schwind, B., Brewer, K., Zhu, Z.-L., Quayle, B., & Howard, S. (2007). A project for monitoring trends in burn severity. *Fire Ecology*, 3(1), 3–21. https://doi.org/10.4996/fireecology.0301003
 - U.S. Geological Survey. Landsat Collection 2 Level-2 Science Products, Tier 1, Landsat 5, 7, 8 and 9 (Earth Engine `LANDSAT/LT05/C02/T1_L2`, `LANDSAT/LE07/C02/T1_L2`, `LANDSAT/LC08/C02/T1_L2`, `LANDSAT/LC09/C02/T1_L2`), and Collection 2 Level-1 Tier 1 angle bands (`LANDSAT/LT05/C02/T1`, `LANDSAT/LE07/C02/T1`, `LANDSAT/LC08/C02/T1`, `LANDSAT/LC09/C02/T1`). Read Nov 8 to 16, 2026: summer composites Nov 8, per-satellite pairs for the calibration and checks Nov 10 to 12, every clear scene with its angles Nov 13 to 16. Scale and offset from https://usgs.gov/faqs/how-do-i-use-scale-factor-landsat-level-2-science-products. Product guides: Landsat 4-7 Collection 2 Level 2 Science Product Guide; Landsat 8-9 Collection 2 Level 2 Science Product Guide.
