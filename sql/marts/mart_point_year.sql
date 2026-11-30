@@ -1,7 +1,8 @@
 -- One row per kept point (burned and control) per summer in the pre-trend,
 -- baseline and post-fire periods (the periods in int_point_year_ri), gap and
 -- unnatural summers included. Those carry valid / is_natural = false and no
--- RI, above flag or change. Day 4's pre-trend test reads the pre-fire rows.
+-- RI, above flag or change. The pre-trend test (analysis/pretrend.py) reads
+-- the pre-fire summers from int_point_year_ri, not from this mart.
 --
 -- bin, tau_* and above_* exist for post-fire summers only: each summer's
 -- partially pooled threshold for its years-since-fire bin, and whether an

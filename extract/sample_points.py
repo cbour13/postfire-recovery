@@ -1,8 +1,11 @@
-"""Build a table of the shortlisted fires from their MTBS burned-area outlines.
+"""Build the fire table from the MTBS burned-area outlines, then sample the points.
 
-Step 1 (this file so far): read the event IDs from extract/fires.csv, load each
+First (steps 1 to 5 below): read the event IDs from extract/fires.csv, load each
 fire's MTBS outline from Earth Engine, check that every fire was found, and save
-one row per fire to data/raw/fires_table.csv.
+one row per fire to data/raw/fires_table.csv. Then (the second numbered list
+below): sample burned and control points in each fire's sampling areas, describe
+every point, and save data/raw/points.csv, data/raw/points.gpkg and
+data/interim/class_areas.csv.
 
 Run from your project folder:  python extract/sample_points.py
 

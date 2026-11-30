@@ -18,10 +18,10 @@ fire's copies.
 
 Appends curve "older_recent_equal_mix" to data/results/curves.csv (the rows
 of analysis/curves.py are kept unchanged; rerunning replaces only these
-rows), writes data/results/curves_equalmix_shares.csv, and redraws
-docs/figures/curves_older_recent.png with this version
-(analysis/survival_plots.py). Rerunning analysis/curves.py would restore its own
-figure and drop these rows, so run this script after it.
+rows) and writes data/results/curves_equalmix_shares.csv. The figure
+docs/figures/curves_older_recent.png is drawn from these rows by
+analysis/survival_plots.py. Rerunning analysis/curves.py would drop these rows,
+so run this script after it.
 Usage: .venv/bin/python analysis/curves_equalmix.py
 """
 import sys

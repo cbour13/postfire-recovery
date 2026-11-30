@@ -24,8 +24,9 @@ project's weighted_quantile at 0.5 (sql/intermediate_models.py).
 999 draws, seed 42), percentile intervals. A draw multiplies each fire's rows
 by its copies and recomputes the severity shares; censoring weights stay fixed.
 
-Writes data/results/curves.csv, curves_thresholds.csv, curves_mix_shares.csv,
-docs/figures/day4_curves_by_severity.png and curves_older_recent.png.
+Writes data/results/curves.csv, curves_thresholds.csv and curves_mix_shares.csv,
+and draws docs/figures/day4_curves_by_severity.png (analysis/curves_plots.py).
+docs/figures/curves_older_recent.png is drawn by analysis/survival_plots.py.
 Usage: .venv/bin/python analysis/curves.py
 """
 import sys
