@@ -1,11 +1,12 @@
 """Partial pooling of thresholds, spatial blocks, the block bootstrap and the
 correlogram that sets the block size.
 
-Variances (sigma2_between and the bootstrap SE) use n - 1 (decided Nov 8).
-Each fire shrinks toward its own vegetation group's pool (decided after the
-Day 3 methods check): sigma2_between = sum of (tau_f - its group's mean
-tau_f)^2 / (n - 2) - mean SE_f^2, floored at 0, one value shared by both
-groups; with only one group, n - 1 around its mean.
+Variances (sigma2_between and the bootstrap SE) use n - 1 (decided before any
+analysis result). Each fire shrinks toward its own vegetation group's pool
+(decided after the methods check of the warehouse rules): sigma2_between =
+sum of (tau_f - its group's mean tau_f)^2 / (n - 2) - mean SE_f^2, floored at
+0, one value shared by both groups; with only one group, n - 1 around its
+mean.
 """
 import sys
 from pathlib import Path
@@ -80,7 +81,8 @@ def test_partial_pool_needs_more_fires_than_groups():
 
 
 def test_single_threshold_pools_by_group_over_all_post_fire_years(monkeypatch):
-    # Part B's one threshold per fire: the same rule over all post-fire years.
+    # The earlier rule of one threshold per fire: the same rule over all
+    # post-fire years.
     # 10 controls per fire, equal weights, half their post-fire summers in year
     # 2 and half in year 7; tau_f and the pools are those of the worked example:
     #   forest F1: 0.90, 0.92 and eight 1.0 -> 0.90;  F2: 0.94 and nine 1.0 -> 0.94

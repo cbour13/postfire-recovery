@@ -1,6 +1,8 @@
-"""analysis/robustness.py, the rows added for Phase 5 (plan brief v13, 5.4;
-amendment 1, 5.6; Christian's row of Nov 16): one row per robustness build
-with the headline set, and the NDVI results with the listed points left out.
+"""analysis/robustness.py, the rows added for the full rerun (the written plan
+for the second round of analysis, kept outside the repository, section 5.4,
+and its amendment, section 5.6; and a row added after the build): one row per
+robustness build with the headline set, and the NDVI results with the listed
+points left out.
 
 Hand-worked:
   Headline shares from a Kaplan-Meier statistic: for older fires, upper

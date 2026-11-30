@@ -1,7 +1,8 @@
-"""Summary and manifest of every warehouse build (plan brief v13, 5.4;
-amendment 1, 5.6): kept points by vegetation group and side, the block size
-the rule gave and the one used, the control summers left out of the NBR
-trend fit, the kept-sample difference from the archive, and each file's
+"""Summary and manifest of every warehouse build (section 5.4 of the written
+plan for the second round of analysis and section 5.6 of its amendment, both
+kept outside the repository): kept points by vegetation group and side, the
+block size the rule gave and the one used, the control summers left out of
+the NBR trend fit, the kept-sample difference from the archive, and each file's
 SHA-256. Written to data/results_v2/builds/.
 
 Run from the project folder (after run_sql.py has built the warehouses):
@@ -31,8 +32,9 @@ BUILDS = {
     "nbr_screen_015": ("warehouse_nbr015", {"nbr_screen": 0.15}),
     "nbr_uncorrected": ("warehouse_rawnbr", {"nbr_correction": "none"}),
     "block_2500": ("warehouse_block2500", {"block_size": 2500}),
-    # Builds 6 and 10 are one build since Nov 16: with the index-level line as the
-    # main NBR, "stored NDVI" and "the old method for both indices" coincide.
+    # Builds 6 and 10 are one build: with the index-level line as the main NBR
+    # (adopted before the full rerun), "stored NDVI" and "the old method for both
+    # indices" coincide.
     "ndvi_stored_builds_6_and_10": ("warehouse_ndvistored", {"ndvi": "stored"}),
     "correction_forest_only": ("warehouse_corrforest", {"correction_groups": ["forest"]}),
     "trend_cutoff_003": ("warehouse_trend003", {"trend_cutoff": 0.03}),
@@ -66,7 +68,8 @@ def summarize(name, stem, switches):
     block = con.execute("SELECT DISTINCT block_size_m, block_size_rule_m, block_size_not_demeaned_m FROM int_block_size").fetchall()
     assert len(block) == 1, block
     corrections = con.execute("SELECT nbr_correction, ndvi, groups FROM raw_correction_switches").fetchone()
-    # Corrected NDVI values the build uses that the clip rule changed (Q13, Nov 16).
+    # Corrected NDVI values the build uses that the clip rule changed (corrected NDVI
+    # clipped to -1 to 1, adopted with the corrections before the full rerun).
     clipped = con.execute("""
         SELECT count(*) FROM stg_point_summer AS s
         JOIN raw_point_summer_corrected AS c ON c.point_id = s.point_id AND c.summer_year = s.summer_year
@@ -111,8 +114,9 @@ def main(builds=BUILDS, out=OUT, note="Builds of plan brief v13 5.4 and amendmen
     print(clipped.round(4).to_string(index=False))
     if missing:
         print(f"not built: {missing}")
-    # The gate since the NDVI screens read the corrected NDVI (Nov 17, 2026): the main
-    # build's kept sample equals the archive's except for exactly the listed points.
+    # The check recorded in the manifest (PASS or FAIL) since the NDVI screens read the
+    # corrected NDVI: the main build's kept sample equals the archive's except for
+    # exactly the listed points.
     con = duckdb.connect(str(ROOT / "data" / "warehouse.duckdb"), read_only=True)
     expected = run_sql.expected_sample_changes()
     problems = run_sql.sample_gate_problems(run_sql.kept_sample_mismatches(con), expected)

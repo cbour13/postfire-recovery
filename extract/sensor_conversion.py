@@ -1,7 +1,8 @@
-"""Conversions between satellites for an index (plan brief v13, 5.1): the
-candidate forms, the map each implies, the held-out tests and the selection
-rule. Used for NDVI (Landsat 5 to 7 and 7 to 8) and, if the applied NBR map
-fails a test, for NBR.
+"""Conversions between satellites for an index (section 5.1 of my written plan
+for the second round of analysis, kept outside the repository): the candidate
+forms, the map each implies, the held-out tests and the selection rule. Used
+for NDVI (Landsat 5 to 7 and 7 to 8) and, if the applied NBR map fails a test,
+for NBR.
 
 Pairs: the same point and summer with at least 3 clear scenes from each
 satellite, after the calibration's drop rules (nbr_calibration.sensor_pairs),
@@ -130,7 +131,7 @@ def chain(first, second):
 def median_by(values, convention):
     """Median of per-scene values; for an even count the lower middle, the
     upper middle, or their mean (which of these Earth Engine used is settled
-    on the scene export, plan brief v13, A9)."""
+    on the scene export by extract/scene_integrity.py)."""
     v = np.sort(np.asarray(values, dtype=float))
     n = len(v)
     if n % 2 == 1:
@@ -201,7 +202,8 @@ def years_bin(rel_year):
 
 def select(results):
     """The first candidate, in CANDIDATES order, whose tests all passed; None
-    if none did (then stop and report all four, plan brief v13, 5.1)."""
+    if none did (then nothing is selected and all four are reported; section
+    5.1 of the same written plan)."""
     passed = results.set_index("candidate")["passed"]
     for c in CANDIDATES:
         if bool(passed.get(c, False)):

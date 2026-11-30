@@ -2,7 +2,8 @@
 
 Stage 1: WLS of year-3 RI on centred covariates plus one dummy per fire, weighted
 by the year-3 censoring weight. Every covariate, the severity indicators too, is
-centred at its censoring-weighted sample mean (decided Nov 8), so a fire's
+centred at its censoring-weighted sample mean (decided before any analysis
+result), so a fire's
 coefficient is its expected year-3 RI for a point at those means.
 
 Hand-worked centring example (noise-free, y = alpha_f + 0.5 x):
@@ -11,7 +12,8 @@ Hand-worked centring example (noise-free, y = alpha_f + 0.5 x):
   weighted mean of x = (0 + 2 + 1 + 9) / 6 = 2
   fire effects: A = 1 + 0.5 x 2 = 2, B = 2 + 0.5 x 2 = 3; slope 0.5.
 
-Within-fire block bootstrap (decided Nov 8): in each draw every fire draws as
+Within-fire block bootstrap (decided during the first analysis): in each
+draw every fire draws as
 many of its own blocks as it has, with replacement; the whole stage 1 is refit
 with weight x times drawn. Hand-worked: a fire with two one-point blocks, values
 0 and 1, equal weights, no covariates: its effect is 0, 0.5 or 1 with

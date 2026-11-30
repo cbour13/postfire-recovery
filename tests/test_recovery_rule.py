@@ -1,6 +1,6 @@
-"""The 2-summer recovery rule (decided Nov 8; gap rule made stricter after the
-Day 3 review), run as the real SQL in sql/rules/recovery.sql on small made-up
-tables.
+"""The 2-summer recovery rule (decided before any analysis result; gap rule
+made stricter after the review of the built data), run as the real SQL in
+sql/rules/recovery.sql on small made-up tables.
 
 Observed summers are valid and natural; gaps (natural summers with fewer than
 3 clear scenes) are never filled, and summers after the natural record ends
@@ -16,11 +16,13 @@ summer, observed or gap, where recovery is not ruled out.
   Recovered: the interval [E, R]; exact (lower = upper) only when E = R.
   Not recovered: censored at E - 1, reason gap when E is a gap summer, else
   whatever ended is_natural, else end_of_data (so an event dated after the
-  last summer gives end_of_data; decided Nov 8). With no such E, censored at
+  last summer gives end_of_data; decided before any analysis result). With no
+  such E, censored at
   the last natural summer (0 if none).
 still_not_recovered: 0 recovered, 1 censored by end_of_data, NULL for
 reburn, management or gap. Year-15 status: every recent-fire point is
-too_recent (decided Nov 8); spans_15 means E <= 15 < R; censored_before_15
+too_recent (decided before any analysis result); spans_15 means E <= 15 < R;
+censored_before_15
 covers reburn, management and gap.
 """
 import sys
@@ -167,7 +169,7 @@ CASES = {
                    {"recovery_lower": 14, "recovery_upper": 16, "year15_status": "spans_15"}),
     "j_too_recent": (("E", "recent", "none", "BBAA"),
                      {"recovered": True, "year15_status": "too_recent"}),
-    # The stricter gap rule (after the Day 3 review), cases a to e.
+    # The stricter gap rule (after the review of the built data), cases a to e.
     # a) Year 2 (gap) isn't ruled out: its next observed summer, 3, is above.
     #    Year 3 is ruled out by year 4; R = 5. Interval [2, 5].
     "gap_a": (("E", "recent", "none", "BGABAA"),

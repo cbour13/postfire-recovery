@@ -1,4 +1,4 @@
-"""Stage 2 helpers (analysis/stage2.py; decided Nov 8).
+"""Stage 2 helpers (analysis/stage2.py; decided during the first analysis).
 
 Pre-fire RI slope per fire: the area-weighted mean RI of the fire's kept
 burned points in each year -6 to -1, then the least-squares slope of those six

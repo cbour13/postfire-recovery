@@ -1,18 +1,21 @@
-"""Day 2, Part B: one NDVI and NBR value per point per summer, from Landsat 5, 7, 8 and 9.
+"""One NDVI and NBR value per point per summer, from Landsat 5, 7, 8 and 9.
 
 For each fire, every summer (June 1 to August 31) from 7 years before its ignition year
 through 2026, at all 2,000 of its points. Nothing is dropped here: a point-summer with no
-clear scene keeps its row with empty NDVI and NBR. Day 3 decides which summers count.
+clear scene keeps its row with empty NDVI and NBR. The warehouse build
+(sql/staging/stg_point_summer.sql) decides which summers count.
 
 Sensors by summer: Landsat 5 and 7 up to 2011, Landsat 7 alone in 2012, Landsat 8 from
 2013 and Landsat 9 from 2022 (no Landsat 7 from 2013 on).
-Sensor decision (Nov 8): NBR uses unadjusted reflectance from every sensor. NDVI uses
+Sensor decision, made before any analysis result: NBR uses unadjusted reflectance from
+every sensor. NDVI uses
 Landsat 5 and 7 red and NIR adjusted with the Earth Engine tutorial's ETM+ to OLI
 coefficients; Landsat 8 and 9 are never adjusted.
 
 Run from the project folder:  .venv/bin/python -I extract/ndvi_annual.py
 Writes data/raw/landsat/point_summer_<event_id>.csv (one file per fire, rather than the
-plan's one per year) and docs/figures/day2_spotcheck.png, then runs the checks.
+one per year of my original project plan, kept outside the repository) and
+docs/figures/day2_spotcheck.png, then runs the checks.
 
 References (docs/references_checked.md):
   Key, C. H., & Benson, N. C. (2006). Landscape assessment (LA): Sampling and analysis
@@ -67,7 +70,8 @@ OUT_DIR = str(pp.LANDSAT_DIR)
 SPOTCHECK_PNG = str(pp.FIGURES / "day2_spotcheck.png")
 YEARS_BEFORE = 7                # first summer: ignition year minus 7
 LAST_SUMMER = 2026
-PARALLEL_REQUESTS = 4          # restricted mode's concurrency limit (rule q fix, Nov 21; was 8)
+PARALLEL_REQUESTS = 4          # restricted mode's concurrency limit (a code fix under rule q of
+                               # docs/external_test_spec.md; was 8)
 ATTEMPTS = 8                   # tries per request, waiting 10, 20, ... s between them (was 4)
 TEMPORARY_ERRORS = ("internal error", "timed out", "too many concurrent", "too many requests",
                     "concurrency limit")   # as extract/harmonization_check.TEMPORARY_ERRORS
@@ -82,7 +86,7 @@ SENSORS = {
     "L8": {"collection": "LANDSAT/LC08/C02/T1_L2", "red": "SR_B4", "nir": "SR_B5", "swir2": "SR_B7", "adjust_ndvi": False},
     "L9": {"collection": "LANDSAT/LC09/C02/T1_L2", "red": "SR_B4", "nir": "SR_B5", "swir2": "SR_B7", "adjust_ndvi": False},
 }
-# ETM+ to OLI coefficients for NDVI only (decided Nov 8), from the Earth Engine tutorial
+# ETM+ to OLI coefficients for NDVI only (decided before any analysis result), from the Earth Engine tutorial
 # "Landsat ETM+ to OLI harmonization", on reflectance scaled 0 to 1: (slope, intercept).
 RED_ADJUST = (0.9047, 0.0061)
 NIR_ADJUST = (0.8462, 0.0412)
@@ -191,7 +195,8 @@ for fire in fires.itertuples():
         for pid, lon, lat in zip(here["point_id"], here["longitude"], here["latitude"])
     ])
     summers = range(int(fire.ignition_date[:4]) - YEARS_BEFORE, LAST_SUMMER + 1)
-    # Resume (rule q fix, Nov 21): a fire whose file is already complete is not requested again.
+    # Resume (a code fix under rule q of docs/external_test_spec.md): a fire whose file
+    # is already complete is not requested again.
     saved = f"{OUT_DIR}/point_summer_{fire.event_id}.csv"
     if os.path.exists(saved) and len(pd.read_csv(saved, usecols=["point_id"])) == len(here) * len(summers):
         print(f"{fire.fire_name}: already saved, skipped")

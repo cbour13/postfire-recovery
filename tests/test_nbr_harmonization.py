@@ -1,4 +1,4 @@
-"""NBR harmonization in the warehouse (decided Nov 10): stg_point_summer maps
+"""NBR harmonization in the warehouse: stg_point_summer maps
 Landsat 5 and 7 summers (through last_summer) to Landsat 8 equivalents with
 the line fitted by extract/nbr_calibration.py, behind run_sql.py's switch (on
 by default), and keeps the raw value in nbr_raw.
@@ -26,8 +26,9 @@ def build(switch_on, calibration=True):
                                 "is_control": False, "severity_class": 3}])
     insert(con, "raw_point_summer", summer_rows("P", [2011, 2012, 2013, 2014],
                                                 changes={2014: {"nbr": None}}))
-    # Since amendment 1 the index-level line is nbr_indexmap, and nbr takes it
-    # only when the switches say so (build 10's setting).
+    # Since the switch to band-level calibration the index-level line is
+    # nbr_indexmap, and nbr takes it only when the switches say so (build 10's
+    # setting).
     insert_switches(con, "indexmap", "stored")
     if calibration:
         insert(con, "raw_nbr_calibration", [{"intercept": 0.02, "slope": 0.9, "last_summer": 2012,

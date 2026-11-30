@@ -1,4 +1,4 @@
-"""Fire-cluster bootstrap for Day 4 (decided Nov 7 and Nov 8).
+"""Fire-cluster bootstrap for the first analysis (decided before it was run).
 
 Each draw resamples the 33 inference clusters with replacement (999 draws,
 seed 42). A cluster drawn k times counts k times everywhere: its fires'
@@ -23,11 +23,12 @@ once) and gives the estimate; draws 1 to B give the intervals.
 
 When a bin holds no more distinct fires than vegetation groups in a draw,
 sigma2_between and w_f are missing there, every fire keeps its group's pool,
-and the draw is counted (decided Nov 8).
+and the draw is counted (also decided then).
 
-Draw isolation (after the Day 4 review): recovery.sql reads fixed view names
-(rec_points, rec_summers, rec_thresholds), so ClusterBootstrap drops every
-view and registered input of a draw before the draw starts and again once
+Draw isolation (added after the review of the first analysis): recovery.sql
+reads fixed view names (rec_points, rec_summers, rec_thresholds), so
+ClusterBootstrap drops every view and registered input of a draw before the
+draw starts and again once
 its outcome is read; a draw can only read its own inputs, and one whose
 inputs are missing fails instead of reading another draw's. Each outcome is
 checked to cover exactly the drawn fires' points.
@@ -52,8 +53,8 @@ N_DRAWS = config.N_DRAWS_CLUSTER
 SEED = config.SEED
 LEVEL = config.LEVEL
 INDICES = ("nbr", "ndvi")
-# A draw's views (recovery.sql's inputs and outputs, and Day 3's setup views)
-# and registered data frames; rec_bins is the same for every draw and stays.
+# A draw's views (recovery.sql's inputs and outputs, and the warehouse build's
+# setup views) and registered data frames; rec_bins is the same for every draw and stays.
 DRAW_VIEWS = ("rec_result", "rec_natural", "rec_observed", "rec_judged", "rec_points",
               "rec_summers", "rec_kept")
 DRAW_REGISTERED = ("rec_thresholds", "bs_drawn", "rec_fires")
@@ -197,7 +198,8 @@ class ClusterBootstrap:
         self._prepare_recovery_inputs()
 
     def _load_control_ri(self):
-        """Day 3's control-summers (recovery_models.load_control_ri), long by index."""
+        """The warehouse build's control-summers (recovery_models.load_control_ri),
+        long by index."""
         block_size = self.con.execute("SELECT DISTINCT block_size_m FROM int_block_size").fetchone()[0]
         wide = load_control_ri(self.con, block_size)
         wide = wide.assign(bin=year_bin(wide["rel_year"]))
@@ -207,10 +209,11 @@ class ClusterBootstrap:
         return long[long["ri"].notna() & long["bin"].notna()].reset_index(drop=True)
 
     def _prepare_recovery_inputs(self):
-        """Build Day 3's rule inputs once for every fire (recovery_for_fires),
-        then keep the burned points' rows as temp tables. Only burned points
-        get an outcome, and the rule judges each point on its own summers, so
-        leaving out control summers changes nothing (a speed fix)."""
+        """Build the recovery rule's inputs, as the warehouse build does, once for
+        every fire (recovery_for_fires), then keep the burned points' rows as
+        temp tables. Only burned points get an outcome, and the rule judges
+        each point on its own summers, so leaving out control summers changes
+        nothing (a speed fix)."""
         thresholds = self.con.execute("""
             SELECT event_id, idx, bin, tau_pooled AS tau FROM int_thresholds_binned
         """).df()

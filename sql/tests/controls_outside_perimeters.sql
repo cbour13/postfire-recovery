@@ -1,15 +1,16 @@
--- Controls and the 36 burned perimeters from Day 1 (sampling_areas.gpkg,
+-- Controls and the 36 burned perimeters from the sampling step (sampling_areas.gpkg,
 -- layer perimeter, EPSG:3310; points are longitude / latitude, EPSG:4326).
--- Overlapping study fires are expected (Day 1 reported 9 pairs and changed no
--- geometry), so this checks what the design guarantees (decided Nov 8).
+-- Overlapping study fires are expected (the sampling step reported 9 pairs and
+-- changed no geometry), so this checks what the design guarantees (decided before any analysis result).
 -- Returns a row for a control (kept or dropped) that lies inside or on the
 -- edge of:
 --   own_perimeter       its own fire's perimeter;
 --   burned_in_window    another study fire that burned in the window from
 --                       10 years before ignition to the May 31 after it (the
---                       Day 1 ring rule);
+--                       control ring rule of the sampling step);
 --   still_natural       a later study fire, while its natural record runs past
---                       the summer that fire ends it under the Part A rule
+--                       the summer that fire ends it under the censoring date
+--                       rule of sql/staging/stg_points.sql
 --                       (on or before August 31 of Y: after summer Y - 1;
 --                       later in Y: after summer Y).
 -- The path is relative to the project root; run_sql.py runs from there.

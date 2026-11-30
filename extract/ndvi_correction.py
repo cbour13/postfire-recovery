@@ -1,4 +1,5 @@
-"""Landsat 5 and 7 summer NDVI corrected to Landsat 8 equivalents (decided Nov 11).
+"""Landsat 5 and 7 summer NDVI corrected to Landsat 8 equivalents (decided after the
+first analysis results).
 
 1. Landsat 5 to 7 line for stored NDVI, the same way as the Landsat 7 to 8
    lines: D = a + b M on the Landsat 5 and 7 pairs of extract/landsat5_check.py
@@ -297,16 +298,16 @@ def main():
 
     pd.concat(tables, ignore_index=True).to_csv(TABLES_CSV, index=False)
     gates = {"1 Landsat 5 to 7 line": gate1, "4a simulation": gate4a, "4b real NBR": gate4b}
-    print("\nGATES: " + "; ".join(f"{g} {'PASS' if ok else 'FAIL'}" for g, ok in gates.items()))
+    print("\nCHECKS: " + "; ".join(f"{g} {'PASS' if ok else 'FAIL'}" for g, ok in gates.items()))
     CORRECTION_CSV.unlink(missing_ok=True)
     if not all(gates.values()):
-        print("A GATE FAILED: NDVI stays as stored (no correction file)")
+        print("A CHECK FAILED: NDVI stays as stored (no correction file)")
     elif out_of_range:
-        print("CORRECTED VALUES OUTSIDE -1 TO 1: stop and ask (no correction file)")
+        print("CORRECTED VALUES OUTSIDE -1 TO 1: a decision is needed (no correction file)")
     else:
         s.loc[s["method"] != "none", ["point_id", "summer_year", "ndvi", "ndvi_corrected", "method"]].rename(
             columns={"ndvi": "ndvi_stored"}).to_csv(CORRECTION_CSV, index=False)
-        print(f"ALL GATES PASS: wrote {CORRECTION_CSV.relative_to(ROOT)}")
+        print(f"ALL CHECKS PASS: wrote {CORRECTION_CSV.relative_to(ROOT)}")
     print(f"Wrote {TABLES_CSV.relative_to(ROOT)}; {(time.time() - started) / 60:.1f} min in all")
 
 

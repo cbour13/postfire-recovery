@@ -144,8 +144,8 @@ def test_feature_sets_nest():
     assert ft.FIRE_LEVEL == ["log_acres", "forest", "fire_precip_mm", "fire_tmean_c"]
 
 
-# ---- Soil water storage (docs/model_spec.md, section 11, Nov 18, 2026;
-# Christian's ruling before any model result). Written before the code.
+# ---- Soil water storage (docs/model_spec.md, section 11; chosen before any
+# model result). Written before the code.
 # Hand-worked: soil values 5.0, none, 0.0, 12.5 give soil_awc 5.0, 0.0, 0.0,
 # 12.5 and soil_awc_missing 0, 1, 0, 0: no value is filled in and no point is
 # dropped. With soil, set C is B plus the two PRISM normals plus the two soil
@@ -168,7 +168,7 @@ def test_feature_sets_with_soil():
 
 
 # ---------------------------------------------------------------------------
-# Reading a coarse grid at the sample points (added Nov 18 for the soil layer,
+# Reading a coarse grid at the sample points (added for the soil layer,
 # docs/model_spec.md, section 11). The sample points sit at the centres of
 # 30 m pixels, and about 1 in 40 of them falls exactly on the line between
 # two 800 m soil cells, where no single cell holds the point. Reading: a

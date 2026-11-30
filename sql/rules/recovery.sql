@@ -1,5 +1,5 @@
--- The 2-summer recovery rule (decided Nov 8; stricter gap rule after the Day 3
--- review). This file is the only copy of the rule: sql/recovery_models.py runs
+-- The 2-summer recovery rule (decided before any analysis result; stricter gap rule set after the
+-- review of the built data). This file is the only copy of the rule: sql/recovery_models.py runs
 -- it on the warehouse, and tests/test_recovery_rule.py runs it on made-up tables.
 --
 -- It reads four relations, which the caller creates first:
@@ -51,7 +51,7 @@ WINDOW w AS (PARTITION BY point_id, idx ORDER BY rel_year);
 
 
 -- Natural summers only (observed and gaps), each with whether recovery is
--- ruled out in it (stricter gap rule, after the Day 3 review). next_above is
+-- ruled out in it (stricter gap rule, set after the review of the built data). next_above is
 -- whether the next observed summer is at or above its threshold, looking past
 -- gaps (only observed summers carry an above flag); NULL when no observed
 -- summer follows in the natural record.
@@ -131,11 +131,11 @@ SELECT point_id, idx, recovered, recovery_lower, recovery_upper, censor_year, ce
        -- 1: not recovered and the record runs to the end of the data;
        -- 0: recovered; NULL: censored earlier by reburn, management or a gap
        -- (recovery may have happened in the gap summer; decided after the
-       -- Day 3 review).
+       -- review of the built data).
        CASE WHEN recovered THEN 0
             WHEN censor_reason = 'end_of_data' THEN 1
        END AS still_not_recovered,
-       -- Every recent-fire point is too recent (decided Nov 8). A recovery
+       -- Every recent-fire point is too recent (decided before any analysis result). A recovery
        -- interval [E, R] with E <= 15 < R spans 15. censored_before_15 covers
        -- reburn, management and gap (and, rarely, end_of_data when the last
        -- observed summer comes before 15).

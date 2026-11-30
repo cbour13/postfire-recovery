@@ -1,7 +1,8 @@
 """analysis/curves.curve_table: the bootstrap result (one estimate per
 "curve|veg_group|group|rel_year" key, with its interval and the count of
 missing draws) joined to the point and fire counts, sorted by key. No
-known-answer test existed (plan brief v13 audit, A25).
+known-answer test existed (a finding of the code audit at the start of the
+second round of analysis).
 
 Hand-worked: two keys given out of order; the table comes back sorted
 (severity curve before older_recent, forest before shrubland, year 1 before

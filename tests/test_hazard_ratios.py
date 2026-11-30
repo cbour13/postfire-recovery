@@ -1,6 +1,7 @@
 """analysis/hazard.hazard_ratios: severity k vs 1 in each period (main effect
 plus the period interaction) and recent vs older, with t(df) intervals. No
-known-answer test existed (plan brief v13 audit, A25).
+known-answer test existed (a finding of the code audit at the start of the
+second round of analysis).
 
 Hand-worked, df = 10, t(0.975, 10) = 2.228139, every variance 0.01 (SE 0.1)
 and one covariance of 0.005 between sev4 and sev4 x 11+. The exponentials,

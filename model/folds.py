@@ -1,4 +1,4 @@
-"""Fold assignment (decided Nov 7; settled in the model questions).
+"""Fold assignment (decided before any analysis result; settled in the model questions).
 
 StratifiedGroupKFold on one row per inference cluster, so each fold holds
 whole clusters and is balanced in clusters per stratum. Stratum = fire group

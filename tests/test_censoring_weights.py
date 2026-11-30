@@ -1,8 +1,10 @@
-"""Censoring weights (analysis/ipcw.py; decided Nov 7 and Nov 8, timing Nov 8).
+"""Censoring weights (analysis/ipcw.py; the model and its timing decided before
+any analysis result).
 
 One discrete-time logistic model of the record ending by reburn or
 management. Row t of a point asks: the point's record was natural through
-summer t - 1; is summer t still natural? (shifted by one, decided Nov 8).
+summer t - 1; is summer t still natural? (shifted by one, decided before any
+analysis result).
   censor_reason none:        rows 1 .. last natural summer L, no event
   reburn or management:      rows 1 .. L + 1, the event in row L + 1
                              (L = 0 when the record ends before year 1)

@@ -1,5 +1,5 @@
-"""Part 4D rules added or made testable after the Day 4 review
-(analysis/robustness.py).
+"""Robustness-check rules added or made testable after the review of the first
+analysis (analysis/robustness.py).
 
 1. Check c keeps controls at least 2 km from their fire's perimeter:
    1999.9 m out, 2000 m kept, 3500 and 5000 m kept; a control at or inside

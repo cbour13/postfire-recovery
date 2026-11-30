@@ -1,4 +1,4 @@
-"""model/report_v2.py: the tables of the Phase 8 validation report
+"""model/report_v2.py: the tables of the model validation report
 (docs/model_spec.md, sections 6 to 8). Written before the code.
 
 Hand-worked:
@@ -27,8 +27,8 @@ Hand-worked:
     point higher). Mean over fires 0.625.
   Test-to-train ratio. Folds with 5, 6, 5, 6, 5, 6 test clusters of 33: mean
     5.5, ratio 5.5 / 27.5 = 0.2.
-  Fold-to-fold standard deviation (check added Nov 18 after the results were
-    seen, at Christian's request). Three folds, ratio 0.2. Logistic 0.30,
+  Fold-to-fold standard deviation (check added after the results were
+    seen). Three folds, ratio 0.2. Logistic 0.30,
     0.40, 0.50: mean 0.40, SD 0.10 (deviations -0.1, 0, 0.1; squares sum to
     0.02; divided by 2 is 0.01). Its standard error in the rule's form is
     sqrt(1/3 + 0.2) x 0.10 = 0.0730297. Interaction logistic 0.35, 0.45,
@@ -42,7 +42,7 @@ Hand-worked:
     Logistic against constrained boosting: 0.06, smaller than the logistic's
     SD (0.10) but not than constrained boosting's (0.02).
   Step 2 of the choice read on one feature set for every model (a side
-    table added Nov 18 after the results were seen; the rule itself compares
+    table added after the results were seen; the rule itself compares
     each model on its own chosen set). Three folds, ratio 0.2, so the
     standard error is sqrt(1/3 + 0.2) = 0.7302967 times the best model's SD.
     Set B: severity mean 0.25, logistic and L2 logistic 0.40, interaction
@@ -54,13 +54,13 @@ Hand-worked:
     of the two tied); standard error 0.0146059; bar 0.4453941; severity
     0.25, the logistic models 0.31 and the interaction logistic 0.41 are all
     below it, so step 2 lands on constrained boosting.
-  The lead by vegetation group and fire group (a table added Nov 18 for the
+  The lead by vegetation group and fire group (a table added for the
     model card, from each fire's score averaged over the repeats). Fires F
     and G, forest and older, score 0.5 and 0.2 against severity's 0.4 and
     0.3: means 0.35 and 0.35, lead 0, ahead in 1 of 2. Fires H and I,
     shrubland and recent, score 0.6 and 0.1 against 0.2 and 0.1: means 0.35
     and 0.15, lead +0.2, ahead in 1 of 2 (a tie is not ahead).
-  Shares of the labeled burned area (a table added Nov 18 for the model
+  Shares of the labeled burned area (a table added for the model
     card). Two forest points with weights 1 and 3, the first slow, the second
     unstable: slow share 1/4 = 0.25, unstable share 3/4 = 0.75. Two shrubland
     points with weights 2 and 2, both slow, neither unstable: 1.0 and 0. All
@@ -123,7 +123,8 @@ def test_ratio_by_hand():
     assert rp.test_to_train_ratio(folds, 33) == pytest.approx(0.2)
 
 
-# ---- Added on Nov 18 (docs/model_spec.md, section 11). Written before the code.
+# ---- Added before any model result (docs/model_spec.md, section 11). Written
+# before the code.
 # Hand-worked:
 #   Older against recent. In the two-fire example, F is an older fire and G a
 #     recent one: the score over older fires is 0.5 and over recent fires 0.

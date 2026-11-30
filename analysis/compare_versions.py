@@ -1,7 +1,8 @@
-"""The old-against-new table of Phase 5 (plan brief v13): every reported
-quantity of the archived Nov 8 to 9 results (data/results) beside the rerun on
-corrected data (the results folder of the run, data/results_v2), with three
-flags fixed in the approved plan:
+"""The old-against-new table of the second-round full rerun of the recovery
+analysis: every reported quantity of the archived first-round results
+(data/results) beside the rerun on corrected data (the results folder of the
+run, data/results_v2), with three flags fixed in advance in the written plan
+for the second round of analysis (kept outside the repository):
 
   sign change        the old and new estimates have opposite signs
   5% crossing        the p-value is under 0.05 in one version and not in the other
@@ -25,7 +26,8 @@ Writes comparison.csv (every row), comparison_flags.csv (flagged rows) and
 comparison_headline.csv (H1 to H5 and the year-15 and 2026 shares).
 
 A second comparison against another results folder, written beside the first
-(added Nov 17, 2026, for the results under the registered NDVI screens):
+(added after the change of the NDVI screen rule, for the results under the
+registered NDVI screens):
     RESULTS_DIR=data/results_v2 .venv/bin/python analysis/compare_versions.py \
         --old data/results_v2_registered_screens_2026-11-17 --prefix comparison_registered_screens
 It also lines up the rain model's tables when the old folder has them.
@@ -93,7 +95,7 @@ SPECS = [
           q("M4_rain", p="M4_rain_p"), q("M4_recent", p="M4_recent_p"), q("M2_forest_4"), q("M2_forest_all"), q("M2_shrubland_4"),
           q("M2_shrubland_all"), q("recovered_share"), q("n_points"), q("block_size_m")]),
 ]
-# The rain model's tables (Phase 6), compared when the old folder has them.
+# The rain model's tables, compared when the old folder has them.
 RAIN_SPECS = [
     Spec("rain/rain_model_coefficients.csv", ["version", "label", "term"], [q("estimate", "ci_lo", "ci_hi", "p_wcr")]),
     Spec("rain/h3_robustness.csv", ["row"], [q("beta_per10", "ci_lo", "ci_hi", "p")]),

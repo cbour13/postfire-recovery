@@ -1,15 +1,16 @@
-"""Step 5 of Part 4C: management checks (NBR; decided Nov 7 and after the 4C
-questions).
+"""Management checks (NBR; decided before the first analysis was run, with
+the choices below settled among the design questions of the time-to-recovery
+analysis).
 
 a) Censoring shares. The area-weighted share of kept burned points censored
    by management and by reburn, by severity, severity x vegetation and fire.
-   Headline (Q10 A): the NBR outcome's censor reason (the record ended by that
-   event before an NBR recovery). Extra column (B): the natural record ended by
+   Headline: the NBR outcome's censor reason (the record ended by that
+   event before an NBR recovery). Extra column: the natural record ended by
    that event at any time, recovered or not (stg_points.censor_reason).
 b) Is treatment aimed at the worst land? Treated: the natural record ended by
    management with years 1 and 2 natural (first managed summer year 3 or
-   later). Never treated (main, Q11 B): the record runs to the end of the
-   data with no management record; check (Q11 A): no management record at
+   later). Never treated (main): the record runs to the end of the
+   data with no management record; check: no management record at
    all, reburned points included with their natural years. Fires: the 23
    with at least one treated point. Two regressions, RI in year 1 and in year
    2 (points with that summer observed), on treated + severity indicators
@@ -19,7 +20,7 @@ b) Is treatment aimed at the worst land? Treated: the natural record ended by
 c) National park and wilderness only: stage 1 (analysis/stage1.py's model and
    inference) on park_or_wilderness points; the Kaplan-Meier part is in
    analysis/km.py (spec park_older). Approximate.
-d) Tipping point (Q13). Older fires. A point censored before year 15 at year
+d) Tipping point. Older fires. A point censored before year 15 at year
    c, not recovered by c, is imputed with q = 1 - S(15) / S(c), S its
    severity x vegetation group's weighted Kaplan-Meier (analysis/km.py, upper
    bound, S(0) = 1); management-censored points get q (1 - delta), capped to

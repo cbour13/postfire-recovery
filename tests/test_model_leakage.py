@@ -169,7 +169,7 @@ def test_random_fold_cutoffs_ignore_test_points():
     con.close()
 
 
-# ---- Phase 8 (docs/model_spec.md, section 9): the fold packs of
+# ---- The model validation (docs/model_spec.md, section 9): the fold packs of
 # model/validate_v2.py. Changing everything the held-out fires carry leaves
 # every training-side array identical, for all four labels: the training
 # labels and weights, and each inner split's labels, fitting weights and

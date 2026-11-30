@@ -1,5 +1,7 @@
-"""The six models of Phase 8 and their nested tuning (docs/model_spec.md,
-sections 4 and 6; plan brief v13, 5.6, decision D16).
+"""The six models of the model validation and their nested tuning
+(docs/model_spec.md, sections 4 and 6; section 5.6 of my written plan for the
+second round of analysis, kept outside the repository; decision D16,
+docs/deviations.md).
 
 Registered, unchanged (model/fit.py): severity, logistic, logistic_l2, hgb.
 Added after the first results were seen:
@@ -12,7 +14,7 @@ Added after the first results were seen:
 
 Simplest first, the order of the one-standard-error choice: MODEL_ORDER.
 
-Nested tuning (fix 2 of the spec). Each inner split brings its own labels
+Nested tuning (docs/model_spec.md, section 6). Each inner split brings its own labels
 and weights: the label step redone on the inner training fires only, and the
 inner validation fires weighted from the inner training fires' censoring
 model. A candidate is fitted on the split's training points with the

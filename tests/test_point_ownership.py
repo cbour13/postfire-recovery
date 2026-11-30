@@ -1,12 +1,14 @@
-"""Land ownership of each sample point (Day 3 review).
+"""Land ownership of each sample point (added after the review of the built
+data).
 
 extract/point_ownership.py joins every point to the CAL FIRE public land
-ownership layer (EPSG:3857, reprojected to California Albers as on Day 1) and
-groups Own_Group into four owner groups; a point outside the layer is private.
-Staging carries owner_group and is_forest_service, and the Day 1 rule drops a
+ownership layer (EPSG:3857, reprojected to California Albers as when the
+points were sampled) and groups Own_Group into four owner groups; a point
+outside the layer is private. Staging carries owner_group and
+is_forest_service, and the private-land rule of the point sampling drops a
 forest-fire point outside the public layer (drop_reason private_forest).
-Non-profit conservancy land is in the layer, so Day 1 kept it; it stays kept
-here although its owner_group is private.
+Non-profit conservancy land is in the layer, so the point sampling kept it; it
+stays kept here although its owner_group is private.
 """
 import sys
 from datetime import date
@@ -147,8 +149,8 @@ def test_staging_carries_owner_group(db, point_id, group, is_fs):
     ("FOREST_USFS", True, None),
     ("FOREST_PRIVATE", False, "private_forest"),
     ("FOREST_PRIVATE_CTRL", False, "private_forest"),       # controls too
-    ("FOREST_PRIVATE_DEVELOPED", False, "private_forest"),  # the Day 1 rule is checked first
-    ("FOREST_NONPROFIT", True, None),                       # in the layer: Day 1 kept it
+    ("FOREST_PRIVATE_DEVELOPED", False, "private_forest"),  # the sampling rule is checked first
+    ("FOREST_NONPROFIT", True, None),                       # in the layer: the sampling kept it
     ("SHRUB_PRIVATE", True, None),                          # shrubland fires keep private land
     ("SHRUB_STATE", True, None),
 ])

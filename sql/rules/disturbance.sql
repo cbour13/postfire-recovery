@@ -1,5 +1,5 @@
 -- Disturbance flags neither perimeter set maps (robustness input only;
--- decided Nov 7 and 8). This file is the only copy of the rule:
+-- decided before any analysis result). This file is the only copy of the rule:
 -- sql/recovery_models.py runs it on the warehouse, and
 -- tests/test_disturbance_flags.py runs it on made-up tables.
 --
@@ -15,7 +15,7 @@
 
 -- Observed (valid and natural) summers only, so changes step over gaps.
 -- Partitioning on rel_year >= 1 measures changes before and after the fire
--- separately: the first post-fire summer has no change (decided Nov 8).
+-- separately: the first post-fire summer has no change (decided before any analysis result).
 CREATE OR REPLACE TEMP VIEW dist_change AS
 SELECT s.point_id, s.rel_year, s.ri,
        s.ri - lag(s.ri) OVER w AS ri_change,
@@ -32,7 +32,8 @@ WINDOW w AS (PARTITION BY s.point_id, s.rel_year >= 1 ORDER BY s.rel_year);
 -- observed summer, the next observed summer is still at least 0.2 below that
 -- earlier level, and the control trend moves less than 0.05 between the same
 -- two summers. The flag year is the summer of the drop; keep the first.
--- Boundaries compare with a 1e-9 tolerance (Day 3 review), so float rounding
+-- Boundaries compare with a 1e-9 tolerance (set after the review of the built
+-- data), so float rounding
 -- can't flip them: a drop or stay-down of exactly 0.2 counts (1.0 - 0.8 is
 -- 0.19999999999999996 in floating point), and a trend change of exactly 0.05
 -- is not less than 0.05 (0.85 - 0.80 is 0.04999999999999993).

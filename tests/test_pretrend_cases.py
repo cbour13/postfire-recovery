@@ -1,5 +1,6 @@
 """The Rambachan-Roth case builder (analysis/pretrend.honestdid_cases;
-decided Nov 8): coefficients m(t) - m(-1), pre-fire years -6 to -2, then
+decided during the first analysis): coefficients m(t) - m(-1), pre-fire
+years -6 to -2, then
   years 1, 3 and 5: groups all, forest, shrubland with post-fire years 1-6
   year 10: older fires only (panel groups older, forest_older,
            shrubland_older) with post-fire years 1-10

@@ -1,4 +1,4 @@
-"""Random-effects stage 2 (analysis/stage2_re.py; Part 4C step 0a).
+"""Random-effects stage 2 (analysis/stage2_re.py).
 
 Given tau^2, the random-effects coefficients are weighted least squares with
 weights w_i = 1 / (SE_i^2 + tau^2). Knapp-Hartung variance:

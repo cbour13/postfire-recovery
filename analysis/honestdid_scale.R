@@ -1,6 +1,6 @@
 # Rambachan-Roth relative-magnitudes bounds with the scale taken from a chosen
 # set of pre-fire changes (docs/followup_checks_spec.md, row e; exploratory,
-# added after the results were seen, at Christian's request).
+# added after the results were seen).
 #
 # The registered bounds (analysis/honestdid.R) let each post-fire change in
 # the trend violation be at most Mbar times the largest of all pre-fire

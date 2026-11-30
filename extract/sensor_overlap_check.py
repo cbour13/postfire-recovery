@@ -1,15 +1,16 @@
-"""Day 2, Part A: the sensor overlap check.
+"""The sensor overlap check.
 
 Decides whether Landsat 5 and 7 reflectance should be adjusted to match Landsat 8.
-Decision rule (decided Nov 7, in the plan): measure the gap between sensors in
-summers when both fly, separately for burned and unburned surfaces, and adjust only
-if the gap is bigger than the controls' normal year-to-year noise.
+Decision rule (set before any analysis result, in my original project plan, kept
+outside the repository): measure the gap between sensors in summers when both fly,
+separately for burned and unburned surfaces, and adjust only if the gap is bigger
+than the controls' normal year-to-year noise.
   gap   = median of paired differences (older minus newer sensor), same point, same summer
   noise = median of |value(t) - value(t-1)| for unburned control points, Landsat 8 only
 
 Run from the project folder:  .venv/bin/python -I extract/sensor_overlap_check.py
 
-Steps (numbers follow the Day 2 Part A instructions):
+Steps (numbered as the script's section comments below):
 1. A random 20% of each fire's points (seed 42), burned and control points in proportion.
 2-3. Per-scene NDVI and NBR, then per-sensor summer medians and clear-scene counts,
      sampled at the subset's points in Earth Engine.
@@ -291,7 +292,7 @@ for index in INDICES:
         decision_rows.append({"sensor_pair": "L5-L7", "index": index, "surface": s,
                               "abs_gap": abs(gap["L5-L7", s, index]), "noise": noise[index],
                               "gap_above_noise": over57[s],
-                              "outcome": "needs your attention" if over57[s] else "gap within noise"})
+                              "outcome": "needs a decision" if over57[s] else "gap within noise"})
     if any(over57.values()):
         decisions.append(f"L5-L7 {index}: gap above noise on {[s for s in SURFACES if over57[s]]}")
 decision_table = pd.DataFrame(decision_rows)
@@ -390,5 +391,5 @@ print("\nGaps (older minus newer) and noise:")
 print(summary.round(5).to_string(index=False))
 print("\nDecision rule:")
 print(decision_table.round(5).to_string(index=False))
-print("\nDecisions for you:", decisions or "none")
+print("\nDecisions needed:", decisions or "none")
 print("Retried temporary Earth Engine errors:", retries or "none")

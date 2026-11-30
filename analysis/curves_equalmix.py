@@ -1,24 +1,26 @@
-"""Step 0b of Part 4C: older vs recent recovery curves, standardized to the
-plain average of the two fire groups' severity mixes.
+"""Older vs recent recovery curves, standardized to the plain average of the
+two fire groups' severity mixes.
 
 Same curve points as analysis/curves.py's older vs recent comparison (weighted
 median NBR RI, years 1 to 6, by vegetation group, pooled across severity;
 weight = area weight x censoring weight). Each weight is multiplied by
 (target share of the point's severity class) / (its fire group's share),
 where each group's shares are area-weighted over the panel's year 1-6
-point-years (4B's rule) and the target is the two groups' shares averaged
-with equal weight (decided Nov 8, 4C). 4B standardized to the pooled,
+point-years (the rule of analysis/curves.py) and the target is the two groups'
+shares averaged with equal weight (decided before the time-to-recovery
+analysis was run). analysis/curves.py standardized to the pooled,
 area-weighted mix, which sits near the group that burned more area; this
 target gives both groups equal say.
 
-95% bands: the same plain cluster bootstrap as 4B (33 clusters, 999 draws,
-seed 42); every draw recomputes the shares with each fire's copies.
+95% bands: the same plain cluster bootstrap as analysis/curves.py (33
+clusters, 999 draws, seed 42); every draw recomputes the shares with each
+fire's copies.
 
-Appends curve "older_recent_equal_mix" to data/results/curves.csv (the 4B
-rows are kept unchanged; rerunning replaces only these rows), writes
-data/results/curves_equalmix_shares.csv, and redraws
+Appends curve "older_recent_equal_mix" to data/results/curves.csv (the rows
+of analysis/curves.py are kept unchanged; rerunning replaces only these
+rows), writes data/results/curves_equalmix_shares.csv, and redraws
 docs/figures/curves_older_recent.png with this version
-(analysis/survival_plots.py). Rerunning analysis/curves.py would restore 4B's
+(analysis/survival_plots.py). Rerunning analysis/curves.py would restore its own
 figure and drop these rows, so run this script after it.
 Usage: .venv/bin/python analysis/curves_equalmix.py
 """
@@ -104,7 +106,8 @@ def main():
     print(shares.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
     print(table[["veg_group", "group", "rel_year", "median", "lower", "upper", "n_fires"]]
           .to_string(index=False, float_format=lambda v: f"{v:.3f}"))
-    # The figure is drawn once, by analysis/survival_plots.py (plan brief v13 audit, A28).
+    # The figure is drawn once, by analysis/survival_plots.py (one writer per
+    # figure, after an audit of the code).
 
 
 if __name__ == "__main__":

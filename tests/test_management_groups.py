@@ -1,5 +1,5 @@
 """The targeting test's groups (analysis/management.treatment_groups;
-decided Nov 7 and after the 4C questions, Q11):
+decided before the time-to-recovery analysis was run):
   treated            record ended by management with years 1 and 2 natural
                      (last natural summer >= 2: first managed summer year 3+)
   never (main)       natural to the end of the data and no management record

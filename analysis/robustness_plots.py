@@ -1,4 +1,4 @@
-"""Figures for Part 4D (docs/figures/, listed below).
+"""Figures for the robustness checks (docs/figures/, listed below).
 
 Same palette and helpers as analysis/pretrend_plots.py: forest and
 shrubland take categorical slots 1 and 2; severity uses the blue ramp from
@@ -183,7 +183,7 @@ def main():
     plot_ndvi_severity(curves, steps, FIGURES / "curves_by_severity_ndvi.png")
     plot_both_indices(curves, FIGURES / "ri_both_indices.png")
     # A missing input fails the run instead of leaving an old figure in place
-    # (plan brief v13 audit, A20, A28).
+    # (after an audit of the code).
     plot_landtrendr(pd.read_csv(RESULTS / "landtrendr_points.csv", **READ),
                     pd.read_csv(RESULTS / "landtrendr_agreement.csv", **READ),
                     FIGURES / "landtrendr.png")

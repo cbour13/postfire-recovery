@@ -1,6 +1,7 @@
 """analysis/stage1.py reads the bootstrap block size from the warehouse's
-int_block_size table instead of a typed-in 2,500 m (plan brief v13, D10:
-the registered rule on each build's own data, no hard-coded value). The
+int_block_size table instead of a typed-in 2,500 m (decision D10,
+docs/deviations.md: the registered rule on each build's own data, no
+hard-coded value). The
 one-value check stays: the table carries the block size on every correlogram
 row, so there must be exactly one distinct value.
 """

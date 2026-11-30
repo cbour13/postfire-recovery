@@ -1,5 +1,5 @@
-"""One robustness row without the seven recent fires that fail the written
-screens: ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR and COUNTY
+"""One robustness row without the seven recent fires that fail the older
+fires' written screens: ALAMO, THOMAS, APPLE, RANCH, LAKE, CARR and COUNTY
 (docs/without_seven_spec.md, committed first). Exploratory, added after the
 results were seen; no pass rule, no adjustment. New code only: nothing
 frozen, nothing on the external test's path and no saved result changes.

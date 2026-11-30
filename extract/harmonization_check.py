@@ -1,4 +1,4 @@
-"""Sensor harmonization check, run before the harmonized export (decided Nov 10).
+"""Sensor harmonization check, run before the harmonized export.
 
 Does the Roy et al. (2016) Table 2 OLS transform (extract/harmonize.py) bring
 Landsat 7 NBR in line with Landsat 8?
@@ -14,7 +14,7 @@ clear scenes (the warehouse's valid-summer rule).
 
 Pairs, same point and summer, older sensor minus newer:
   L7 - L8, 2013 to 2021: controls, summers before the point's reburn or
-           management year (the Nov 7 overlap check's rule). Harmonized:
+           management year (the rule of extract/sensor_overlap_check.py). Harmonized:
            Landsat 7 harmonized minus Landsat 8, which is never changed.
   L5 - L7, 1999 to 2011 (both flying): the same controls; both harmonized.
   Burned, L7 - L8, 2013 to 2016: burned points of the older fires, before

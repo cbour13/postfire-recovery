@@ -1,4 +1,4 @@
-# Rambachan-Roth sensitivity bounds for the Day 4 event study (HonestDiD).
+# Rambachan-Roth sensitivity bounds for the first-round event study (HonestDiD).
 #
 # Each case is one group and target year: event-study coefficients relative to
 # year -1 (pre-fire years -6 to -2, then the post-fire years) and their

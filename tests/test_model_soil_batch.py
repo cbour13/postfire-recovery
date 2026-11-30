@@ -1,5 +1,5 @@
-"""The soil batch of the Phase 8 validation (docs/model_spec.md, section 11,
-Nov 18, 2026): relabelling the fits already made for C without soil, adding
+"""The soil batch of the model validation (docs/model_spec.md, section 11):
+relabelling the fits already made for C without soil, adding
 the soil columns to the design, and the extra tasks. Written before the code.
 
 By construction, on a made-up output folder:

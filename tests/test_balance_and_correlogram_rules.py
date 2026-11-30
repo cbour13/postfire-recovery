@@ -1,4 +1,5 @@
-"""Rules decided Nov 8 after the first Part B run.
+"""Rules decided after the first run of the intermediate models, before any
+analysis result.
 
 1. If exact balance leaves a fire with fewer than 100 effective controls, its
    target moves along the straight line toward its controls' mean, just far

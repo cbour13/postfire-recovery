@@ -1,9 +1,11 @@
-"""Hazard model rows and design (analysis/hazard.py; fixes after the Day 4 review).
+"""Hazard model rows and design (analysis/hazard.py; fixes after the review of
+the first analysis).
 
 Rows (point_years): every point, years 1 .. its risk end, the event 1 in the
 recovery year. The recovery year is recovery_upper in the main run and
 recovery_lower in the lower-bound rerun. Weights follow the Kaplan-Meier rule
-(survival.km_weight_matrix; changed by design after the Day 4 review, it was
+(survival.km_weight_matrix; changed by design after the review of the first
+analysis, it was
 the weight at t): row t carries the point's area x censoring weight at the
 next observed summer after t; a recovery's row carries the weight at the
 observed summer after recovery_upper, the summer that confirmed it, in both

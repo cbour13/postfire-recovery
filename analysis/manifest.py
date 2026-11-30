@@ -1,6 +1,7 @@
-"""The manifest every results folder carries (plan brief v13, section 8): the
-git commit and branch, the SHA-256 of each warehouse the results came from,
-the build switches, the date and the package versions.
+"""The manifest every results folder carries (section 8 of the written plan
+for the second round of analysis, kept outside the repository): the git
+commit and branch, the SHA-256 of each warehouse the results came from, the
+build switches, the date and the package versions.
 
 analysis/run_all.py writes it when a run starts and again when it ends. A
 results folder without a manifest, or whose warehouse hashes no longer match

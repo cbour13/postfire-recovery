@@ -1,4 +1,5 @@
-"""Stage 1 and H1/H2 (docs/hypotheses.md; decided Nov 8).
+"""Stage 1 and H1/H2 (docs/hypotheses.md; decided before the first analysis
+was run).
 
 Sample: kept burned points with an observed NBR year-3 RI (ri_y3_nbr).
 Model: weighted least squares of ri_y3 on
@@ -20,7 +21,7 @@ coefficient is reported with its CR1 clustered SE, G/(G-1) x (N-1)/(N-K) with K
 counting the fire dummies. For H1 and H2 the 95% interval inverts the test:
 every b0 whose test of beta = b0 (same Webb draws) has p > 0.05.
 
-Fire-effect SEs (for stage 2's precision weights; decided Nov 8): a
+Fire-effect SEs (for stage 2's precision weights; also decided then): a
 within-fire block bootstrap, 199 draws, seed 42. In each draw every fire
 draws as many of its own 2,500 m blocks (sql/intermediate_models.block_ids,
 EPSG:3310) as it has, with replacement, and the whole stage 1 is refit with
@@ -234,8 +235,8 @@ def statsmodels_check(df, X, beta):
 def read_block_size(con):
     """The build's bootstrap block size from int_block_size: the registered
     correlogram rule on the build's own data, or the fixed value of a
-    robustness build (plan brief v13, D10). The table repeats it on every
-    correlogram row, so there must be exactly one distinct value."""
+    robustness build (decision D10, docs/deviations.md). The table repeats it
+    on every correlogram row, so there must be exactly one distinct value."""
     sizes = [r[0] for r in con.execute(
         "SELECT DISTINCT block_size_m FROM int_block_size ORDER BY 1").fetchall()]
     if len(sizes) != 1:

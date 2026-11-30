@@ -1,6 +1,7 @@
 """analysis/robustness.py stops when a variant's warehouse is missing instead
-of carrying that variant's rows over from an older robustness.csv (plan brief
-v13 audit, A20: nothing systematic stopped a stale read)."""
+of carrying that variant's rows over from an older robustness.csv (the code
+audit at the start of the second round of analysis found that nothing
+systematic stopped a stale read)."""
 import sys
 from pathlib import Path
 from types import SimpleNamespace

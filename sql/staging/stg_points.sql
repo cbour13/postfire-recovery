@@ -1,6 +1,7 @@
 -- One row per sample point: every raw_points column, plus northness, a
 -- severity label, where the point's natural record ends, and its owner group
--- from raw_point_ownership (Day 3 review): forest_service, other_federal,
+-- from raw_point_ownership (added after the review of the built data):
+-- forest_service, other_federal,
 -- state_local or private (outside the public ownership layer, or a
 -- non-profit conservancy or trust).
 --
@@ -10,7 +11,7 @@
 -- by its year is treated as early (Y - 1). The earlier end wins. An event
 -- dated on or before the fire's ignition date is ignored, and one that would
 -- end the record at or after the last summer of data (2026) leaves it whole,
--- with censor_reason 'none' (both Day 3 review).
+-- with censor_reason 'none' (both set after the review of the built data).
 --
 -- References (docs/references_checked.md):
 --   Monitoring Trends in Burn Severity (MTBS), USDA Forest Service, Earth Engine copy: burned
@@ -24,7 +25,7 @@
 CREATE OR REPLACE TABLE stg_points AS
 WITH events AS (
     -- Drop an event (its date and its year) when it is dated on or before
-    -- ignition. Events known only by year are kept; Day 1 checked that their
+    -- ignition. Events known only by year are kept; the sampling step checked that their
     -- years are in or after the ignition year.
     SELECT
         point_id,
@@ -74,7 +75,7 @@ reasons AS (
             WHEN reburn_last IS NULL         THEN 'management'
             WHEN reburn_last < mgmt_last     THEN 'reburn'
             WHEN mgmt_last < reburn_last     THEN 'management'
-            -- Both end the record at the same summer (decided Nov 8): the
+            -- Both end the record at the same summer (decided before any analysis result): the
             -- earlier-dated event gives the reason; same-day and year-only
             -- ties go to management.
             WHEN reburn_date < mgmt_date     THEN 'reburn'
@@ -86,7 +87,7 @@ SELECT
     p.*,
     -- northness = cos(aspect) x sin(slope): 1 on a vertical north face, -1 on
     -- a vertical south face, near 0 on gentle slopes where aspect is
-    -- unreliable. Flat ground faces no direction, so it gets 0 (decided Nov 8).
+    -- unreliable. Flat ground faces no direction, so it gets 0 (decided before any analysis result).
     CASE WHEN p.slope_deg = 0 THEN 0.0
          ELSE cos(radians(p.aspect_deg)) * sin(radians(p.slope_deg)) END AS northness,
     CASE p.severity_class

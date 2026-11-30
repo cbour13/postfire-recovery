@@ -6,8 +6,8 @@
 -- natural record ended). tau_y3 is the fire's partially pooled threshold for
 -- the bin holding year 3. Fire acres come from raw_fires_table, because
 -- stg_fires doesn't carry them. owner_group and is_forest_service come from
--- the public land ownership layer (stg_points; Day 3 review). Private land
--- was removed in forest fires only (Day 1), so private points remain in
+-- the public land ownership layer (stg_points; added after the review of the
+-- built data). Private land was removed in forest fires only (at sampling), so private points remain in
 -- shrubland fires, and in forest fires only on non-profit conservancy land.
 --
 -- rain_y12_pct: mean rain as a percent of the 1991 to 2020 normal over the

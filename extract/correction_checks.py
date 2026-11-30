@@ -1,9 +1,10 @@
-"""The Phase 2 checks, the MODIS tests and the post-Phase-2 diagnostics rerun
-on a band candidate's corrected values, and the candidate judged against the
-committed list of cells the current index-level correction passed (plan
-brief amendment 1, 5.3 and 5.4; analysis/passed_cells.py). No Earth Engine:
-everything comes from the scene export, the candidate's corrected
-point-summer medians, the warehouse and the MODIS series on disk.
+"""The checks of the NBR sensor correction, the MODIS tests and the four MODIS
+diagnostics, rerun on a band candidate's corrected values, and the candidate
+judged against the committed list of cells the current index-level correction
+passed (sections 5.3 and 5.4 of the amendment to my written plan for the
+second round of analysis, kept outside the repository; analysis/passed_cells.py).
+No Earth Engine: everything comes from the scene export, the candidate's
+corrected point-summer medians, the warehouse and the MODIS series on disk.
 
   (a) Other years: Landsat 7 and 8 pairs 2017 to 2021 (the calibration's pair
       rules), the Landsat 7 scenes mapped by the candidate's 7 to 8 lines,
@@ -16,13 +17,15 @@ point-summer medians, the warehouse and the MODIS series on disk.
   (d) Landsat 8 against 9, 2022 to 2026: no map; both normalized for the
       normalized candidates; gap by group (0.005) and fifth (0.01), NBR and
       NDVI.
-  MODIS Test 1 and 2 (extract/modis_check.py) and the four diagnostics
-      (analysis/modis_diagnostics.py), for NBR and NDVI, with the Landsat
+  MODIS Test 1 (the Landsat-minus-MODIS step at the 2012 to 2013 sensor
+      switch) and Test 2 (the Landsat 5 share), both in extract/modis_check.py,
+      and the four diagnostics (analysis/modis_diagnostics.py), for NBR and
+      NDVI, with the Landsat
       means over kept controls (natural and valid that summer) taken from the
       candidate's corrected medians; raw means from the stored values.
   The list: each listed cell's statistic for the candidate, its excess beyond
       the cell's limit (analysis/passed_cells.excess) and the verdict (at most
-      one miss of at most 0.001; Christian, Nov 13).
+      one miss of at most 0.001, set before any band fit).
 """
 import sys
 from pathlib import Path

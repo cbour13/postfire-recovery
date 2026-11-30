@@ -1,6 +1,7 @@
-"""The integrity gate (plan brief amendment 1, section 4): the stored summer
-medians of raw_point_summer rebuilt from the exported scenes with the
-original export's rules, and compared.
+"""The integrity check, which stops the run on any mismatch (section 4 of the
+amendment to my written plan for the second round of analysis, kept outside
+the repository): the stored summer medians of raw_point_summer rebuilt from
+the exported scenes with the original export's rules, and compared.
 
 Rules reproduced from extract/ndvi_annual.py: a summer's scenes come from
 Landsat 5 and 7 through 2011, 7 alone in 2012, 8 from 2013, 8 and 9 from
@@ -9,10 +10,10 @@ are present; NDVI uses the Landsat 5 and 7 red and NIR adjusted with the
 coefficients in extract/harmonize.py ("ols", the Earth Engine tutorial's
 ETM+ to OLI numbers from a different Roy 2016 paper), Landsat 8 and 9
 unadjusted; NBR is always unadjusted; the summer value is the median over the
-clear scenes. This adjustment appears only here and in builds 6 and 10,
-where old data are reproduced (Christian, Nov 13).
+clear scenes. This adjustment appears only here and in robustness builds 6
+and 10 (stored NDVI), where old data are reproduced.
 
-Gate: clear_scenes and the per-satellite counts must match exactly, ndvi and
+The check: clear_scenes and the per-satellite counts must match exactly, ndvi and
 nbr within 1e-6, for every stored point-summer. The even-count median
 convention (lower middle, upper middle, or their mean) is the one that
 matches every even-count point-summer; if none does, or any row mismatches,

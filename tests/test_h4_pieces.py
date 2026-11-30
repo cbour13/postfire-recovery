@@ -1,6 +1,6 @@
-"""analysis/h4.py's pieces that had no known-answer test (plan brief v13
-audit, A25): outcome(), share_difference(), pipeline_p() and the estimate
-part of test_h4().
+"""analysis/h4.py's pieces that had no known-answer test (a finding of the
+code audit at the start of the second round of analysis): outcome(),
+share_difference(), pipeline_p() and the estimate part of test_h4().
 
 Hand-worked:
   outcome: statuses recovered_by_15, not_recovered_by_15, spans_15,

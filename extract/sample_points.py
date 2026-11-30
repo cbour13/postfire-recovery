@@ -124,7 +124,7 @@ print(f"\nSaved {len(fire_table)} fires to {OUTPUT_CSV}")
 
 
 # ---------------------------------------------------------------------------
-# Day 1, Part B: sample burned and control points, then describe every point.
+# Sample burned and control points, then describe every point.
 #
 # 2. Burned points: 250 per MTBS severity class 1 to 4 inside each fire's
 #    burned_sampling_area, on pixels that were never surface water.
@@ -175,7 +175,8 @@ PIXEL_HA = 0.09                 # one 30 m pixel
 NLCD_YEAR = {"recent": "2016", "older": "2001"}
 GAP_DAYS = 30
 FACTS_BURN_CODES = ["1111", "1112", "1113"]
-PARK_WILDERNESS = [("Fee", "NP"), ("Designation", "WA")]   # PAD-US (FeatClass, Des_Tp), decided Nov 7
+# PAD-US (FeatClass, Des_Tp), decided before any analysis result
+PARK_WILDERNESS = [("Fee", "NP"), ("Designation", "WA")]
 INSIDE_TOLERANCE_M = 22         # half a 30 m pixel's diagonal
 POINT_COLUMNS = [
     "point_id", "event_id", "fire_name", "fire_group", "veg_group", "ignition_date", "is_control",
@@ -220,7 +221,8 @@ def is_generic_management(method, equipment):
 
 
 def repair(layer, name):
-    """Fix invalid shapes with make_valid ("structure" keeps overlapping ground), as in Part A."""
+    """Fix invalid shapes with make_valid ("structure" keeps overlapping ground), as in
+    extract/prepare_sampling_areas.py."""
     invalid = layer.geometry.notna() & ~layer.geometry.is_valid
     layer.loc[invalid, "geometry"] = layer.loc[invalid, "geometry"].make_valid(method="structure", keep_collapsed=False)
     print(f"{name}: repaired {invalid.sum()} invalid shapes with make_valid")
@@ -234,7 +236,8 @@ def polygonal(geom):
 
 
 def keep_polygons(layer, name):
-    """After make_valid, keep only polygon parts; drop records with none left, as in Part A."""
+    """After make_valid, keep only polygon parts; drop records with none left, as in
+    extract/prepare_sampling_areas.py."""
     mixed = ~layer.geometry.geom_type.isin(["Polygon", "MultiPolygon"])
     geometry = layer.geometry.copy()
     geometry[mixed] = [shapely.Polygon() if g is None else polygonal(g) for g in geometry[mixed]]
@@ -245,7 +248,7 @@ def keep_polygons(layer, name):
 
 
 def read_frap(layer, date_field, source):
-    """One CAL FIRE layer as combined-layer records, exactly as in Part A."""
+    """One CAL FIRE layer as combined-layer records, exactly as in extract/prepare_sampling_areas.py."""
     frap = gpd.read_file(FRAP_GDB, layer=layer, columns=[date_field, "YEAR_"], engine="pyogrio", fid_as_index=True)
     frap = keep_polygons(repair(frap.to_crs(CA_ALBERS), f"CAL FIRE {layer}"), f"CAL FIRE {layer}")
     return gpd.GeoDataFrame({
@@ -421,7 +424,7 @@ points["dist_to_edge_m"] = np.nan
 points.loc[burned_rows, "dist_to_edge_m"] = shapely.distance(
     points.geometry[burned_rows].to_numpy(), edges.loc[points.loc[burned_rows, "event_id"]].to_numpy())
 
-# The combined perimeter layer, rebuilt exactly as in Step 0 (Part A, step 3).
+# The combined perimeter layer, rebuilt exactly as in extract/prepare_sampling_areas.py (its step 3).
 print("\n5. Combined perimeter layer, rebuilt as in prepare_sampling_areas.py")
 mtbs_layer = keep_polygons(repair(gpd.read_file(MTBS_CA_GPKG).to_crs(CA_ALBERS), "MTBS"), "MTBS")
 mtbs_start = pd.to_datetime(mtbs_layer["Ig_Date"], unit="ms").dt.normalize()
@@ -474,7 +477,7 @@ latest_earlier = earlier.groupby("point")["record_year"].max()
 points.loc[latest_earlier.index, "prev_fire_year"] = latest_earlier.to_numpy()
 undated_same_year = pairs.loc[~dated & (pairs["year"] == pairs["ignition"].dt.year), "point"].nunique()
 
-# Management: the earliest FACTS record counted as management in the approved code table
+# Management: the earliest FACTS record counted as management in the FACTS code table
 # that covers the point and was completed on or after ignition. Generic codes count only
 # when their METHOD or EQUIPMENT shows physical work.
 codes = pd.read_csv(FACTS_CODES_CSV, dtype=str)
@@ -504,7 +507,7 @@ points.loc[first_managed["point"], "mgmt_year"] = first_managed["completed"].dt.
 points.loc[first_managed["point"], "mgmt_code"] = first_managed["ACTIVITY_CODE"].to_numpy()
 points.loc[first_managed["point"], "mgmt_category"] = first_managed["ACTIVITY_CODE"].map(category_of).to_numpy()
 
-# Park or wilderness: PAD-US Fee NP or Designation WA (decided Nov 7).
+# Park or wilderness: PAD-US Fee NP or Designation WA (decided before any analysis result).
 padus = gpd.read_file(PADUS_GDB, layer=PADUS_LAYER, columns=["FeatClass", "Des_Tp"], where="Des_Tp IN ('NP', 'WA')",
                       mask=read_mask(PADUS_GDB, PADUS_LAYER, fire_shapes), engine="pyogrio")
 padus = padus[[(c, d) in PARK_WILDERNESS for c, d in zip(padus["FeatClass"], padus["Des_Tp"])]]

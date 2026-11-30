@@ -1,4 +1,4 @@
-"""Where the Day 1 and Day 2 extraction scripts read their fire list and write
+"""Where the extraction scripts read their fire list and write
 their outputs (docs/freeze.md).
 
 With no PIPELINE_ variable set, every path is the one the scripts have always
@@ -10,7 +10,7 @@ so the 36-fire pipeline is unchanged. The external-test entry point
   PIPELINE_FIRES  its fire list, in extract/fires.csv's columns.
 The input layers (MTBS perimeters, CAL FIRE, FACTS, land ownership, PAD-US,
 the California boundary) are always read from the project's data/external/,
-and the approved FACTS code table from data/interim/; both are frozen inputs
+and the FACTS management code table from data/interim/; both are frozen inputs
 and never written by a run.
 """
 import os

@@ -1,6 +1,6 @@
 -- The study's fixed sizes: 36 fires, 72,000 points (2,000 per fire) and
 -- 1,528,000 point-summers, carried unchanged from the raw tables to staging
--- and the fire mart (plan brief v13 audit, A11). Returns the tables whose
+-- and the fire mart (added after an audit of the code). Returns the tables whose
 -- count differs.
 WITH counts AS (
     SELECT 'raw_fires_table' AS table_name, count(*) AS rows, 36 AS expected FROM raw_fires_table

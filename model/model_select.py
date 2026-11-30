@@ -1,5 +1,6 @@
-"""The two-step choice of Phase 8 (docs/model_spec.md, section 7; plan brief
-v13, 5.6 item 4), on the primary score.
+"""The two-step choice of the model validation (docs/model_spec.md, section 7;
+section 5.6, item 4, of my written plan for the second round of analysis, kept
+outside the repository), on the primary score.
 
 1. Within a model: the smallest feature set, in the order A, B, C, whose mean
    is within one corrected standard error of that model's best set.

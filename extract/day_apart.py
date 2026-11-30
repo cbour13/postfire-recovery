@@ -1,4 +1,5 @@
-"""The day-apart check (plan brief amendment 1, 5.4). Chen et al. (2024) fit
+"""The day-apart check (section 5.4 of the amendment to my written plan for the
+second round of analysis, kept outside the repository). Chen et al. (2024) fit
 their band lines on Landsat 7 and 8 observations acquired one day apart; this
 project fits on same-summer medians. The check counts observations of the
 same point by Landsat 7 and Landsat 8 within one day of each other, 2013 to
@@ -7,8 +8,9 @@ same point by Landsat 7 and Landsat 8 within one day of each other, 2013 to
 Landsat 7 to 8 lines on those scene pairs and reports their held-out gaps
 beside the main fit's: lines fitted on the day-apart pairs of the other
 clusters (or years), the held-out summer-median pairs evaluated exactly as in
-the main fit (T1, T2, T3, T4 on NBR and NDVI). It does not change the
-selection.
+the main fit (T1 to T4 of extract/band_calibration.py: leave one inference
+cluster out, leave one year out, burned points by years since fire, fifths of
+the level; on NBR and NDVI). It does not change the selection.
 
 Run from the project folder (after extract/band_calibration.py):
     .venv/bin/python -I extract/day_apart.py [--candidate NAME]

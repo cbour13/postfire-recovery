@@ -1,8 +1,10 @@
-"""analysis/passed_cells.py (plan brief amendment 1, 5.4): the list of every
-Phase 2 test and diagnostic cell that the current index-level NBR correction
-passed, read from the saved tables and committed before any band fit. A band
-candidate must pass every listed cell, missing at most one by no more than
-0.001 beyond its limit (Christian, Nov 13). Written before the code.
+"""analysis/passed_cells.py (the amendment to the written plan for the second
+round of analysis, kept outside the repository, section 5.4): the list of
+every test and diagnostic cell of the NBR correction checks that the current
+index-level NBR correction passed, read from the saved tables and committed
+before any band fit. A band candidate must pass every listed cell, missing at
+most one by no more than 0.001 beyond its limit (a rule set before any band
+fit). Written before the code.
 
 Hand-worked on toy tables:
   check (a): 2017 forest mapped mean -0.001 (raw -0.012) passes; 2017

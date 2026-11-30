@@ -30,10 +30,12 @@ CASES = {
     "B2": (False, {2008: {"clear_scenes": 2}}),
     "B3_NBR": (False, {2008: {"nbr": -0.01}}),
     "B3_NDVI": (False, {2008: {"ndvi": -0.01}}),
-    # Extra case from the brief: "a point with any baseline summer at or below 0 is dropped".
+    # Extra case from the original project plan (kept outside the repository):
+    # "a point with any baseline summer at or below 0 is dropped".
     "B3_NBR_ZERO": (False, {2008: {"nbr": 0.0}}),
-    # Confirmed after the Day 3 review: failing only on NDVI (a baseline NDVI of
-    # exactly 0, every NBR value fine) drops the point from both analyses.
+    # Confirmed after the review of the built data: failing only on NDVI (a
+    # baseline NDVI of exactly 0, every NBR value fine) drops the point from
+    # both analyses.
     "B3_NDVI_ZERO_ONLY": (False, {2008: {"ndvi": 0.0}}),
     "S1_LOW": (False, {y: {"ndvi": 0.19} for y in WINDOW}),
     # Exactly 0.20: 2004 is a gap (and would pull the mean down if counted);

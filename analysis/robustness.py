@@ -1,4 +1,4 @@
-"""Part 4D: robustness checks of the main set (decided after the 4D questions).
+"""Robustness checks of the main set (decided after the 4D questions).
 
 The main set, recomputed under each check (exploratory: 999 Webb draws, no
 Holm adjustment):
@@ -16,24 +16,26 @@ Holm adjustment):
 
 A check is a Variant: the index, the warehouse, a prepare step that changes
 the inputs (points, their post-fire summers, the control-summers behind the
-thresholds, the fires), how thresholds are set ("estimate": Day 3's
-binned_thresholds on the variant's control-summers, which re-estimates each
-fire's own threshold and re-pools; "common": one threshold per bin for every
-fire), and the censoring weights ("saved": analysis/ipcw.py's; "refit": the
+thresholds, the fires), how thresholds are set ("estimate": the warehouse
+build's binned_thresholds on the variant's control-summers, which re-estimates
+each fire's own threshold and re-pools; "common": one threshold per bin for
+every fire), and the censoring weights ("saved": analysis/ipcw.py's; "refit": the
 same model refitted on the variant's points and RI, whose prev_ri covariate
 changes with the index). The recovery rule is sql/rules/recovery.sql,
 rerun on the variant's summers and thresholds.
 
-The main specification (MAIN) reproduces 4B and 4C exactly
-(tests/test_robustness.py).
+The main specification (MAIN) reproduces the main results of stage 1, stage 2,
+the Kaplan-Meier shares and H4 exactly (tests/test_robustness.py).
 
-Checks (letters as in the 4D brief):
+Checks (lettered as in the written plan for these checks, kept outside the
+repository):
   a  NDVI recovery index (NDVI thresholds and censoring weights)
   b  each point's own pre-fire baseline, no control adjustment:
      NBR(t) / NBR(pre), thresholds from the controls' same ratio; main NBR
      censoring weights (M2, M3)
-  c  controls only 2 to 5 km from the perimeter: Day 3 Part B (weights,
-     trends, RI) rerun on those controls, block size kept; weights refitted
+  c  controls only 2 to 5 km from the perimeter: the warehouse build's
+     control models (weights, trends, RI) rerun on those controls, block
+     size kept; weights refitted
   d  reburned points dropped entirely (any reburn record); main censoring
      weights kept: refitted without reburned points, every censoring event is
      a management record, which FACTS has only on Forest Service land, so the
@@ -59,11 +61,14 @@ Checks (letters as in the 4D brief):
      the same years; thresholds re-estimated; weights refitted
   k  one common threshold per bin: the weighted 10th percentile of all
      fires' control-summers, no fire-specific part (M2, M3)
-  l  rows copied from 4B and 4C: Huber, Conley, one threshold per fire,
-     vegetation-blind
+  l  rows copied from the stage 1 checks (labels ending ", 4B": Huber,
+     Conley) and from the time-to-recovery checks (labels ending ", 4C": one
+     threshold per fire, vegetation-blind)
   f  (sensor switch) is in analysis/sensor_switch.py.
 
-Rows added for the Phase 5 rerun (plan brief v13, 5.4; amendment 1, 5.6):
+Rows added for the second-round full rerun (section 5.4 of the written plan
+for the second round of analysis and section 5.6 of its amendment, both kept
+outside the repository):
   one row per robustness build, the main set on that build's own warehouse
   with the censoring weights refitted and its own block size: era-consistent
   cutoffs on the corrected scale (build 1), registered cutoffs on the
@@ -72,12 +77,12 @@ Rows added for the Phase 5 rerun (plan brief v13, 5.4; amendment 1, 5.6):
   builds 6 and 10 in one since the main NBR is the index-level line (the NDVI
   index on that build), the corrections on forest fires only (7, NBR and
   NDVI rows), and the trend-fit cutoffs 0.03 and 0.05 (8, 9).
-  ndvi_without_large_changes (added by Christian on Nov 16 after the build):
+  ndvi_without_large_changes (added after the corrected warehouse was built):
   the NDVI index with the kept points left out that have a corrected-minus-
   stored NDVI change over 0.10 in a baseline or status-deciding summer
   (analysis/ndvi_change_check.py lists them); burned ones leave the sample,
-  controls leave the weights, trends, recovery indexes and thresholds (Day 3
-  Part B rerun on the remaining points).
+  controls leave the weights, trends, recovery indexes and thresholds (the
+  warehouse build's control models rerun on the remaining points).
 Every row also reports the kept burned and control points of its warehouse,
 and, for older fires, the share recovered by year 15 and the share not
 recovered by 2026 by vegetation group and severity (M2_*, notrec2026_*).
@@ -138,8 +143,9 @@ def trend_means(trends):
 def six_summer_baselines(pre, idx):
     """B6 per point: the geometric mean of the index over valid summers -6..-1
     whose value is above 0. For NBR inclusion reads the original value, nbr_raw
-    (plan brief v13, D8); for NDVI it reads the corrected value itself
-    (Christian's ruling of Nov 17, 2026). In general: inclusion on <idx>_raw
+    (decision D8, docs/deviations.md); for NDVI it reads the corrected value
+    itself (a change made after the full rerun, once the NDVI screens had
+    moved to the corrected NDVI). In general: inclusion on <idx>_raw
     when the frame has that column, else on the index. pre: point_id,
     rel_year, valid, <idx> and, for NBR, nbr_raw (six_summer_pre_fire)."""
     included = pre[f"{idx}_raw"] if f"{idx}_raw" in pre else pre[idx]
@@ -207,7 +213,8 @@ def prior_fire_10_15(ignition_year, prev_fire_year, years=PRIOR_FIRE_YEARS):
 
 def kept_rows(previous, variant, warehouse_name):
     """h: a variant's rows from a previous robustness.csv, with a note; empty
-    when there are none. No longer used by main() (plan brief v13, Phase 1):
+    when there are none. No longer used by main() (since the technical fixes
+    after an audit of the code):
     a missing warehouse now stops the run instead of carrying old rows over."""
     if previous is None or "variant" not in previous:
         return pd.DataFrame()
@@ -336,10 +343,10 @@ def own_baseline(inp, con):
 
 
 def part_b_on(inp, con, pts, sub):
-    """Day 3 Part B (sql/intermediate_models.py: control weights, trends,
-    recovery indexes) rerun on a subset of the kept points; returns the
-    variant's post-fire summers, the control-summers behind the thresholds
-    and the balance table. pts: every kept point; sub: the rows of it to use."""
+    """The warehouse build's control models (sql/intermediate_models.py:
+    control weights, trends, recovery indexes) rerun on a subset of the kept
+    points; returns the variant's post-fire summers, the control-summers
+    behind the thresholds and the balance table. pts: every kept point; sub: the rows of it to use."""
     weights, _, balance = im.fit_control_weights(sub)
     summers = im.load_point_summers(con)
     summers = summers[summers["point_id"].isin(set(sub["point_id"]))]
@@ -360,8 +367,9 @@ def part_b_on(inp, con, pts, sub):
 
 
 def controls_2_5km(inp, con):
-    """c: Day 3 Part B (sql/intermediate_models.py) on burned points and the
-    controls at least INNER_KM from their fire's perimeter."""
+    """c: the warehouse build's control models (sql/intermediate_models.py) on
+    burned points and the controls at least INNER_KM from their fire's
+    perimeter."""
     import geopandas as gpd
     pts = im.load_kept_points(con)
     ctrl = pts[pts["is_control"]]
@@ -388,8 +396,8 @@ def read_listed_points(path=NDVI_POINTS_CSV):
 
 
 def without_listed_points(inp, con):
-    """The listed points left out everywhere (Christian's row of Nov 16, added
-    after the build): burned ones leave the sample, controls leave the
+    """The listed points left out everywhere (a row added after the corrected
+    warehouse was built): burned ones leave the sample, controls leave the
     weights, trends, recovery indexes and thresholds."""
     listed = read_listed_points()
     pts = im.load_kept_points(con)
@@ -422,10 +430,11 @@ def disturbance(inp, con):
 
 def six_summer_pre_fire(con):
     """Kept points' pre-fire summers for check j. The frame carries nbr_raw,
-    so NBR's inclusion (a value above 0) reads the original NBR (plan brief
-    v13, D8). It carries no stored NDVI: NDVI's inclusion reads the corrected
-    NDVI (Christian's ruling of Nov 17, 2026, after the NDVI screens moved to
-    the corrected NDVI; until then this query passed ndvi_stored as ndvi_raw)."""
+    so NBR's inclusion (a value above 0) reads the original NBR (decision D8,
+    docs/deviations.md). It carries no stored NDVI: NDVI's inclusion reads the
+    corrected NDVI (a change made after the full rerun, once the NDVI screens
+    had moved to the corrected NDVI; until then this query passed ndvi_stored
+    as ndvi_raw)."""
     return con.execute("""
         SELECT s.point_id, s.rel_year, s.valid AND s.is_natural AS valid, s.nbr, s.nbr_raw, s.ndvi,
                k.baseline_nbr, k.baseline_ndvi
@@ -664,8 +673,8 @@ VARIANTS = [
             weights="refit"),
     Variant("k", "common_threshold", "one common threshold per bin", thresholds="common",
             parts=("M2", "M3"), draws=9999),
-    # One row per robustness build (plan brief v13, 5.4; amendment 1, 5.6); the
-    # NBR screens of build 3 are the two h rows above.
+    # One row per robustness build (section 5.4 of the second-round written plan
+    # and 5.6 of its amendment); the NBR screens of build 3 are the two h rows above.
     Variant("build 1", "era_consistent_cutoffs", "era-consistent cutoffs on the corrected scale",
             warehouse=ROOT / "data" / "warehouse_screens-translated.duckdb", weights="refit"),
     Variant("build 2", "registered_cutoffs_corrected", "registered cutoffs on the corrected scale",
@@ -769,7 +778,7 @@ def reburn_targeting(con, inp, pts):
 def main():
     path = RESULTS / "robustness.csv"
     # Every variant's warehouse must exist: rows are never carried over from an
-    # older robustness.csv (plan brief v13 audit, A20), so a build that is
+    # older robustness.csv (a fix after an audit of the code), so a build that is
     # missing stops the run before anything is computed.
     missing = [v for v in VARIANTS if not v.warehouse.exists()]
     if missing:

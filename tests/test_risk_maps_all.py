@@ -1,8 +1,8 @@
-"""Risk maps for all 56 fires (docs/risk_map_predictions_spec.md, Nov 26; new
-work added after the results). Written before analysis/risk_maps_all.py and
+"""Risk maps for all 56 fires (docs/risk_map_predictions_spec.md; new work
+added after the results). Written before analysis/risk_maps_all.py and
 the new parts of extract/risk_map_pixels.py.
 
-Christian's rulings of Nov 26:
+Chosen before the code was written:
   predictions  external fires: the frozen fit; training fires: the mean of the
                five held-out fits of the in-sample check (default) and the
                frozen fit (in-sample), both written
@@ -182,8 +182,8 @@ def test_point_properties():
     assert ex["risk_out_of_sample"] == 0.2 and ex["slow"] == 1 and ex["label_weight"] == 2.5 and ex["labeled"] is True
 
 
-# ============================================================ Nov 28 (spec addendum)
-"""Written before the Nov 28 code (addendum A2 to A6 of
+# ============================================================ spec addendum
+"""Written before the code for addendum A2 to A6 (sections of
 docs/risk_map_predictions_spec.md). Hand-worked:
   validation fit  one binary column x; training rows 0 to 7: x = 0,0,0,0,1,1,1,1,
                   y = 1,0,0,0,1,1,1,0, weights 2,1,1,1,1,1,1,1. An unpenalized

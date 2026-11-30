@@ -1,4 +1,4 @@
-"""Tipping point for management censoring (analysis/management.py, step 5d).
+"""Tipping point for management censoring (analysis/management.py).
 
 A point censored before year 15 at year c, not recovered by c, is imputed
 with q = P(recovered by 15 | not by c) = 1 - S(15) / S(c) from its severity x

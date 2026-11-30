@@ -1,5 +1,5 @@
-"""The demo page's data build (demo/build_demo_data.py; Christian's request
-and decisions of Nov 28, added after the results). Written before the code.
+"""The demo page's data build (demo/build_demo_data.py; added after the
+results). Written before the code.
 
 Hand-worked:
   budgets       5% to 50% in steps of 1: 46 budgets, 0.05 first, 0.50 last,
@@ -16,7 +16,7 @@ Hand-worked:
                 "0.4137248635107887": equal; 0.41372486351079 against it:
                 not equal (they differ at the 14th significant digit);
                 blank against blank: equal; 0.25 against blank: not equal.
-                Christian's rule of Nov 29: equal within 1e-15. 0.25 + 8e-16
+                A later rule: equal within 1e-15. 0.25 + 8e-16
                 against "0.25": equal; 0.25 + 2e-15: not equal; the 1.3e-15
                 gap of the pair above: not equal.
   score image   risks 0.125, 0.12499, 0.5 (float32) and -9999: grey
@@ -114,7 +114,7 @@ def test_outline_with_a_hole():
 
 
 def test_download_split():
-    """Nov 29 (Christian, item 3): the hover file loads on the first hover or
+    """Added later: the hover file loads on the first hover or
     tap. Files of 10 (rank), 5 (rank, frozen), 7 (display, frozen), 100
     (hover), 1 (map.json, never loaded) and 3 (counter) bytes: on choosing
     10 + 3 = 13; frozen version 5 + 7 = 12; first hover 100."""
@@ -124,7 +124,7 @@ def test_download_split():
 
 
 def test_label_disagreement():
-    """Nov 29 (item 2, the 3.4%): final labels 1, 0, 1, 0. Fold A holds out
+    """Added later (the page's 3.4%): final labels 1, 0, 1, 0. Fold A holds out
     points 0 and 1 with fold labels 1, 1 (point 1 differs); fold B holds out
     points 2 and 3 with fold labels 0, 0 (point 2 differs): 2 of 4
     point-repeats differ."""

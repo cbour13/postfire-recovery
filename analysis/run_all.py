@@ -1,32 +1,34 @@
 """One script that reruns every stage of the recovery analysis in order into
-the rerun's results folder (plan brief v13, Phase 5): censoring weights, both
+the rerun's results folder (the second-round full rerun): censoring weights, both
 regression stages and their checks, curves, pre-trend tests and bounds, time
 to recovery, hazard models, H4, the NDVI check, H1 to H5 with Holm, the
 management checks, the sensor-switch check, the robustness table on every
 build, the LandTrendr cross-check on raw and on corrected inputs, the plots,
-and the old-against-new table. Same code, seeds and draw counts as the Nov 8
-to 9 run (analysis/config.py).
+and the old-against-new table. Same code, seeds and draw counts as the
+first-round run (analysis/config.py).
 
-Added in Phase 9 (Nov 22), so that one command reruns everything from the
-warehouses to every result file: the rain model (Phase 6), the NDVI change
-check, the exploratory checks (followup_checks, followup_checks_2, bar_scale,
-without_seven), the model (Phase 8: validation, soil batch, report, split
-checks, explanation, final fits) and the comparison with the Nov 17 folder.
+Added later, after the results, so that one command reruns everything from
+the warehouses to every result file: the rain model, the NDVI change check,
+the exploratory checks (followup_checks, followup_checks_2, bar_scale,
+without_seven), the model (validation, soil batch, report, split checks,
+explanation, final fits) and the comparison with the results under the
+registered NDVI screens (data/results_v2_registered_screens_2026-11-17).
 Not rerun here, because they come before the warehouses: the sensor
 calibration and its checks (nbr_checks, band_calibration, scene_integrity)
 and the builds summary.
 
-The scripts added in Phase 9 write to data/results_v2 under the project
+The scripts added then write to data/results_v2 under the project
 folder whatever --results says, so a rerun beside the saved results runs in
 a separate git worktree (whose data/results_v2 is its own).
 
 Each step is one of the existing scripts, run as its own process with
 RESULTS_DIR and FIGURES_DIR set (analysis/result_paths.py), so nothing is
 written to data/results or docs/archive/figures_v1. The figures go to
-docs/figures (docs/figures_v2 until Nov 23). A step that exits non-zero stops the
-run; --from resumes at a step. Before the first step the run checks that every
-warehouse still has the SHA-256 recorded when the builds were summarised
-(data/results_v2/builds/manifest.json) and refuses to run on a stale one.
+docs/figures (docs/figures_v2 before a later clean-up). A step that exits
+non-zero stops the run; --from resumes at a step. Before the first step the
+run checks that every warehouse still has the SHA-256 recorded when the
+builds were summarised (data/results_v2/builds/manifest.json) and refuses to
+run on a stale one.
 
 The results folder gets logs/<step>.log, run_log.csv (step, exit code,
 seconds) and manifest.json (git commit, warehouse hashes, the steps run).
@@ -70,7 +72,7 @@ STEPS = [
     step("stage1_checks"),
     step("stage2"),
     step("stage2_re"),
-    step("rain_measures"),                      # Phase 9: run by hand since Phase 6
+    step("rain_measures"),                      # added to this run later; run on its own before
     step("rain_model"),
     step("curves"),
     step("curves_equalmix"),
@@ -79,13 +81,13 @@ STEPS = [
     step("hazard"),
     step("h4"),
     step("ndvi_check"),
-    step("ndvi_change_check"),                  # Phase 9: robustness reads its point list
+    step("ndvi_change_check"),                  # added later; robustness reads its point list
     step("holm"),
     step("management"),
     step("sensor_switch"),
     step("stage_summary"),
     step("robustness"),
-    step("followup_checks"),                    # Phase 9: the exploratory checks of Nov 18, 21 and 22
+    step("followup_checks"),                    # added later: the exploratory checks added after the results
     step("followup_checks_2"),
     step("bar_scale"),
     step("landtrendr_saved_raw_inputs", "analysis/landtrendr.py", "--from-saved"),
@@ -96,7 +98,7 @@ STEPS = [
     step("curves_plots"),
     step("survival_plots"),
     step("robustness_plots"),
-    # Phase 9: the model (Phase 8), in the order it ran on Nov 18
+    # added to this run later: the model validation, in the order it first ran
     step("model_regions", "model/regions.py"),
     step("model_build_features", "model/build_features.py"),
     step("model_prepare", "model/validate_v2.py", "--prepare"),
@@ -110,7 +112,7 @@ STEPS = [
     step("model_checks_report", "model/checks_v2.py", "--report"),
     step("model_final_fit", "model/final_fit.py"),
     step("model_final_fit_comparison", "model/final_fit.py", "--comparison"),
-    step("without_seven"),                      # Phase 9: reads the model's tables
+    step("without_seven"),                      # added later; reads the model's tables
     step("compare_registered_screens", "analysis/compare_versions.py",
          "--old", "data/results_v2_registered_screens_2026-11-17", "--prefix", "comparison_registered_screens"),
     step("compare_versions"),

@@ -1,5 +1,5 @@
 """Landsat 7 to Landsat 8 NBR calibration from this project's own data
-(decided Nov 10, after Roy et al.'s functions failed the harmonization check).
+(decided after Roy et al.'s functions failed the harmonization check).
 
 1. Calibration data: all 36 fires, control and burned points, summers 2013 to
    2016. Landsat 7 and Landsat 8 summer-median NBR and NDVI, each sensor on
@@ -193,7 +193,7 @@ def landsat5_gate(gaps, limit=GROUP_LIMIT):
 def validation_pass(groups, fifths, group_at_most=False):
     """groups: vegetation group -> (held-out mean gap, raw mean gap); fifths: the
     held-out mean gap per fifth. The group limit is strict (under 0.005), or with
-    group_at_most 0.005 or less (the Landsat 5 to 7 rule, Nov 11). Returns
+    group_at_most 0.005 or less (the Landsat 5 to 7 rule). Returns
     (passed, list of failures)."""
     failures = []
     for g, (held, raw) in groups.items():
@@ -337,9 +337,9 @@ def main(reuse_values=False):
                        "summers": "2013-2016"}]).to_csv(MAP_CSV, index=False)
         print(f"\nPOOLED LINE PASSES: wrote the map to {MAP_CSV.relative_to(ROOT)}")
     elif verdicts["per-group lines"]:
-        print("\nPOOLED LINE FAILS, PER-GROUP LINES PASS: stop and ask (no map written)")
+        print("\nPOOLED LINE FAILS, PER-GROUP LINES PASS: a decision is needed (no map written)")
     else:
-        print("\nBOTH FAIL: stop and report (no map written)")
+        print("\nBOTH FAIL: no map written")
     print(f"Wrote {TABLES_CSV.relative_to(ROOT)}; {(time.time() - started) / 60:.1f} min in all")
 
 

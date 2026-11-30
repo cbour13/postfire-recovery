@@ -1,5 +1,6 @@
-"""run_sql.py --block-size M (plan brief v13, 5.4 robustness build 5: the
-block size held at 2,500 m). The build then skips the correlogram rule's
+"""run_sql.py --block-size M (robustness build 5 of the written plan for the
+second round of analysis, kept outside the repository, section 5.4: the block
+size held at 2,500 m). The build then skips the correlogram rule's
 answer for the block size but keeps it in int_block_size as
 block_size_rule_m, next to the block_size_m actually used. Such a build never
 replaces the main warehouse.

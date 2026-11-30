@@ -36,7 +36,7 @@ Hand-worked:
     20: 2 points. A point whose risk ends at 17 is at risk at 15, not at 20.
   Baseline years. Summers 2012 to 2017: one falls in 2012 or earlier, four
     in 2013 to 2016. Summers 2015 to 2017: none and two.
-  Rambachan-Roth scale (row e, added later the same evening). Five pre-fire
+  Rambachan-Roth scale (row e, added later). Five pre-fire
     coefficients, years -6 to -2, relative to year -1. HonestDiD's index s
     names a consecutive change: s = -4 is -6 to -5, -3 is -5 to -4, -2 is -4
     to -3, -1 is -3 to -2, 0 is -2 to -1. With the window -3 to -1, the

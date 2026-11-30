@@ -1,9 +1,10 @@
-"""analysis/result_paths.py: result and figure folders, by default the Nov 8
-to 9 locations, moved by RESULTS_DIR and FIGURES_DIR for the Phase 5 rerun.
+"""analysis/result_paths.py: result and figure folders, by default the
+first-round locations, moved by RESULTS_DIR and FIGURES_DIR for the full
+rerun.
 
 Hand-worked: unset or empty -> data/results and docs/archive/figures_v1;
 "data/results_v2" -> <project>/data/results_v2; an absolute path is used as it is.
-(Figure folder paths changed on Nov 23, Phase 9, with Christian's approval,
+(Figure folder paths changed later, in the reproducibility clean-up,
 when docs/figures became docs/archive/figures_v1 and docs/figures_v2 became
 docs/figures; nothing else in this test changed.)
 """

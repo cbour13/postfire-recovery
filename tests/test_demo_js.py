@@ -108,7 +108,7 @@ def test_compose_rank_with_highlight():
 
 
 def test_compose_disagreement():
-    """Added Nov 29, before the change: in the disagreement layer, inside the
+    """Added later, before the change: in the disagreement layer, inside the
     band (grey 128) is a white wash (255, 255, 255, alpha 200), so it is not
     read as not-assessed grey through the shaded terrain; 163 is the ramp at
     0.7725, opaque; a not-assessed pixel is grey."""

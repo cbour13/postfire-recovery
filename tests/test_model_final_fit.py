@@ -15,8 +15,8 @@ Hand-worked:
     0.5 + 1.0 x 1 - 2.0 x 0.25 = 1.0; risk 1 / (1 + e^-1) = 0.7310586.
     A point at the means (a = 2, b = 0): linear part 0.5; risk
     1 / (1 + e^-0.5) = 0.6224593.
-  Comparison models (added Nov 18, late evening, at Christian's request:
-    final fits of the interaction logistic and constrained boosting on set
+  Comparison models (added after the chosen model's final fit: final fits
+    of the interaction logistic and constrained boosting on set
     A). Their rows are rebuilt from set A's columns (model/fit_v2.expand):
     for the raw row above, the interaction logistic gets the ten columns and
     then the eight point-level values times the forest indicator (0, 1, 0,

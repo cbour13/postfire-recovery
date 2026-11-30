@@ -1,4 +1,4 @@
-"""Step 0a of Part 4C: random-effects stage 2 (secondary).
+"""Random-effects stage 2 (secondary).
 
 The 36 fire effects from stage 1 (yi) with their within-fire block-bootstrap
 SEs (sei; analysis/stage1.py) on rain in years 1-2 (per 10 points of normal),

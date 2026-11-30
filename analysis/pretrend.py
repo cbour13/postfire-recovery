@@ -1,10 +1,11 @@
-"""Event study, pre-trend test and Rambachan-Roth bounds (decided Nov 7 and Nov 8).
+"""Event study, pre-trend test and Rambachan-Roth bounds (decided before the
+first analysis was run).
 
 Event study: m(t), the weighted mean RI (levels) of kept burned points observed
 in year t, for t = -6 to -1 and 1 to 10. Each point weighs its area weight
 times its censoring weight (analysis/ipcw.py) in post-fire years, and its area
-weight alone before the fire, where every censoring weight is 1 (decided
-Nov 8). The check uses area weights in every year. NBR is the main index,
+weight alone before the fire, where every censoring weight is 1 (also decided
+then). The check uses area weights in every year. NBR is the main index,
 NDVI the robustness check. Groups: all points; forest, shrubland; forest and
 shrubland x older and recent (approximate); severity classes 1 to 4; and
 older fires alone (for year 10).
@@ -17,7 +18,7 @@ the three using the bootstrap covariance: Wald / 3 against F(3, 32).
 Rambachan-Roth (analysis/honestdid.R): coefficients re-normalized to year -1,
 m(t) - m(-1), with their bootstrap covariance. Years 1, 3 and 5 use all fires
 with post-fire years 1 to 6 (every fire is observed through year 6); year 10
-uses older fires with post-fire years 1 to 10 (decided Nov 8). Fires are
+uses older fires with post-fire years 1 to 10 (also decided then). Fires are
 never dropped on these results.
 
 Usage: .venv/bin/python analysis/pretrend.py

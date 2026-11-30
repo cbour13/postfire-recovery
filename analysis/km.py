@@ -1,21 +1,23 @@
-"""Step 1 of Part 4C: time to recovery (NBR), weighted Kaplan-Meier.
+"""Time to recovery (NBR), weighted Kaplan-Meier.
 
 Hand-coded Kaplan-Meier with weights that change over time
 (analysis/survival.py): w_i(t) = area weight x censoring weight at the next
 observed summer after t, the summer that settles the point's status at t; a
 recovery is weighted at the observed summer after its recovery year
 (recovery_upper), the summer that confirmed it, in both runs (after the
-Day 4 review; it was the weight at t). The event is the recovery year
-(recovery_upper; recovery_lower as a check); a point is at risk through its
-risk end, which for a point that has not recovered is min(censor_year, last
-observed natural summer - 1) (decided after the 4C questions, Q1).
+review of the first analysis; it was the weight at t). The event is the
+recovery year (recovery_upper; recovery_lower as a check); a point is at risk
+through its risk end, which for a point that has not recovered is min(censor_year, last
+observed natural summer - 1) (decided with the design questions of the
+time-to-recovery analysis, before it was run).
 
 Curves, by severity class and pooled over severity (area weights), for
 forest and shrubland fires separately:
   older        older fires, years 1-16 (every older fire is observed to 16)
   all          all 36 fires, years 1-6
   park_older   older fires, national park and wilderness points only
-               (Step 5c; approximate: 5 fires)
+               (management check c, analysis/management.py;
+               approximate: 5 fires)
 Reported: median time to recovery (first year with S(t) <= 0.5; "not
 reached" if never), the share recovered by years 5, 10 and 15 (1 - S(t)),
 and the share of older-fire points still not recovered by 2026: among points
@@ -23,7 +25,7 @@ whose status at the end of the data is known (recovered at any time, or not
 recovered with the record running to the end), weighted by area x the
 censoring weight at the summer that settled it (the observed summer after
 the recovery year, recovery_upper in both runs; the last natural summer for
-no recovery) (Q3).
+no recovery) (also one of the time-to-recovery design questions).
 
 95% bands: the re-pooling cluster bootstrap (analysis/bootstrap.py; 33
 clusters, 999 draws, seed 42), thresholds re-pooled and recovery.sql rerun

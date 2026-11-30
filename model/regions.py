@@ -126,7 +126,7 @@ def main():
     import duckdb
     con = duckdb.connect(str(ROOT / "data" / "warehouse.duckdb"), read_only=True)
     out, log = fire_regions(con)
-    OUT.parent.mkdir(parents=True, exist_ok=True)   # first model step of a fresh rerun (Phase 9)
+    OUT.parent.mkdir(parents=True, exist_ok=True)   # first model step of a fresh rerun
     out.to_csv(OUT, index=False)
     print(out.groupby(["region", "fire_group", "veg_group"]).size().unstack([1, 2], fill_value=0))
     print("merges:", log or "none")

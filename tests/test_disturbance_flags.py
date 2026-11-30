@@ -4,11 +4,14 @@ sql/rules/disturbance.sql on small made-up tables.
 After year 2, a point is flagged when its NBR recovery index drops by at least
 0.2 from the previous observed summer, the next observed summer is still at
 least 0.2 below the level before the drop, and the fire's NBR control trend
-moves less than 0.05 between the same two summers (decided Nov 7 and 8).
+moves less than 0.05 between the same two summers (decided before any
+analysis result).
 Observed means valid and natural; gaps are skipped. Changes are measured
-before and after the fire separately, never across it (decided Nov 8). The
+before and after the fire separately, never across it (decided before any
+analysis result). The
 flag year is the summer of the drop; a point keeps its first flag year.
-Boundaries compare with a 1e-9 tolerance (Day 3 review), so float rounding
+Boundaries compare with a 1e-9 tolerance (added after the review of the
+built data), so float rounding
 can't flip them: 1.0 - 0.8 is 0.19999999999999996 and 0.85 - 0.80 is
 0.04999999999999993 in floating point.
 """
@@ -42,7 +45,8 @@ CASES = {
                              3: 0.5, 4: 0.5, 5: 0.5}, {}, None),
     "first_flag_kept": ({1: 0.9, 2: 0.9, 3: 0.9, 4: 0.65, 5: 0.6, 6: 0.6, 7: 0.35, 8: 0.3},
                         {}, 4),
-    # Boundaries (Day 3 review). A drop of exactly 0.2 is flagged.
+    # Boundaries (after the review of the built data). A drop of exactly 0.2
+    # is flagged.
     "drop_exactly_02": ({1: 1.0, 2: 1.0, 3: 1.0, 4: 0.8, 5: 0.8}, {}, 4),
     "drop_just_under_02": ({1: 1.0, 2: 1.0, 3: 1.0, 4: 0.81, 5: 0.8}, {}, None),
     # A stay-down of exactly 0.2 (next summer 0.8, against 1.0 before the drop) counts.

@@ -1,8 +1,8 @@
-"""analysis/export_tableau.py: the Tableau export (Nov 24). Nothing is
-estimated; these tests check how saved values are put together. Written
-before the code.
+"""analysis/export_tableau.py: the Tableau export (added after the results).
+Nothing is estimated; these tests check how saved values are put together.
+Written before the code.
 
-Christian's rulings of Nov 24:
+Chosen before the code was written:
   risk, 36 fires    the mean of each labeled point's 5 out-of-fold
                     predictions (one per repeat of the 6-fold split)
   no label          blank risk for the training fires' unlabeled points (no
@@ -12,7 +12,7 @@ Christian's rulings of Nov 24:
                     weighted by area x the year-3 censoring weight
   index and years   NBR; severity curves for years 1 to 16
 
-Christian's rulings of Nov 25 (top20_in_fire):
+Added later (top20_in_fire):
   ranking           predicted_risk and label_weight as in points.csv (for
                     the training fires, the mean prediction and the
                     full-data weight, not each validation repeat)

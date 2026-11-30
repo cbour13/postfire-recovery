@@ -1,4 +1,4 @@
-"""Step 4 of Part 4C: Holm's adjustment across H1 to H5 (docs/hypotheses.md).
+"""Holm's adjustment across H1 to H5 (docs/hypotheses.md).
 
 Confirmatory raw p-values: H1 and H2 from stage 1 (wild cluster restricted
 bootstrap, 9,999 draws; analysis/stage1.py), H3 and H5 from the unweighted
@@ -7,9 +7,10 @@ analysis/h4.py (main result, upper bound).
   p_adj(k) = max over j <= k of min(1, (5 - j + 1) p(j)), p sorted ascending.
 A bootstrap p-value with no draw as extreme (H1: 0 of 9,999) enters the
 adjustment at its upper bound 1/9,999 and is shown as "<= 0.0001" (decided
-after the 4C questions, Q9). An adjusted p whose maximum comes from such a
-bound alone is itself only a bound, shown as "<= 0.0005" (holm_with_bounds;
-after the Day 4 review).
+with the design questions of the time-to-recovery analysis, before it was
+run). An adjusted p whose maximum comes from such a bound alone is itself only
+a bound, shown as "<= 0.0005" (holm_with_bounds; added after the review of the
+first analysis).
 Verdict: rejected at 5% family-wise when p_adj <= 0.05.
 
 Writes data/results/hypotheses_results.csv (with p_holm_is_bound and the

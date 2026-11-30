@@ -1,5 +1,5 @@
 """Older vs recent curves standardized to the plain average of the two fire
-groups' severity mixes (analysis/curves_equalmix.py; Part 4C step 0b).
+groups' severity mixes (analysis/curves_equalmix.py).
 
 Each fire group's mix: its area-weighted severity shares (fires weighted by
 their bootstrap copies). Target: the two groups' shares averaged with equal

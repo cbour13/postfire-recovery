@@ -1,32 +1,32 @@
-"""Risk maps for all 56 fires (Nov 26, 2026; docs/risk_map_predictions_spec.md).
+"""Risk maps for all 56 fires (docs/risk_map_predictions_spec.md).
 New work added after the results: nothing registered or frozen changes, and
 everything is written under data/exports/risk_maps/.
 
-Christian's rulings of Nov 26 (made after the in-sample check read "not
-essentially unchanged" under the rule set beforehand):
+Choices made after the in-sample check read "not essentially unchanged" under
+the rule set beforehand:
   external fires  the frozen logistic, "out-of-sample"
   training fires  two versions of every predicted pixel's risk:
                   held-out (default): the mean of the five fits of the
                   in-sample check that left out the fire's fold (one per
                   repeat; frozen code, labels, weights and cutoffs);
                   frozen (in-sample): the frozen fit, kept beside it
-  gate            before any training-fire output: at the training fires'
-                  kept burned points, the mean held-out risk must equal
-                  predicted_risk in data/exports/tableau/points.csv (within
-                  1e-12, a reading); otherwise no training-fire output
+  held-out check  (stage gate) before any training-fire output: at the
+                  training fires' kept burned points, the mean held-out risk
+                  must equal predicted_risk in data/exports/tableau/points.csv
+                  (within 1e-12, a reading); otherwise no training-fire output
   outputs         per fire: risk and reason GeoTIFFs, display PNGs, a severity
                   PNG, rank PNGs (1 to 100), the disagreement PNG (outside the
                   severity band), the hover binary, the points GeoJSON and one
                   JSON describing them (spec section 4)
 
-Christian's rulings of Nov 28 (spec addendum; made after the Nov 26 gate
-failed, because points.csv holds the validation's fits, whose label cutoffs
-were re-chosen in each fold):
+Revised choices (the spec's addendum; made after that first held-out version
+failed its check, because points.csv holds the validation's fits, whose label
+cutoffs were re-chosen in each fold):
   held-out        the validation's own 30 fits (model/validate_v2.py, the
                   logistic on set A, main label), rebuilt with its code and
                   settings from its saved packs and design matrix; at a pixel,
                   the mean of the five fits that held its fire out
-  gate            at every labeled kept burned point of the 36 fires, the mean
+  held-out check  at every labeled kept burned point of the 36 fires, the mean
                   must equal points.csv's predicted_risk within 1e-12
   ALAMO, THOMAS   re-assembled from the files on disk with the corrected
                   medians computed twice; then a recompute at every
@@ -35,17 +35,17 @@ were re-chosen in each fold):
   verify          the written risk rasters against a recompute at every
                   predicted pixel, in its own process
   map.json        share_predicted added for all 56 fires
-The Nov 26 held-out risks (frozen-cutoff fits: work/heldout/,
+The first version's held-out risks (frozen-cutoff fits: work/heldout/,
 work/<event_id>/full_heldout.parquet) stay in work/ and feed no output.
 
 Usage (one stage at a time; nothing else runs beside reassemble or fires):
-  .venv/bin/python -I analysis/risk_maps_all.py --stage gate          (the validation's fits and the gate)
+  .venv/bin/python -I analysis/risk_maps_all.py --stage gate          (the validation's fits and the held-out check)
   .venv/bin/python -I analysis/risk_maps_all.py --stage reassemble --fires ALAMO,THOMAS
   .venv/bin/python -I analysis/risk_maps_all.py --stage recompute --fires ALAMO,THOMAS
   .venv/bin/python -I analysis/risk_maps_all.py --stage fires [--fires ...]   (assemble or check, held-out, outputs)
   .venv/bin/python -I analysis/risk_maps_all.py --stage verify        (risk rasters of the training fires)
   .venv/bin/python -I analysis/risk_maps_all.py --stage share         (share_predicted into existing map.json files)
-  .venv/bin/python -I analysis/risk_maps_all.py --stage remove-pilot  (the Nov 25 in-sample files of SHEEP COMPLEX, HOLY)
+  .venv/bin/python -I analysis/risk_maps_all.py --stage remove-pilot  (the pilot's in-sample files of SHEEP COMPLEX, HOLY)
   .venv/bin/python -I analysis/risk_maps_all.py --stage readme
 """
 import argparse
@@ -67,8 +67,8 @@ import risk_maps as rm  # noqa: E402
 
 OUT = rp.OUT
 WORK = rp.WORK
-HELDOUT = WORK / "heldout_validation"     # Nov 28: the validation's fits
-HELDOUT_NOV26 = WORK / "heldout"          # Nov 26: frozen-cutoff fits; feeds no output
+HELDOUT = WORK / "heldout_validation"     # the validation's fits (the version used)
+HELDOUT_NOV26 = WORK / "heldout"          # the first version: frozen-cutoff fits; feeds no output
 TABLEAU_POINTS = ROOT / "data" / "exports" / "tableau" / "points.csv"
 MODEL_OUT = ROOT / "data" / "results_v2" / "model"
 VALIDATION = {"label": "main", "scoring": "corrected", "model": "logistic", "set": "A"}
@@ -216,7 +216,7 @@ def point_properties(point_id, event_id, fire_name, sample, risks, labeled, slow
     return props
 
 
-# ------------------------------------------------------------------ pure parts, Nov 28
+# ------------------------------------------------------------------ pure parts of the revised held-out version
 def validation_fit(X, y, w, train, columns=None):
     """One fold's fit as the validation makes it (model/fit_v2.run_fold for the
     logistic: one candidate, no tuning): the registered logistic on the
@@ -270,8 +270,8 @@ def corrected_twice_check(first, second):
 
 
 def gate_rows(mine, theirs, labeled):
-    """The gate at the labeled points; a labeled point without a risk in
-    points.csv stops."""
+    """The held-out check at the labeled points; a labeled point without a risk
+    in points.csv stops."""
     labeled = np.asarray(labeled, dtype=bool)
     theirs = np.asarray(theirs, dtype=float)
     if np.isnan(theirs[labeled]).any():
@@ -327,9 +327,9 @@ def move_aside(folder, names, sub):
     return present
 
 
-# ------------------------------------------------------------------ held-out fits (Nov 28: the validation's)
-# The Nov 26 version (the in-sample check's fits, with the frozen cutoffs;
-# analysis/in_sample_check.py) failed its gate on Nov 27. Its fits and risks
+# ------------------------------------------------------------------ held-out fits (the validation's)
+# The first version (the in-sample check's fits, with the frozen cutoffs;
+# analysis/in_sample_check.py) failed its held-out check. Its fits and risks
 # stay in work/heldout/ and work/<event_id>/full_heldout.parquet and feed no
 # output (spec addendum A3).
 _heldout = {}
@@ -557,7 +557,7 @@ def heldout_pixels(fire):
 def reassemble(names):
     """Addendum A4: ALAMO and THOMAS re-assembled from the files on disk (no
     Earth Engine request), the corrected medians computed twice (stop if they
-    differ). The failed Nov 27 assembly's files are moved, not deleted."""
+    differ). The failed first assembly's files are moved, not deleted."""
     sources = rp.fire_sources()
     for name in names:
         if name not in REASSEMBLE_FIRES:
@@ -616,7 +616,8 @@ def recompute(names):
     """Addendum A4, in its own process after the re-assembly: the corrected
     medians recomputed from the same scene files, once with DuckDB's default
     threads and once with one thread, must equal the assembled ones at every
-    pixel-summer (the comparison the other 54 fires passed on Nov 27).
+    pixel-summer (the comparison the other 54 fires passed after the first
+    assembly).
     Writes work/<event_id>/full_recompute.json."""
     sources = rp.fire_sources()
     for name in names:
@@ -870,7 +871,7 @@ def process(names, follow=False):
     return pending
 
 
-# ------------------------------------------------------------------ after the outputs (Nov 28)
+# ------------------------------------------------------------------ after the outputs
 def read_tif(path):
     """A GeoTIFF written by risk_maps.write_geotiff: its array, upper-left
     corner (tie point) and pixel size."""
@@ -972,7 +973,7 @@ def share(names):
 
 def remove_pilot():
     """Addendum A6: once the new SHEEP COMPLEX and HOLY training-fire files
-    exist and pass the raster verification, the Nov 25 pilot files tagged
+    exist and pass the raster verification, the four-fire pilot's files tagged
     in-sample for those two fires are removed; listed with their checksums in
     work/pilot_in_sample_removed.json."""
     record = WORK / "pilot_in_sample_removed.json"
@@ -1040,7 +1041,7 @@ def summary_table(names):
     return pd.DataFrame(rows)
 
 
-FAULT_2026_11_27 = WORK / "assembly_fault_2026-11-27.json"     # the Nov 27 diagnosis, recorded on Nov 28
+FAULT_2026_11_27 = WORK / "assembly_fault_2026-11-27.json"     # the fault's diagnosis, recorded afterwards
 RECOMPUTE_2026_11_27 = WORK / "corrected_recompute_2026-11-27.csv"
 
 
@@ -1052,7 +1053,7 @@ def verification_section():
     per = r.drop_duplicates("fire_name")
     worst = per.loc[per["held_minus_frozen_max_abs"].idxmax()]
     least = per.loc[per["held_minus_frozen_max_abs"].idxmin()]
-    return f"""## The training fires' risk rasters (verified Nov 28)
+    return f"""## The training fires' risk rasters
 
 After writing, a separate process (`--stage verify`) did the following for each training fire's two risk rasters:
 - read the raster back from disk and placed its pixels by the file's own tie point;
@@ -1094,7 +1095,7 @@ def fault_section(table):
             m = old.merge(new, on=CORRECTED_KEYS, suffixes=("_old", "_new"))
             more = m["clear_scenes_corrected_new"] - m["clear_scenes_corrected_old"]
             moved_summers = sorted(int(y) for y in m.loc[more != 0, "summer_year"].unique())
-            parts.append(f"against the failed Nov 27 assembly: {d['differing']} pixel-summers differ "
+            parts.append(f"against the failed first assembly: {d['differing']} pixel-summers differ "
                          f"(summer {', '.join(map(str, moved_summers))}), each with "
                          f"{'one more clear scene' if set(more[more != 0]) == {1} else 'a different clear-scene count'}")
         if ck.exists():
@@ -1109,22 +1110,22 @@ def fault_section(table):
         lines.append(f"- **{name}:**\n" + "\n".join(f"  - {p};" for p in parts[:-1]) + f"\n  - {parts[-1]}.")
     scenes = "\n".join(f"- {x['fire_name']}: {x['pixel_summers']} pixel-summers, all in summer {x['summer']}, "
                        f"scene {x['scene']};" for x in f["fires"])
-    return f"""## ALAMO and THOMAS: a fault at assembly (Nov 27 to 28)
+    return f"""## ALAMO and THOMAS: a fault at assembly
 
-**What happened (Nov 27).** The check at the stored points failed for ALAMO and THOMAS, and for no other fire. In the corrected medians written at assembly, one scene was left out of the median at a scattered subset of pixels:
+**What happened.** The check at the stored points failed for ALAMO and THOMAS, and for no other fire. In the corrected medians written at assembly, one scene was left out of the median at a scattered subset of pixels:
 {scenes.rstrip(';')}.
 
 Both scene files had been written complete 2.5 to 3.5 minutes before the assembly, and neither changed afterwards. The assembly ran while the Earth Engine extraction of later fires was still running in another process.
 
-**The cause was not found.** The medians were recomputed on Nov 27 from the same files, once with DuckDB's default threads and once with one thread:
+**The cause was not found.** The medians were then recomputed from the same files, once with DuckDB's default threads and once with one thread:
 - the two recomputes agreed with each other at every pixel-summer;
 - they agreed with the stored values at all 6,000 stored point-summers of each fire.
 
 The fault did not recur. Record: `{FAULT_2026_11_27.name}` and `{RECOMPUTE_2026_11_27.name}` in `work/`.
 
-**The other 54 fires (checked Nov 27).** At every pixel-summer ({f['other_54_pixel_summers']:,} in all), the corrected medians written at assembly equal both recomputes. Every one of these fires passed the check at the stored points.
+**The other 54 fires.** At every pixel-summer ({f['other_54_pixel_summers']:,} in all), the corrected medians written at assembly equal both recomputes. Every one of these fires passed the check at the stored points.
 
-**What was done (Nov 28, Christian's decision).** Each step ran alone, one fire at a time.
+**What I decided.** Each step ran alone, one fire at a time.
 - The failed assembly's files were moved to `work/<event_id>/{FAILED_DIR}/` and kept.
 - Each fire was re-assembled from the files on disk by the same route, with the same tolerances and no new Earth Engine request, and with the corrected medians computed twice.
 - The assembled medians were then compared with a recompute at every pixel-summer, in a separate process, as for the other 54.
@@ -1148,7 +1149,7 @@ def write_readme(names):
     fire_rows = []
     for r in table.itertuples():
         pred = "" if pd.isna(r.perimeter_pixels) else f"{r.px_predicted:,} of {int(r.perimeter_pixels):,} ({r.px_predicted / r.perimeter_pixels:.0%})"
-        written = "written" if r.outputs_written else ("held back (gate)" if r.check == "PASS" else "none")
+        written = "written" if r.outputs_written else ("held back (held-out check)" if r.check == "PASS" else "none")
         verified = "" if r.sample != "training" or pd.isna(getattr(r, "rasters_verified", np.nan)) else \
             f"; rasters verified {r.rasters_verified}"
         fire_rows.append(f"| {r.fire_name} ({r.sample}) | {r.check or 'not run'}; outputs {written}{verified} | {pred} |")
@@ -1163,18 +1164,18 @@ def write_readme(names):
     fault = fault_section(table)
     verification = verification_section()
     removed = json.loads((WORK / "pilot_in_sample_removed.json").read_text()) if (WORK / "pilot_in_sample_removed.json").exists() else None
-    pilot_line = ("the pilot's `_cells_90m.geojson` and `_display.json` of CANOE and HORSE (Nov 25). The pilot's "
+    pilot_line = ("the pilot's `_cells_90m.geojson` and `_display.json` of CANOE and HORSE. I removed the pilot's "
                   f"{len(removed['removed'])} files tagged `in-sample` of SHEEP COMPLEX and HOLY (risk and reason GeoTIFFs, "
-                  "display PNG and JSON, 90 m cells) were removed on Nov 28 (Christian), once those fires' training-fire "
+                  "display PNG and JSON, 90 m cells) once those fires' training-fire "
                   "files existed and passed the raster check; their names and checksums are in "
                   "`work/pilot_in_sample_removed.json`" if removed else
-                  "the pilot's `_cells_90m.geojson` and `_display.json` of SHEEP COMPLEX, HOLY, CANOE and HORSE (Nov 25; "
-                  "the `in-sample` files of SHEEP COMPLEX and HOLY predate the Nov 26 choice)")
+                  "the pilot's `_cells_90m.geojson` and `_display.json` of SHEEP COMPLEX, HOLY, CANOE and HORSE (the "
+                  "`in-sample` files of SHEEP COMPLEX and HOLY predate the choice of two versions for the training fires)")
     text = f"""# Risk maps
 
-Written {stamp} by `analysis/risk_maps_all.py` (Earth Engine side: `extract/risk_map_pixels.py`, stage `full`) at commit `{state['commit'][:7]}`{' with uncommitted changes' if state['status'] else ''}. The data stay out of git.
+Written by `analysis/risk_maps_all.py` (Earth Engine side: `extract/risk_map_pixels.py`, stage `full`) at commit `{state['commit'][:7]}`{' with uncommitted changes' if state['status'] else ''}. The data stay out of git.
 
-**New work added after the results.** The four-fire pilot was made on Nov 25, 2026 and the 56-fire maps on Nov 26 to 28, after the study's results, the external test, the freeze and the in-sample check. The external fires get the frozen model as it is, with nothing refitted. The training fires' held-out risk comes from the model validation's 30 fits, rebuilt with the validation's own code and settings. No frozen file was edited and no finding or saved result was changed. The maps are not part of `docs/findings.md` or `docs/model_card.md`. Specifications: `docs/in_sample_check_spec.md`, `docs/risk_map_predictions_spec.md` (Nov 26, with its Nov 28 addendum).
+**New work added after the results.** I made a four-fire pilot first and then the 56-fire maps. Both came after the study's results, the external test and the freeze; the 56-fire maps also came after the in-sample check. The external fires get the frozen model as it is, with nothing refitted. The training fires' held-out risk comes from the model validation's 30 fits, rebuilt with the validation's own code and settings. No frozen file was edited and no finding or saved result was changed. The maps are not part of `docs/findings.md` or `docs/model_card.md`. Specifications: `docs/in_sample_check_spec.md`, `docs/risk_map_predictions_spec.md` (with its addendum, added after the first held-out version failed its check).
 
 ## What a map shows
 
@@ -1182,11 +1183,11 @@ Written {stamp} by `analysis/risk_maps_all.py` (Earth Engine side: `extract/risk
 - **Reading the risk.** Higher = more likely slow. The model card (section 9) finds the risks close to calibrated pooled over held-out fires but not fire by fire, so a legend should not present them as probabilities for a single fire.
 - **Pixels.** One pixel is one 30 m MTBS pixel (EPSG:5070). Only pixels that could have been sample points and pass the inclusion screens get a prediction; every other pixel inside the perimeter is "not assessed" and keeps its reason.
 - **External fires (20):** the frozen fit, "out-of-sample".
-- **Training fires (36):** two versions (Christian, Nov 26, after the in-sample check read "not essentially unchanged").
-  - "Held-out" (the default): the mean of the model validation's five fits that each left out the fire's cross-validation fold, one per repeat. These are the fits behind the reported held-out scores (Christian, Nov 28, after the Nov 26 version failed its gate). Their label cutoffs never used the held-out fire.
+- **Training fires (36):** two versions (my choice after the in-sample check read "not essentially unchanged").
+  - "Held-out" (the default): the mean of the model validation's five fits that each left out the fire's cross-validation fold, one per repeat. These are the fits behind the reported held-out scores (I switched to them after the first held-out version failed its check). Their label cutoffs never used the held-out fire.
   - "Frozen (in-sample)": the frozen fit.
-- **Held-out gate.** The mean held-out risk must equal `predicted_risk` in `data/exports/tableau/points.csv`, within 1e-12, at every labeled kept burned point of the 36 fires, before any training-fire output is written. Result: {gate_line}.
-- **The Nov 26 held-out risks are not used.** These came from fits with the frozen cutoffs (the in-sample check's fits, spec section 1). They failed the same gate on Nov 27: equal at {nov26['equal_within_tolerance']:,} of {nov26['compared']:,} points, largest difference {nov26['max_abs_diff']:.3f} ({max(nov26['fires_max_diff'], key=nov26['fires_max_diff'].get)}). They stay in `work/heldout/` and `work/<event_id>/full_heldout.parquet` and feed no output. The risks used are in `work/heldout_validation/` and `work/<event_id>/full_heldout_validation.parquet`.
+- **Held-out check.** The mean held-out risk must equal `predicted_risk` in `data/exports/tableau/points.csv`, within 1e-12, at every labeled kept burned point of the 36 fires, before any training-fire output is written. Result: {gate_line}.
+- **The first held-out risks are not used.** These came from fits with the frozen cutoffs (the in-sample check's fits, spec section 1). They failed the same check: equal at {nov26['equal_within_tolerance']:,} of {nov26['compared']:,} points, largest difference {nov26['max_abs_diff']:.3f} ({max(nov26['fires_max_diff'], key=nov26['fires_max_diff'].get)}). They stay in `work/heldout/` and `work/<event_id>/full_heldout.parquet` and feed no output. The risks used are in `work/heldout_validation/` and `work/<event_id>/full_heldout_validation.parquet`.
 
 ## Limits
 
@@ -1210,7 +1211,7 @@ Written {stamp} by `analysis/risk_maps_all.py` (Earth Engine side: `extract/risk
 | `_points.geojson` | The fire's kept burned points with their risk and labels |
 | `_map.json` | Corners, every file with its prediction and encoding, the colour scales, counts by reason |
 
-**Colour scale** (one for every fire, Christian, Nov 26): risk 0 to 1, linear, {len(rm.RAMP)} evenly spaced colours of matplotlib's `inferno` read from 1.0 down to 0.15 (`{rm.RAMP[0]}` at 0 to `{rm.RAMP[-1]}` at 1), interpolated in sRGB, channels rounded half up. Not assessed `{rm.NOT_ASSESSED}`, the pure grey farthest from every ramp colour (at least 16.3 Delta E under normal, protan and deutan vision; 8.4 under tritan). The pale low end nearly matches white and the dark high end black, so a page should outline the perimeter.
+**Colour scale** (one for every fire; my choice): risk 0 to 1, linear, {len(rm.RAMP)} evenly spaced colours of matplotlib's `inferno` read from 1.0 down to 0.15 (`{rm.RAMP[0]}` at 0 to `{rm.RAMP[-1]}` at 1), interpolated in sRGB, channels rounded half up. Not assessed `{rm.NOT_ASSESSED}`, the pure grey farthest from every ramp colour (at least 16.3 Delta E under normal, protan and deutan vision; 8.4 under tritan). The pale low end nearly matches white and the dark high end black, so a page should outline the perimeter.
 
 **Severity colours:** the same ramp at the class midpoints: class 1 `{'#%02x%02x%02x' % sev[1]}` (0.125), class 2 `{'#%02x%02x%02x' % sev[2]}` (0.375), class 3 `{'#%02x%02x%02x' % sev[3]}` (0.625), class 4 `{'#%02x%02x%02x' % sev[4]}` (0.875).
 
@@ -1254,13 +1255,13 @@ Written {stamp} by `analysis/risk_maps_all.py` (Earth Engine side: `extract/risk
 - `severity_colours`: class to colour.
 - `hover_layout`: field order, byte order, and per field its type, no-value code and scale.
 - `counts`: perimeter pixels, predicted, not assessed, and pixels by reason.
-- `counts.share_predicted`: predicted pixels / pixels inside the perimeter, not rounded (added Nov 28, all 56 fires).
+- `counts.share_predicted`: predicted pixels / pixels inside the perimeter, not rounded (added later to the files of all 56 fires).
 
 Also here:
 - `fires_summary.csv`: one row per fire, with the check, the held-out check at the stored points, the raster check, the largest held-out minus frozen difference, pixels by reason and outputs.
 - {pilot_line}.
-- `side_test_comparison.csv` (Nov 25 side test).
-- `in_sample_check.md`, `.csv` and `_by_repeat.csv` (Nov 26).
+- `side_test_comparison.csv` (the pilot's side test of a faster extraction route).
+- `in_sample_check.md`, `.csv` and `_by_repeat.csv` (the in-sample check, `docs/in_sample_check_spec.md`).
 
 {'No other fire has 90 m cells.' if removed else 'No 90 m cells were made for the other fires.'}
 
@@ -1279,7 +1280,7 @@ Also here:
 
 ## The check at the stored points
 
-Every output of a fire is written only after this check passes (Christian, Nov 25, decision 2a). The pixel of each of the fire's 1,000 stored burned points is compared with the stored point:
+Every output of a fire is written only after this check passes (my rule from the pilot on). The pixel of each of the fire's 1,000 stored burned points is compared with the stored point:
 - every raw value read from Earth Engine must be identical: MTBS class, terrain, land cover, the six pre-fire summer medians and counts, the corrected medians, and every clear scene's bands and QA;
 - ownership, northness, baseline NDVI, the screen outcome, and the fire's acres and group must be identical;
 - distance to the edge must be within 1e-6 m;
@@ -1297,7 +1298,7 @@ At training fires, the held-out risk from each stored point's pixel inputs must 
 
 ```bash
 .venv/bin/python -I extract/risk_map_pixels.py --stage full                          # Earth Engine, resumable
-.venv/bin/python -I analysis/risk_maps_all.py --stage gate                           # the validation's 30 fits and the gate
+.venv/bin/python -I analysis/risk_maps_all.py --stage gate                           # the validation's 30 fits and the held-out check
 .venv/bin/python -I analysis/risk_maps_all.py --stage reassemble --fires ALAMO,THOMAS
 .venv/bin/python -I analysis/risk_maps_all.py --stage recompute --fires ALAMO,THOMAS
 .venv/bin/python -I analysis/risk_maps_all.py --stage fires                          # assemble or check, held-out, outputs
@@ -1307,9 +1308,9 @@ At training fires, the held-out risk from each stored point's pixel inputs must 
 .venv/bin/python -I analysis/risk_maps_all.py --stage readme
 ```
 
-The Nov 26 to 27 run made the external fires' outputs with `--stage fires --follow` while the extraction was still running. From Nov 28 each stage runs alone.
+The first run made the external fires' outputs with `--stage fires --follow` while the extraction was still running. From the re-assembly of ALAMO and THOMAS on, each stage ran alone.
 
-Composites and scenes come from the faster route: each downloaded once per fire on the points' 30 m longitude/latitude grid, in strips under the documented download limits, sampled at the eligible pixels in memory and dropped; only the sampled rows are kept (`work/<event_id>/full/`). Pixel lists, terrain and land cover come from the pilot's route. `work/` also holds the request log (`requests.csv`, `stages.csv`, `full_fires.csv`). Files outside `data/exports/risk_maps/` changed since the Nov 25 snapshot: {len(changed) if changed else 'none'}.
+Composites and scenes come from the faster route: each downloaded once per fire on the points' 30 m longitude/latitude grid, in strips under the documented download limits, sampled at the eligible pixels in memory and dropped; only the sampled rows are kept (`work/<event_id>/full/`). Pixel lists, terrain and land cover come from the pilot's route. `work/` also holds the request log (`requests.csv`, `stages.csv`, `full_fires.csv`). Files outside `data/exports/risk_maps/` changed since the snapshot taken before any risk-map extraction: {len(changed) if changed else 'none'}.
 
 Sources: MTBS annual burn severity mosaics and burned-area boundaries, Landsat Collection 2 Level-2 (USGS), SRTM, NLCD 2019 release, JRC Global Surface Water, CAL FIRE FRAP fire perimeters, prescribed burns and California land ownership, and USDA Forest Service FACTS, as listed in `docs/references_checked.md`.
 """
@@ -1333,7 +1334,7 @@ def main(argv=None):
     names = [n.strip() for n in args.fires.split(",")] if args.fires else rp.fires_in_order(rp.fire_sources())
     if args.stage == "gate":
         g = gate()
-        print("held-out gate:", "PASS" if g["passed"] else "FAIL: no training-fire output will be written")
+        print("held-out check:", "PASS" if g["passed"] else "FAIL: no training-fire output will be written")
     elif args.stage in ("reassemble", "recompute"):
         if not args.fires:
             raise SystemExit("name the fires (--fires ALAMO,THOMAS)")

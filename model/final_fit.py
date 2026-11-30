@@ -1,8 +1,8 @@
-"""The final fit (docs/model_spec.md, section 12.1; plan brief v13, 5.6,
-item 6): the chosen model fitted on all 36 fires and saved with its
-preprocessing and cutoffs. Christian chose the logistic regression on
-feature set A on Nov 18, 2026, as the registered one-standard-error rule
-picks.
+"""The final fit (docs/model_spec.md, section 12.1; section 5.6, item 6, of my
+written plan for the second round of analysis, kept outside the repository):
+the chosen model fitted on all 36 fires and saved with its preprocessing and
+cutoffs. The logistic regression on feature set A was chosen after the model
+validation, as the registered one-standard-error rule picks.
 
 What is fitted. Logistic regression on set A, unpenalized, standardized, on
 every labeled point of all 36 fires, with weights area x the year-3
@@ -27,15 +27,15 @@ No performance number comes from this fit: it is not scored on the fires it
 was fitted on. Every performance number comes from held-out fires
 (model/validate_v2.py, model/report_v2.py).
 
-The two comparison models (--comparison; Christian, Nov 18, late evening:
-saved too, "tuned as registered", so Phase 11 can report them as
+The two comparison models (--comparison; decided after the draft model card:
+saved too and tuned as registered, so the external test can report them as
 comparisons; spec section 12). The interaction logistic and constrained
 boosting on set A are tuned on all 36 fires with the validation's own
 tuning: the registered grids, the registered five inner folds of the
 clusters, the registered inner score, ties to the simpler setting, and each
-inner split with its own label step (fix 2). If an inner split cannot be
-built because a censoring model does not converge, nothing is tuned or
-saved and the run stops with that message. The chosen setting is fitted on
+inner split with its own label step (docs/model_spec.md, section 6). If an
+inner split cannot be built because a censoring model does not converge,
+nothing is tuned or saved and the run stops with that message. The chosen setting is fitted on
 every labeled point with the labels and weights above. Beside it, as a
 diagnostic, the inner scores under the registered tuning of spec section 6
 (the full-data labels and weights in every inner split) and the setting it

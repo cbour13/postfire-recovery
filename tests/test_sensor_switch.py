@@ -1,4 +1,4 @@
-"""Sensor-switch check (analysis/sensor_switch.py; Part 4D, check f).
+"""Sensor-switch check (analysis/sensor_switch.py; robustness check f).
 
 1. Consecutive yearly changes: a point observed in 2011, 2012, 2013, 2015 and
    2016 gives changes for 2012, 2013 (the Landsat 7 -> 8 step, switch = 1)

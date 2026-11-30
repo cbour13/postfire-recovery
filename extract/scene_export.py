@@ -1,5 +1,7 @@
-"""Every clear scene of Landsat 5, 7, 8 and 9 at every sample point (plan brief
-amendment 1, section 4): the scene-level export that replaces brief 5.3's.
+"""Every clear scene of Landsat 5, 7, 8 and 9 at every sample point (section 4 of
+the amendment to my written plan for the second round of analysis, kept outside
+the repository): the scene-level export that replaces the one in section 5.3 of
+that plan.
 
 For each fire, each summer 1995 to 2026 (June 1 to August 31) and each
 satellite that flew (Landsat 5 1995 to 2011, 7 1999 to 2023, 8 2013 to 2026,
@@ -72,7 +74,8 @@ ANGLES = ("SZA", "SAA", "VZA", "VAA")
 # projection, so every scene was resampled (nearest neighbour) onto a 30 m
 # EPSG:4326 grid before the median. Reading each scene on that same grid is
 # what reproduces the stored medians (the first WITCH run, on native pixels,
-# failed the integrity gate on 20% of point-summers with equal clear counts).
+# failed the integrity check, extract/scene_integrity.py, on 20% of point-summers
+# with equal clear counts).
 SAMPLING_CRS, SAMPLING_SCALE_M = "EPSG:4326", 30
 ANGLE_SCALE = 0.01            # the Level-1 angle bands are hundredths of a degree (checked per scene)
 ANGLE_LIMIT_DEG = 1.5
@@ -82,7 +85,7 @@ PARALLEL_REQUESTS = 4
 RETRIES = 4
 # A request that has not answered in 10 minutes is abandoned and retried (a
 # normal one takes seconds). Without a deadline a connection that dies while
-# the machine sleeps never returns: the Nov 14 run hung that way for two days.
+# the machine sleeps never returns: an earlier run hung that way for two days.
 REQUEST_DEADLINE_S = 600
 COLUMNS = ["point_id", "event_id", "satellite", "summer", "scene", "index", "date", "time_ms",
            "red", "nir", "swir2", "qa_pixel", "sza", "saa", "vza", "vaa",

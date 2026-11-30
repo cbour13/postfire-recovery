@@ -1,4 +1,5 @@
-"""Event study and pre-trend test (analysis/pretrend.py; decided Nov 7 and Nov 8).
+"""Event study and pre-trend test (analysis/pretrend.py; decided before any
+analysis result).
 
 m(t) is the weighted mean RI of kept burned points observed in year t. Each
 point weighs area weight x its fire's copies, times its censoring weight in

@@ -1,4 +1,4 @@
-"""Part 4D robustness harness (analysis/robustness.py).
+"""Robustness harness (analysis/robustness.py).
 
 Known answers, worked by hand:
 1. Six-summer baseline (check j). RI6 = RI x (B3 / B6) x exp(m6 - m3) equals
@@ -22,8 +22,8 @@ Known answers, worked by hand:
 5. Reburn groups (check d), mirroring management.targeting: treated = record
    ended by reburn with years 1 and 2 natural; never = natural to the end of
    the data with no reburn record; check = no reburn record at all.
-6. The main specification reproduces 4B/4C (stage 1, Kaplan-Meier, H4,
-   stage 2) exactly, with 9,999 draws where 4B/4C used them.
+6. The main specification reproduces the first analysis (stage 1,
+   Kaplan-Meier, H4, stage 2) exactly, with 9,999 draws where it used them.
 """
 import sys
 from pathlib import Path

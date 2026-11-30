@@ -1,8 +1,8 @@
 """analysis/ndvi_change_check.py: which summers decide a point's NDVI
 baseline, year-3 status or year-15 status, and which kept points have a
 corrected-minus-stored NDVI change over 0.10 in such a summer (the check
-Christian asked for on Nov 16 after the build, and the list behind the
-robustness row that leaves those points out). Written before the code.
+added after the build, and the list behind the robustness row that leaves
+those points out). Written before the code.
 
 Hand-worked (abs change over 0.10 is "large"):
   A burned: baseline summers (years -3 to -1) changes 0.12, 0.02, 0.02: a

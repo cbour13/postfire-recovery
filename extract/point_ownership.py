@@ -1,4 +1,4 @@
-"""Day 3 review: the land owner of every sample point.
+"""The land owner of every sample point (added after the review of the built data).
 
 Reads the 72,000 points (data/raw/points.gpkg, EPSG:3310) and the CAL FIRE
 public land ownership layer (data/external/ownership/Land_Ownership.shp,
@@ -9,8 +9,8 @@ EPSG:3857), and writes data/raw/point_ownership.csv, one row per point:
   owner_group      forest_service, other_federal, state_local or private
 A point outside the layer has no agency, level or raw group and is private.
 
-The layer is reprojected to California Albers (EPSG:3310) and repaired as on
-Day 1 (sample_points.py check 8): invalid shapes go through make_valid with
+The layer is reprojected to California Albers (EPSG:3310) and repaired as in
+sample_points.py (its check 8): invalid shapes go through make_valid with
 "structure", only polygon parts are kept, and a point on a polygon's edge
 counts as inside it. It stops with an error on an Own_Group value not in
 OWNER_GROUPS, or on a point covered by two or more polygons (which polygon
@@ -46,7 +46,7 @@ CA_ALBERS = "EPSG:3310"
 LAYER_CRS = "EPSG:3857"
 COLUMNS = ["point_id", "owner_agency", "owner_level", "owner_group_raw", "owner_group"]
 
-# Every Own_Group value in the layer (decided after the Day 3 review).
+# Every Own_Group value in the layer (decided after the review of the built data).
 OWNER_GROUPS = {
     "US Forest Service": "forest_service",
     "US Bureau of Land Management": "other_federal",
@@ -75,7 +75,7 @@ def owner_group(own_group):
 
 
 def polygonal(geom):
-    """Only the polygon parts of a shape (as Day 1's polygonal())."""
+    """Only the polygon parts of a shape (as polygonal() in sample_points.py)."""
     parts = [p for p in shapely.get_parts(geom)
              if isinstance(p, (shapely.Polygon, shapely.MultiPolygon))]
     return shapely.union_all(parts) if parts else shapely.Polygon()

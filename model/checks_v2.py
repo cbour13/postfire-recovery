@@ -1,4 +1,4 @@
-"""Five checks of the Nov 9 to 10 run, rerun after Christian's choice of Nov 18
+"""Five checks of the first-round model run, rerun after the choice of model
 (docs/model_spec.md, section 12.2): for the chosen model (logistic on set A)
 with the interaction logistic and constrained boosting on set A beside it.
 Severity only is fitted and scored beside them in the three split checks,
@@ -27,8 +27,8 @@ saved held-out predictions (to 1e-12) or the step stops.
                           move together (model/explain.py)
   partial dependence      severity class 1 to 4; distance to the fire's edge
                           and baseline NDVI, each at 25 weighted quantiles
-                          (2% to 98%); baseline NDVI added on Nov 18 at
-                          Christian's request
+                          (2% to 98%); baseline NDVI added in a later
+                          revision
 Every model is handed a row rebuilt from set A's columns (expand): the
 interaction logistic's products with the forest indicator and constrained
 boosting's ordered severity are recomputed after every change to a row.
@@ -82,7 +82,7 @@ BASE = list(ft.SET_A)
 POINT_LEVEL = [c for c in BASE if c not in ft.FIRE_LEVEL]
 VEG = ("forest", "shrubland")
 SPLITS = ("all",) + VEG
-REGION_COUNTS = {"north": 10, "sierra": 9, "central": 5, "socal": 12}     # as registered on Nov 9
+REGION_COUNTS = {"north": 10, "sierra": 9, "central": 5, "socal": 12}     # as registered
 N_PERM = 10
 PD_POINTS = 25
 PD_QUANTILE_FEATURES = ("dist_to_edge_m", "baseline_ndvi")     # partial dependence at 25 weighted quantiles each
@@ -240,7 +240,7 @@ def inner_entries(eng, strata, train_fires):
     """The inner tuning splits of a set of training fires, for the main
     label: the registered five folds of their clusters, each with the label
     step redone on its own training fires and its validation fires weighted
-    from those fires' censoring models (fix 2). Returns (entries, failed):
+    from those fires' censoring models (docs/model_spec.md, section 6). Returns (entries, failed):
     an inner split whose censoring model cannot be fitted is listed in
     failed instead of stopping everything."""
     import validate_v2 as v2

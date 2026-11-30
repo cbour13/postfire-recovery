@@ -1,6 +1,7 @@
 """analysis/km.risk_window_counts: how many unrecovered points the
-last-observed-summer rule shortens, by fire group and censor reason (plan
-brief v13 audit, A25: no known-answer test). The rule (survival.risk_end): a
+last-observed-summer rule shortens, by fire group and censor reason (the
+code audit at the start of the second round of analysis found no
+known-answer test). The rule (survival.risk_end): a
 point's time at risk ends one summer before its last observed natural summer,
 so an unrecovered point whose censor year is its last observed summer loses
 one year; a recovered point is not counted.

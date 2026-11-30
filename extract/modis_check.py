@@ -1,4 +1,5 @@
-"""MODIS end-to-end check of the NBR correction (plan brief v13, 5.2 c).
+"""MODIS end-to-end check of the NBR correction (check (c) of section 5.2 of my
+written plan for the second round of analysis, kept outside the repository).
 
 MODIS (MODIS/061/MCD43A4, nadir-adjusted reflectance at about 463 m, one
 sensor from 2000 on) is a second witness that did not change satellites in
@@ -363,7 +364,7 @@ def main(reuse_values=False, index="nbr"):
              .merge(fires, on="event_id", validate="many_to_one"))
     # Landsat minus MODIS, before and after the correction. For NDVI the
     # "raw" series is the stored one and the corrected column arrives with
-    # Phase 4 (landsat_means adds it then).
+    # the band-level calibration (landsat_means adds it then).
     before = "landsat_nbr_raw" if index == "nbr" else "landsat_ndvi_stored"
     after = "landsat_nbr_corrected" if index == "nbr" else "landsat_ndvi_corrected"
     frame["d_raw"] = frame[before] - frame[f"modis_{index}"]

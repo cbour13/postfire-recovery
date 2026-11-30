@@ -155,7 +155,7 @@ def test_level_fit():
 
 
 def test_fire_draw():
-    """The draw approved before the check: default_rng(42), 3 fires per group from
+    """The draw fixed before the check: default_rng(42), 3 fires per group from
     the fires sorted by event_id."""
     import duckdb
     con = duckdb.connect(str(ROOT / "data" / "warehouse.duckdb"), read_only=True)

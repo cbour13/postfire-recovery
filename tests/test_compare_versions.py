@@ -1,8 +1,9 @@
-"""analysis/compare_versions.py: the old-against-new table of Phase 5 (plan
-brief v13): each quantity of the archived results beside the rerun's, with
+"""analysis/compare_versions.py: the old-against-new table of the full rerun
+(the written plan for the second round of analysis, kept outside the
+repository): each quantity of the archived results beside the rerun's, with
 three flags. Written before the code.
 
-Flags, as fixed in the approved plan: sign change (old and new estimates of
+Flags, as fixed in that plan before the rerun: sign change (old and new estimates of
 opposite sign); 5% crossing (the p-value is under 0.05 in one version and not
 in the other); a move beyond half the old interval (the estimate moved by
 more than half the width of the old interval, |new - old| > (hi - lo) / 2).
@@ -70,8 +71,8 @@ def test_missing_file_is_reported_not_skipped(tmp_path):
     assert set(t["status"]) == {"new file missing"}
 
 
-# ---- A second comparison beside the archive one (added Nov 17, 2026, for the
-# change of the NDVI-screen rule): main(old, new, prefix=...) writes
+# ---- A second comparison beside the archive one (added for the change of the
+# NDVI-screen rule): main(old, new, prefix=...) writes
 # <prefix>.csv, <prefix>_flags.csv and <prefix>_headline.csv into the new
 # folder and leaves comparison.csv alone; the rain model's tables are compared
 # when the old folder has a rain folder. Written before the code.
@@ -123,7 +124,7 @@ def test_rain_tables_are_left_out_when_the_old_folder_has_none(tmp_path):
     assert not table["file"].str.startswith("rain/").any()
 
 
-# ---- Like with like (Nov 17, 2026). A Spec with new_file was written for the
+# ---- Like with like. A Spec with new_file was written for the
 # archive comparison, where the old folder has only the first file (the
 # archive's LandTrendr run against the rerun's raw-input run). When the old
 # folder has the second file too, as a copy of an earlier rerun does, the

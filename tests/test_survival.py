@@ -1,11 +1,11 @@
 """Weighted Kaplan-Meier with time-varying weights and the settling-summer
-rules (analysis/survival.py; Part 4C, decided Nov 8).
+rules (analysis/survival.py; decided during the first analysis).
 
 Kaplan-Meier, years t = 1, 2, ...:
   h(t) = sum of w_i(t) over points recovering at t / sum of w_i(t) over points at risk at t
   S(t) = product over s <= t of (1 - h(s))
-A point is at risk at t while t <= its risk end. Risk end (decided after the
-4C questions, Q1): the recovery year for a recovery; otherwise
+A point is at risk at t while t <= its risk end. Risk end (decided before the
+time-to-recovery analysis was run): the recovery year for a recovery; otherwise
 min(censor_year, last observed natural summer - 1), because no recovery can
 be confirmed in a point's last observed summer.
 

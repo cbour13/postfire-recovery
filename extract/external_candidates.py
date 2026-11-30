@@ -5,7 +5,8 @@ Pools, as the 36 came from:
   older   extract/candidates_older.csv as saved: the 150 largest California
           wildfires of 2000 to 2010 by acres, less the three named
           exclusions, with their 2001 land-cover shares, severity hectares
-          and reburn shares (extract/build_older_candidates.py, Nov 6)
+          and reburn shares (extract/build_older_candidates.py, saved when the
+          36 fires were chosen)
   recent  the 60 largest wildfires of 2017 to 2020 touching California by
           acres (extract/list_recent_candidates.py's query), measured now
           with the same rules: 2016 land-cover shares, severity hectares
@@ -25,10 +26,10 @@ group's seeded order, the replacement order), extract/external_fires.csv
 run_external.py), extract/external_clusters.csv and
 extract/external_draw.json (counts, shortfalls, checks, file checksums).
 
-Amendment 1 (docs/external_test_spec.md, Nov 21, after this file's draw was
+Amendment 1 (docs/external_test_spec.md; after this file's draw was
 seen and before any extraction) draws each era by the rules its training
 fires were chosen by: the written screens for older fires, the documented
-Day 0 recipe for recent ones (screens_by_era). The redraw is
+recipe for recent ones (screens_by_era). The redraw is
 extract/external_redraw.py, on the measurements this file saved; this
 file's own draw is kept in extract/external_draw_1_superseded/. main() is
 stopped so that it cannot write the superseded draw over the canonical files

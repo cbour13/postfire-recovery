@@ -1,4 +1,5 @@
-"""Fire-wide daily weather for the rain model (plan brief v13, section 5.5;
+"""Fire-wide daily weather for the rain model (section 5.5 of my written plan
+for the second round of analysis, kept outside the repository;
 docs/rain_model_spec.md, section 1).
 
 For each fire: every gridMET cell whose square shares area with the fire's
@@ -6,7 +7,7 @@ perimeter, and that cell's daily precipitation (pr, mm) and minimum and
 maximum temperature (tmmn, tmmx, kelvin) from 1990-10-01 to 2026-09-30. The
 values are saved unchanged, one row per cell and day; the mean over a fire's
 cells is taken later, in analysis/rain_measures.py. The centre-cell series of
-Day 2 (extract/weather.py) is not touched.
+extract/weather.py is not touched.
 
 How the cells are found. gridMET's grid is read from Earth Engine (a
 longitude and latitude grid of 1/24 degree cells). The perimeter

@@ -1,4 +1,5 @@
-"""The partial-pooling step exists three times (plan brief v13 audit, A18):
+"""The partial-pooling step exists three times (a finding of the code audit at
+the start of the second round of analysis):
 sql/intermediate_models.partial_pool (the build), analysis/bootstrap.repool
 (the cluster bootstrap, which repeats drawn fires by their copies) and
 model/labels.shrink_to_pool (a held-out fire against a pool fitted elsewhere).

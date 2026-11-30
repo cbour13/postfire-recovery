@@ -1,4 +1,5 @@
-"""Stage 2 and H3/H5 (docs/hypotheses.md; decided Nov 8).
+"""Stage 2 and H3/H5 (docs/hypotheses.md; decided before the first analysis
+was run).
 
 Outcome: the 36 fire effects from stage 1 (analysis/stage1.py), each fire's
 expected year-3 NBR RI for a point at the sample's censoring-weighted means.
@@ -14,8 +15,9 @@ indicator. H3 is the rain coefficient, H5 the recent coefficient.
                   version with clubSandwich's default working variance (the
                   identity) is kept as a check.
   prefire_slope   main plus each fire's pre-fire RI slope (robustness to the
-                  pre-trends found in Part 4A): the least-squares slope of
-                  the fire's area-weighted mean NBR RI over years -6 to -1,
+                  pre-trends found by the pre-trend test, analysis/pretrend.py):
+                  the least-squares slope of the fire's area-weighted mean NBR
+                  RI over years -6 to -1,
                   from all kept burned points observed in each year.
 
 Standard errors: CR2 by the 33 inference clusters with Bell-McCaffrey degrees

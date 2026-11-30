@@ -1,4 +1,5 @@
-"""Control comparison chart (Day 4): raw summer NDVI by calendar year for one fire.
+"""Control comparison chart (first-round analysis): raw summer NDVI by
+calendar year for one fire.
 
 The fire is the older forest fire with the most kept controls. Burned points
 are averaged with their area weights, controls with their control weights

@@ -1,10 +1,11 @@
 """Conley spatial standard errors with a product Bartlett kernel (analysis/conley.py).
 
-Kernel (Conley 1999, decided Nov 8): pair weight
+Kernel (Conley 1999, decided during the first analysis): pair weight
     K_ij = (1 - |dx|/c)(1 - |dy|/c)   when |dx| < c and |dy| < c, else 0,
 a product of one-dimensional Bartlett weights, so the kernel matrix is
 positive semi-definite and no variance can come out negative. Pairs whose two
-points sit in different vegetation groups get weight 0 (decided Nov 8); each
+points sit in different vegetation groups get weight 0 (decided before any
+analysis result); each
 group has its own cutoff c.
 Variance: V = bread [sum_i s_i s_i' + sum_{i<j} K_ij (s_i s_j' + s_j s_i')] bread,
 with scores s_i = w_i x_i u_i and bread = (X'WX)^-1.

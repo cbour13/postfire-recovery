@@ -1,4 +1,4 @@
-"""Data for a Tableau dashboard (Christian's request of Nov 24): five files
+"""Data for a Tableau dashboard (added after the results): five files
 and a README in data/exports/tableau/ (git-ignored, like all of data/).
 
 No method change. Every value is read from saved results or from the saved
@@ -9,7 +9,7 @@ per fire, one subtraction per external fire (logistic minus severity), and
 the per-fire 20% budget of the scoring code applied to points.csv's own
 risk and weights (top20_in_fire).
 
-Christian's rulings of Nov 24:
+Choices for the export:
   risk, 36 fires    the mean of each labeled point's 5 out-of-fold
                     predictions (one per repeat of the 6-fold split) of the
                     logistic regression on set A, the chosen model
@@ -22,7 +22,7 @@ Christian's rulings of Nov 24:
   index and years   NBR; severity curves for years 1 to 16, as in the README
                     figure
 
-Christian's rulings of Nov 25 (top20_in_fire):
+Choices for top20_in_fire (made after the choices above):
   ranking           predicted_risk and label_weight as written to points.csv;
                     for the training fires that is the mean prediction and
                     the full-data weight, not each validation repeat's
@@ -86,7 +86,7 @@ EXTERNAL = ROOT / "data" / "results_external" / "external_test_2026-11-21"
 FROZEN_RECIPE = ROOT / "data" / "frozen" / "model" / "final_fit_recipe.json"
 MTBS = ROOT / "data" / "external" / "mtbs_ca" / "mtbs_ca.gpkg"
 OUT = ROOT / "data" / "exports" / "tableau"
-LAST_CURVE_YEAR = 16           # the README figure's last year (Christian, Nov 24)
+LAST_CURVE_YEAR = 16           # the README figure's last year (a choice for the export)
 BUDGETS_PCT = (10, 20, 30)
 GEOJSON_LIMIT_MB = 10
 
@@ -148,7 +148,8 @@ def budget_shares(score, weight, budget=sc.MAIN_BUDGET):
 def top_in_fire(risk, weight, labeled, fire, budget=sc.MAIN_BUDGET):
     """top20_in_fire: True for a labeled point wholly inside its fire's
     budget, False for the fire's other labeled points (the crossing point or
-    tie group among them), blank for an unlabeled point (Christian, Nov 25).
+    tie group among them), blank for an unlabeled point (choices for
+    top20_in_fire in the module docstring).
     Each fire's budget is a share of its labeled points' weight only."""
     risk, weight = np.asarray(risk, dtype=float), np.asarray(weight, dtype=float)
     labeled, fire = np.asarray(labeled, dtype=bool), np.asarray(fire)
@@ -236,7 +237,7 @@ def check_names(ref, tables):
 def polygon_parts(geom):
     """The polygon parts of a shape (lines and points have no area); the
     project's rule for the MTBS outlines (extract/prepare_sampling_areas.py,
-    decided Nov 7)."""
+    decided before any analysis was run)."""
     if geom.geom_type in ("Polygon", "MultiPolygon"):
         return geom
     polys = []
@@ -554,7 +555,7 @@ NOTES = [
 
 def write_readme(files, meta):
     lines = ["# Tableau export", "",
-             f"Written {meta['written']} by `analysis/export_tableau.py` at commit `{meta['commit']}`. "
+             f"Written by `analysis/export_tableau.py` at commit `{meta['commit']}`. "
              "The data stay out of git.", ""]
     lines += [f"- {n}" for n in NOTES] + [""]
     for name, cols in files.items():

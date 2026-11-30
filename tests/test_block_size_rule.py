@@ -1,7 +1,8 @@
 """sql/intermediate_models.fit_block_size: the correlogram of kept controls'
 mean post-fire NBR recovery index, with each fire's mean removed, in 250 m
 bins, and the block size as the upper edge of the first bin whose correlation
-is under 0.1 (plan brief v13 audit, A25: no known-answer test).
+is under 0.1 (the code audit at the start of the second round of analysis
+found no known-answer test).
 
 Hand-worked. Fire A: four controls on a line at x = 0, 100, 300, 400 m with
 mean post-fire RI 1, 1, -1, -1 (mean 0, so demeaning changes nothing).

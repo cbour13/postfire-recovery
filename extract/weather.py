@@ -1,13 +1,14 @@
-"""Day 2, Part B: daily weather at each fire's centroid, from gridMET in Earth Engine.
+"""Daily weather at each fire's centroid, from gridMET in Earth Engine.
 
-Decided Nov 8: gridMET ("IDAHO_EPSCOR/GRIDMET", about 4 km, daily) instead of Open-Meteo,
-whose free tier counts each 36-year daily request as roughly 940 calls (limits 5,000 an
-hour and 10,000 a day), too many for 36 fires. Days run from 1990-10-01 to 2026-09-30,
-using gridMET's own dates.
+Decided before any analysis result: gridMET ("IDAHO_EPSCOR/GRIDMET", about 4 km, daily)
+instead of Open-Meteo, whose free tier counts each 36-year daily request as roughly 940
+calls (limits 5,000 an hour and 10,000 a day), too many for 36 fires. Days run from
+1990-10-01 to 2026-09-30, using gridMET's own dates.
 
 The values are saved unchanged, one JSON file per fire: pr (precipitation, mm), tmmn and
 tmmx (daily minimum and maximum temperature, kelvin). No daily mean temperature is
-computed here; how to get one is a Day 3 decision.
+computed here; how to get one is decided in the warehouse build
+(sql/staging/stg_weather_daily.sql).
 
 Run from the project folder:  .venv/bin/python -I extract/weather.py
 

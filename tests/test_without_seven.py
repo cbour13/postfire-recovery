@@ -1,6 +1,7 @@
 """analysis/without_seven.py: one robustness row without the seven recent
-fires that fail the written screens (docs/without_seven_spec.md, committed
-first). Written before the code.
+fires that fail the older fires' written screens (ALAMO, THOMAS, APPLE,
+RANCH, LAKE, CARR, COUNTY; docs/without_seven_spec.md, committed first).
+Written before the code.
 
 Hand-worked:
   Membership. Fire X: recent, last post-fire year 9, not in H4's sample, no

@@ -1,8 +1,10 @@
 """Four diagnostics on the MODIS end-to-end check of the NBR correction,
-specified by Christian on Nov 12, 2026 after the Phase 2 results were seen
-(plan brief v13, 5.2 c; his Q8 answer, option iv). They are not registered
-tests: the pass rule of 5.2 (c) is printed beside the steps only as a
-reading, and nothing here chooses a correction.
+specified after the results of the NBR-correction checks were seen, as part
+of deciding what to do after those checks (the MODIS check is check (c) of
+section 5.2 of the written plan for the second round of analysis, kept
+outside the repository). They are not registered tests: the pass rule of 5.2
+(c) is printed beside the steps only as a reading, and nothing here chooses a
+correction.
 
 Inputs already on disk, no Earth Engine: the MODIS ring series saved by
 extract/modis_check.py (data/interim/modis_check/<fire>_series.csv) and the
@@ -10,9 +12,10 @@ main warehouse (Landsat means over kept controls; each fire's water-year rain
 as a percent of its 1991 to 2020 normal, stg_weather_water_year, where the
 water year ending September 30 of year Y holds summer Y).
 
-Test 1 as in Phase 2: Landsat minus MODIS per fire and summer on fire
-effects, a linear year trend (summer - 2001), an indicator for 2013 onward
-(the step) and one for 2012; wild cluster bootstrap by inference cluster
+Test 1 (the step at the 2012 to 2013 sensor switch) as in the NBR-correction
+checks (extract/modis_check.py): Landsat minus MODIS per fire and summer on
+fire effects, a linear year trend (summer - 2001), an indicator for 2013
+onward (the step) and one for 2012; wild cluster bootstrap by inference cluster
 (Webb weights, 9,999 draws, seed 42, test-inversion intervals); raw and
 corrected, all fires and by vegetation group, with and without the trend.
 
@@ -26,9 +29,9 @@ corrected, all fires and by vegetation group, with and without the trend.
      2011, the difference on fire effects, the linear year trend and rain per
      10 points; the rain coefficient with the same intervals.
   4. Each of 1 to 3 twice: with the registered Landsat means (kept controls
-     natural and valid that summer, as in Phase 2) and with the means over
-     kept controls that are never disturbed (no reburn, no management), a set
-     fixed over time like the MODIS ring.
+     natural and valid that summer, as in the NBR-correction checks) and with
+     the means over kept controls that are never disturbed (no reburn, no
+     management), a set fixed over time like the MODIS ring.
 
 Run from the project folder:
     .venv/bin/python -I analysis/modis_diagnostics.py
@@ -187,7 +190,7 @@ def modis_series(fires):
     files = [mc.VALUES_DIR / f"{f}_series.csv" for f in fires["event_id"]]
     missing = [p.name for p in files if not p.exists()]
     if missing:
-        raise SystemExit(f"MODIS series missing for {len(missing)} fire(s); Phase 2 must run first: {missing[:3]}")
+        raise SystemExit(f"MODIS series missing for {len(missing)} fire(s); extract/modis_check.py must run first: {missing[:3]}")
     return pd.concat([pd.read_csv(p) for p in files], ignore_index=True)
 
 
@@ -201,7 +204,8 @@ def build_frame(series, landsat, fires, rain):
 
 
 def same_as_phase2(frame, saved):
-    """The registered frame must reproduce the Phase 2 series row for row."""
+    """The registered frame must reproduce the series saved by the NBR-correction
+    checks (modis_series_nbr.csv) row for row."""
     a = frame[["event_id", "summer", *DIFFERENCES]].reset_index(drop=True)
     b = saved[["event_id", "summer", *DIFFERENCES]].sort_values(["event_id", "summer"]).reset_index(drop=True)
     if len(a) != len(b) or not (a[["event_id", "summer"]] == b[["event_id", "summer"]]).all().all():

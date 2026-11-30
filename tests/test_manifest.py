@@ -1,6 +1,7 @@
-"""analysis/manifest.py: the manifest every results folder carries (plan brief
-v13, section 8): git commit, the SHA-256 of each warehouse, the build switches,
-the date and the package versions.
+"""analysis/manifest.py: the manifest every results folder carries (the
+written plan for the second round of analysis, kept outside the repository,
+section 8): git commit, the SHA-256 of each warehouse, the build switches, the
+date and the package versions.
 
 Known answers: SHA-256 of the bytes b"abc" is
 ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad (FIPS 180-2

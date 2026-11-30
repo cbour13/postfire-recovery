@@ -1,9 +1,9 @@
 -- One row per fire, for the dashboard.
 --
 -- DESCRIPTIVE ONLY. These are plain area-weighted summaries of the kept
--- burned points. Day 4 makes the proper estimates (censoring weights,
--- interval-censored time to recovery, cluster bootstrap); don't quote these
--- numbers as results.
+-- burned points. The analysis scripts (analysis/) make the proper estimates
+-- (censoring weights, interval-censored time to recovery, cluster bootstrap);
+-- don't quote these numbers as results.
 --
 -- All recovery columns use NBR, the main index. Means and shares weight each
 -- burned point by its area_weight.
@@ -11,7 +11,7 @@
 --   share_recovered_y5_nbr: recovered by year 5 (recovery_upper <= 5) among
 --     points whose status at year 5 is known: it leaves out points
 --     right-censored before year 5 and points whose recovery interval spans
---     year 5 (decided Nov 8).
+--     year 5 (decided before any analysis result).
 --   share_recovered_end_nbr: recovered among points not censored early by
 --     reburn, management or a gap (still_not_recovered is 0 or 1).
 --   share_censored_*_nbr: not recovered and right-censored by that reason

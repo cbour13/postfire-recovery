@@ -1,4 +1,4 @@
-# Random-effects stage 2 with metafor (Part 4C step 0a).
+# Random-effects stage 2 with metafor (the cross-check run by analysis/stage2_re.py).
 # Usage: Rscript metafor_check.R data.csv out_prefix term1 term2 ...
 # data.csv has yi, sei, cl (inference cluster) and the moderators.
 # REML tau^2, Knapp-Hartung tests (test = "knha"), and CR2 with

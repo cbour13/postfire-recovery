@@ -1,12 +1,13 @@
-"""The fire-cluster bootstrap engine (analysis/bootstrap.py; decided Nov 7 and Nov 8).
+"""The fire-cluster bootstrap engine (analysis/bootstrap.py; decided before any
+analysis result).
 
 Clusters are resampled with replacement. A cluster drawn twice counts twice
 everywhere: its fires' control-summers count twice in their vegetation
 group's pooled threshold, and its fires' tau_f and SE_f count twice in the
 between-fire variance. Each fire's own tau_f and SE_f are read once and reused.
 
-Pooling rule (sql/intermediate_models.partial_pool, after the Day 3 methods
-check), per index and years-since-fire bin:
+Pooling rule (sql/intermediate_models.partial_pool, after the methods check of
+the warehouse rules), per index and years-since-fire bin:
   tau_pool[g]    weighted 10th percentile of group g's control-summers, each
                  weighted by its control weight times its fire's copies
   sigma2_between sum over copies of (tau_f - its group's mean)^2 / (n - groups)
@@ -212,7 +213,8 @@ def test_original_sample_reproduces_warehouse_thresholds(engine):
 
 @needs_warehouse
 def test_original_sample_reproduces_warehouse_recovery(engine):
-    """Every fire once, Day 3 thresholds: the rule must give back int_recovery."""
+    """Every fire once, the warehouse's thresholds: the rule must give back
+    int_recovery."""
     copies = engine.all_fires_once()
     thresholds, _ = engine.repool(copies)
     ours = engine.recovery(copies, thresholds).drop(columns=["event_id", "copies"])
@@ -222,7 +224,7 @@ def test_original_sample_reproduces_warehouse_recovery(engine):
                                   check_dtype=False)
 
 
-# ------------------------------- draw isolation (after the Day 4 review)
+# ------------------------------- draw isolation (after the review of the first analysis)
 
 DRAW_VIEWS = ("rec_points", "rec_summers", "rec_thresholds", "bs_drawn", "rec_judged",
               "rec_observed", "rec_natural", "rec_result")

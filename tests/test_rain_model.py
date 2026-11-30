@@ -189,7 +189,7 @@ def test_h3_rows_by_construction():
 
 
 # ---- version (g): rain by vegetation group (docs/rain_model_spec.md, section
-# 4, added Nov 17 after the results of (a) to (f) were seen). Written before
+# 4, added after the results of (a) to (f) were seen). Written before
 # the code.
 # Hand-worked:
 #   Columns. A forest row with 85% of normal and a shrubland row with 120%:

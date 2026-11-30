@@ -1,15 +1,15 @@
 """Five more exploratory checks added after the results were seen, a second
-round at Christian's request (docs/followup_checks_2_spec.md, committed before
-any of them was coded or run). No pass rule, no adjustment for multiple tests.
+round (docs/followup_checks_2_spec.md, committed before any of them was coded
+or run). No pass rule, no adjustment for multiple tests.
 The registered definitions, hypotheses and verdicts are not changed, and
 nothing here replaces a registered number.
 
   a  The common bar with the year-15 state. H4's test on H4's sample with the
      outcome "at or above the bar" judged on the year-15 summer and on the
      mean of years 14 to 16, under the common bar (robustness check k) and,
-     for comparison, each fire's own bar. a2 (added later the same morning):
-     the same with the common bar pooled with equal weight per fire, and the
-     first passage under that bar.
+     for comparison, each fire's own bar. a2 (added after check a's results
+     were seen): the same with the common bar pooled with equal weight per
+     fire, and the first passage under that bar.
   b  Fall-back benchmark. The registered recovery rule run on the control
      points with their own fire's bars; the first round's fall-back shares
      for controls beside burned points, and the rate per later summer.
@@ -25,8 +25,8 @@ nothing here replaces a registered number.
      2018, with H1 and H4 rerun on a build that uses it.
 
 NBR, the main warehouse, the registered thresholds and recovery outcome, the
-censoring weights of the Nov 17 rerun. Writes into the results folder under
-followup2/. Check e also writes calibration/nbr_l7_to_l8_2013_2018.csv and
+censoring weights of the second-round rerun. Writes into the results folder
+under followup2/. Check e also writes calibration/nbr_l7_to_l8_2013_2018.csv and
 builds data/warehouse_nbrline-2013-2018.duckdb (run_sql.py --nbr-line).
 
 Usage: RESULTS_DIR=data/results_v2 FIGURES_DIR=docs/figures_v2 \\
@@ -962,7 +962,8 @@ def run_e(con):
                       **{f"pairs_{y}": int((sub["summer"] == y).sum()) for y in range(REFIT_SUMMERS[0], REFIT_SUMMERS[1] + 1)}})
     if abs(lines[0]["intercept"] - float(line["intercept"])) > 1e-9 or abs(lines[0]["slope"] - float(line["slope"])) > 1e-9:
         raise SystemExit("the Nov 10 line is not reproduced from its pairs")
-    # The file is written from the same fit the Nov 10 file came from (nbr_calibration.cr2_ols);
+    # The file is written from the same fit the index-level line's file came from
+    # (nbr_calibration.cr2_ols);
     # line_row's least-squares fit must agree with it.
     new = {**line_row(rp), "intercept": lines[1]["intercept"], "slope": lines[1]["slope"], "line_a": lines[1]["a"],
            "line_b": lines[1]["b"]}

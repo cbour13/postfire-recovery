@@ -1,4 +1,4 @@
-"""Part 4D, check 9: LandTrendr cross-check of recovery years, point by point.
+"""LandTrendr cross-check of recovery years, point by point (a robustness check).
 
 Fires (decided after the 4D questions): 2 older forest fires and 1 older
 shrubland fire, drawn at random with seed 42 before anything is computed
@@ -8,17 +8,17 @@ absence; stratified by vegetation, because forest is where NBR's measure is
 most in doubt.
 
 Series: per fire, one NBR image per summer from ignition year - 7 through
-2026, built as Day 2 built them (extract/ndvi_annual.py: median of clear
-Landsat scenes June 1 to August 31; Landsat 5 and 7 through 2011, 7 alone in
-2012, 8 from 2013, 9 from 2022; QA_PIXEL bits 1 to 4 masked; unadjusted
-reflectance). A summer with fewer than 3 clear scenes is masked, as Day 3
-treats it as a gap. LandTrendr treats increasing values as disturbance, so
-the segmented band is -NBR (Earth Engine's algorithm description; the LT-GEE
+2026, built as the first-round extraction built them (extract/ndvi_annual.py:
+median of clear Landsat scenes June 1 to August 31; Landsat 5 and 7 through
+2011, 7 alone in 2012, 8 from 2013, 9 from 2022; QA_PIXEL bits 1 to 4 masked;
+unadjusted reflectance). A summer with fewer than 3 clear scenes is masked, as
+the warehouse build treats it as a gap. LandTrendr treats increasing values as
+disturbance, so the segmented band is -NBR (Earth Engine's algorithm description; the LT-GEE
 guide, section 3.1: "NBR must be multiplied by -1 before being segmented").
 
 Settings: maxSegments 6 (required, no default; the value in the LT-GEE
 guide's worked example), every other argument at Earth Engine's own default
-(SETTINGS). Sensitivity (requested after the 4D questions): the shrubland
+(SETTINGS). Sensitivity (added after the 4D questions): the shrubland
 fire again with recoveryThreshold = 1, which removes the cap on how fast a
 fitted recovery may be (the default 0.25 disallows recoveries faster than
 about 4 years).
@@ -49,7 +49,8 @@ from the saved LandTrendr values in landtrendr_points.csv against the current
 warehouse (refresh_ours) and rewrites both files; the source check is left
 empty, since it needs LandTrendr's input series.
 
-Corrected inputs (Christian's Q2 answer, option a; Phase 5): the series takes
+Corrected inputs (the choice made for the second round's LandTrendr inputs,
+applied in the full rerun): the series takes
 the warehouse's own NBR correction. With the index-level line as the main NBR
 (raw_correction_switches), each summer's median through 2012 becomes
 intercept + slope x median before segmentation, and the source check compares
@@ -87,7 +88,7 @@ ROOT = Path(__file__).resolve().parents[1]
 WAREHOUSE = ROOT / "data" / "warehouse.duckdb"
 import result_paths  # noqa: E402
 RESULTS = result_paths.RESULTS
-FIRES_FILE = result_paths.ARCHIVE / "landtrendr_fires.txt"   # the frozen pick of Nov 9
+FIRES_FILE = result_paths.ARCHIVE / "landtrendr_fires.txt"   # the frozen pick, made before any result
 EE_PROJECT = "postfire-recovery-512320"        # extract/ndvi_annual.py
 SEED = 42
 YEARS_BEFORE = 7
@@ -267,7 +268,7 @@ def series_line(con):
 
 def saved_run_targets(results, archive):
     """Where --from-saved writes: in place when the results folder is the
-    archive (the Nov 11 behaviour), under _rawinput names beside a new run."""
+    archive (as --from-saved first ran), under _rawinput names beside a new run."""
     if Path(results) == Path(archive):
         return Path(results) / "landtrendr_points.csv", Path(results) / "landtrendr_agreement.csv"
     return Path(results) / "landtrendr_points_rawinput.csv", Path(results) / "landtrendr_agreement_rawinput.csv"
@@ -290,9 +291,10 @@ def sensors_for(summer):
 
 
 def summer_nbr(ee, summer, region, line=None):
-    """Day 2's summer median NBR (unadjusted bands; with a line, the median
-    through its last summer becomes intercept + slope x median, the
-    warehouse's index-level correction), masked below MIN_CLEAR clear scenes.
+    """The first-round extraction's summer median NBR (unadjusted bands; with a
+    line, the median through its last summer becomes intercept + slope x
+    median, the warehouse's index-level correction), masked below MIN_CLEAR
+    clear scenes.
     Dated July 15: LandTrendr labels an image dated January 1 00:00 UTC with the
     year before (seen on a test point), so the date sits mid-summer."""
     def scene(image, nir, swir2):

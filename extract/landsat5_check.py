@@ -1,4 +1,4 @@
-"""Landsat 5 minus Landsat 7 on all 36 fires (decided Nov 10), before the NDVI map.
+"""Landsat 5 minus Landsat 7 on all 36 fires, before the NDVI map.
 
 The pooled NDVI map (extract/ndvi_calibration.py) treats Landsat 5 like Landsat
 7. The harmonization check measured Landsat 5 minus 7 on 6 fires' controls only;
@@ -19,9 +19,9 @@ vegetation group, by fifth of level (pooled fifths of the mean of the two) and
 by year, CR2 by inference cluster, t on clusters - 1 df; and, for the stored
 summers through 2011, the share of clear scenes from Landsat 5, by year.
 
-Rule (fixed Nov 10, on the point estimates): the NDVI map may be applied only if
+Rule (on the point estimates): the NDVI map may be applied only if
 |mean gap| is 0.005 or less in both vegetation groups, for stored NDVI and for
-NBR. Otherwise stop and report.
+NBR. Otherwise the map is not applied.
 
 Run from the project folder:  .venv/bin/python -I extract/landsat5_check.py [--reuse-values]
 Writes data/interim/landsat5_check_values.csv (sampled values) and
@@ -219,11 +219,11 @@ def main(reuse_values=False):
         print(f"\nRule with {name} (|mean gap| <= {LIMIT} in both groups, stored NDVI and NBR): "
               f"{'PASS' if ok else 'FAIL'}" + ("" if ok else f" ({'; '.join(why)})"))
     if len(set(verdicts.values())) > 1:
-        print("RAW AND MAPPED NBR DISAGREE: stop and ask")
+        print("RAW AND MAPPED NBR DISAGREE: a decision is needed")
     elif all(verdicts.values()):
         print("RULE PASSES: the pooled NDVI map may be applied")
     else:
-        print("RULE FAILS: stop and report (no map, no export, no Part 2)")
+        print("RULE FAILS: the map is not applied (no map, no export, no Part 2)")
     print(f"Wrote {TABLES_CSV.relative_to(ROOT)}; {(time.time() - started) / 60:.1f} min in all")
 
 

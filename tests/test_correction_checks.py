@@ -1,8 +1,9 @@
-"""extract/correction_checks.py (plan brief amendment 1, 5.3 and 5.4): the
-Phase 2 checks, the MODIS tests and the post-Phase-2 diagnostics rerun on a
-band candidate's corrected values, and the candidate judged against the
-committed list of cells the current correction passed. Written before the
-code.
+"""extract/correction_checks.py (the amendment to the written plan for the
+second round of analysis, kept outside the repository, sections 5.3 and 5.4):
+the checks of the NBR correction, the MODIS tests and the diagnostics that
+followed them, rerun on a band candidate's corrected values, and the
+candidate judged against the committed list of cells the current correction
+passed. Written before the code.
 
 Hand-worked:
   Landsat means per fire and summer from a candidate's point-summer medians:

@@ -1,4 +1,4 @@
-"""Part 4C step 1 helpers (analysis/km.py).
+"""Kaplan-Meier helpers (analysis/km.py).
 
 Percentile interval with "not reached" medians: an infinite median sorts
 after every finite one (numpy's linear rule), and an end that lands beyond

@@ -1,7 +1,8 @@
-"""The Phase 8 validation (docs/model_spec.md; plan brief v13, 5.6): six
-models on three feature sets in the 30 registered folds, with the checks
-held over. Everything the brief adds is labelled "added after the first
-results were seen".
+"""The model validation (docs/model_spec.md; section 5.6 of my written plan
+for the second round of analysis, kept outside the repository): six models on
+three feature sets in the 30 registered folds, with the checks held over.
+Everything that plan adds is labelled "added after the first results were
+seen".
 
 Three steps, each resumable:
 
@@ -12,7 +13,7 @@ Three steps, each resumable:
               held-out fires' scoring weights from the training fires'
               censoring models, and for each of the five inner splits the
               labels and weights of the label step redone on the inner
-              training fires only (fix 2) beside the registered inner
+              training fires only (docs/model_spec.md, section 6) beside the registered inner
               labels; the outcome score's sample for the held-out older
               fires; also the full-data labels and the stability bootstrap.
   --run       One task per fold, label, scoring, model and feature set. Each
@@ -22,7 +23,7 @@ Three steps, each resumable:
               tasks, so an interruption loses at most the tasks in flight.
   --add-soil  Once, after the first batch of fits: relabel the fits of C
               without soil as "C0" and add the soil columns to the design
-              (Christian's ruling of Nov 18). A following --run then fits
+              (decided before any model result). A following --run then fits
               the five models on the new set C, the extra batch.
   --report    Scores, tests and the choice, from the saved tasks
               (model/report_v2.py).

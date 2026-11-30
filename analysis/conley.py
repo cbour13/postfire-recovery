@@ -6,14 +6,14 @@ Pair weight for points i and j, c the cutoff in metres (EPSG:3310):
     K_ij = (1 - |dx|/c)(1 - |dy|/c)   when |dx| < c and |dy| < c, else 0.
 A product of one-dimensional Bartlett weights is positive semi-definite, so no
 variance can come out negative; a circular weight 1 - d/c is not in two
-dimensions (decided Nov 8). Each vegetation group has its own cutoff, and a
-pair whose points are in different groups gets weight 0, which keeps the
-guarantee (decided Nov 8). Only pairs inside the cutoff square are visited,
+dimensions (decided before the first analysis was run). Each vegetation group
+has its own cutoff, and a pair whose points are in different groups gets
+weight 0, which keeps the guarantee (also decided then). Only pairs inside the cutoff square are visited,
 found with a KD-tree.
 
 Variance: V = bread [sum_i s_i s_i' + sum_{i<j} K_ij (s_i s_j' + s_j s_i')] bread,
 scores s_i = w_i x_i u_i, bread = (X'WX)^-1, no small-sample factor, compared
-with the normal distribution (decided Nov 8).
+with the normal distribution (decided before the first analysis was run).
 
 References (docs/references_checked.md):
   Conley, T. G. (1999). GMM estimation with cross sectional dependence. Journal of

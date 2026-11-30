@@ -1,8 +1,14 @@
-"""One readable summary of the band-calibration outputs (plan brief amendment
-1, section 8): for each candidate the fitted coefficients with intervals, T1
-to T4 for NBR and NDVI on both links, the band-level gaps, the Phase 2 check
-tables, the MODIS tests and diagnostics, the tolerance failures and the
-passed-list misses; then the selection. It only reads the tables written by
+"""One readable summary of the band-calibration outputs (section 8 of the
+amendment, which switched to band-level calibration, to the written plan for
+the second round of analysis, kept outside the repository): for each candidate
+the fitted coefficients with intervals, the tolerance tests T1 to T4 (T1 leave
+one inference cluster out, T2 leave one year out, T3 burned points by years
+since fire, T4 fifths of the level) for NBR and NDVI on both links, the
+band-level gaps, the tables of the NBR-correction checks (a) to (d) (Landsat 7
+against Landsat 8, freshly burned land, MODIS, Landsat 8 against Landsat 9),
+the MODIS tests (Test 1, the Landsat-minus-MODIS step at the 2012 to 2013
+sensor switch; Test 2, the Landsat 5 share check) and diagnostics, the
+tolerance failures and the passed-list misses; then the selection. It only reads the tables written by
 extract/band_calibration.py and extract/correction_checks.py and formats
 them; no number is computed here beyond rounding.
 

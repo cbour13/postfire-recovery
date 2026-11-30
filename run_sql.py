@@ -1,31 +1,34 @@
 """Rebuild data/warehouse.duckdb from the raw tables and test it.
 
-The build goes into data/warehouse.tmp.duckdb, and Part B's report files
-(day3b_*.csv) into data/interim/day3b.tmp/. Only after every step and every
-SQL test has passed are data/warehouse.duckdb and data/interim/day3b_*.csv
-replaced (Day 3 review). On any failure the old warehouse and report files
+The build goes into data/warehouse.tmp.duckdb, and the report files of
+sql/intermediate_models.py (day3b_*.csv) into data/interim/day3b.tmp/. Only
+after every step and every SQL test has passed are data/warehouse.duckdb and
+data/interim/day3b_*.csv replaced (added after the review of the built data).
+On any failure the old warehouse and report files
 stay as they were, the run exits non-zero, and the failed build is left in
 the temporary file and folder for inspection (the next run starts them
 afresh).
 
 Steps, in order:
-  0. Raw: a fresh build file gets copies of the Day 2 raw_ tables from the
+  0. Raw: a fresh build file gets copies of the raw_ tables from the
      current warehouse (extract/load_raw.py loaded them; nothing here changes
      them), plus raw_point_ownership loaded from data/raw/point_ownership.csv
-     (extract/point_ownership.py; Day 3 review), raw_nbr_calibration, the Nov
-     10 index-level NBR line from the tracked file calibration/nbr_l7_to_l8.csv
-     (kept as the nbr_indexmap column), raw_point_summer_corrected, the
-     band-level correction's summer medians from
-     data/raw/corrected/point_summer_corrected.parquet (extract/
-     band_calibration.py, plan brief amendment 1), and raw_correction_switches,
-     one row saying which values nbr and ndvi take.
+     (extract/point_ownership.py, added after the review of the built data),
+     raw_nbr_calibration, the index-level NBR line from the tracked file
+     calibration/nbr_l7_to_l8.csv (kept as the nbr_indexmap column),
+     raw_point_summer_corrected, the band-level correction's summer medians
+     from data/raw/corrected/point_summer_corrected.parquet
+     (extract/band_calibration.py; the switch to band-level calibration is the
+     amendment to my written plan for the second round of analysis, kept
+     outside the repository), and raw_correction_switches, one row saying
+     which values nbr and ndvi take.
   1. Staging: each SQL file in sql/staging/, in the order listed below. Every
      file is a single CREATE OR REPLACE TABLE statement that reads raw_ tables
      (or staging tables built earlier in the list). All files run inside one
      transaction: if any file fails, nothing is changed.
-  2. sql/intermediate_models.py (Part B): weights, control trends, RI,
+  2. sql/intermediate_models.py: weights, control trends, RI,
      one threshold per fire.
-  3. sql/recovery_models.py (Part C): thresholds by years-since-fire bin, the
+  3. sql/recovery_models.py: thresholds by years-since-fire bin, the
      recovery rule, disturbance flags.
   4. Marts: each SQL file in sql/marts/, in the order listed below, in one
      transaction.
@@ -39,48 +42,54 @@ Steps, in order:
 
 Options. Any build that is not the main specification never replaces
 data/warehouse.duckdb: it is written to data/warehouse_<tag>.duckdb (or --out
-PATH), its Part B report files go to data/interim/<that file's name>_reports/,
+PATH), the report files of sql/intermediate_models.py go to
+data/interim/<that file's name>_reports/,
 and docs/data_quality.md is not rewritten. --out with the main specification
 builds it into that file the same way (used to check that the default build
 is unchanged).
-  --nbr-correction indexmap|bandmap|none   what nbr is: the Nov 10 index-level
-      line (default; Christian's Q12 decision of Nov 16: the index-level map
-      stays the main NBR correction), the band-level correction's median (not
-      adopted for NBR; available for comparison), or the stored value (build 4).
+  --nbr-correction indexmap|bandmap|none   what nbr is: the index-level line
+      (default; decided after no band-level candidate qualified: the
+      index-level map stays the main NBR correction), the band-level
+      correction's median (not adopted for NBR; available for comparison), or
+      the stored value (robustness build 4; analysis/robustness.py numbers the
+      builds).
   --ndvi corrected|stored   what ndvi is: the band-level correction's median
       (default; candidate 1, pooled band lines, adopted for NDVI as a recorded
-      override on Nov 16) or the stored value (builds 6 and 10, which are the
+      override) or the stored value (builds 6 and 10, which are the
       same build now that the main NBR is the index-level line).
   --correction-groups forest   apply the chosen corrections only to fires in
       the listed vegetation groups, the others keeping stored values for both
       indices (build 7; the fire's label in stg_fires, APPLE is shrubland).
   --nbr-screen X   the low_nbr cutoff instead of 0.10 (build 3).
   --screen-scale original|corrected-registered|corrected-translated   which
-      NBR value the inclusion screens read (plan brief v13, D8 and 5.4): the
-      original value, nbr_raw (the main build), the corrected value with the
-      registered cutoffs (build 2), or with the NBR cutoffs translated by the
-      Nov 10 line, c becomes intercept + slope x c (build 1). The NDVI screens
-      read the build's ndvi on every scale (Christian's rule of Nov 17, 2026).
+      NBR value the inclusion screens read (decision D8, docs/deviations.md;
+      section 5.4 of my written plan for the second round of analysis, kept
+      outside the repository): the original value, nbr_raw (the main build),
+      the corrected value with the registered cutoffs (build 2), or with the
+      NBR cutoffs translated by the index-level line, c becomes intercept +
+      slope x c (build 1). The NDVI screens read the build's ndvi on every
+      scale (a sample rule changed before any result under it existed;
+      docs/deviations.md).
       The main build's kept sample must equal the archived warehouse's
       (data/interim/archive_kept_points.csv) except for exactly the points
       listed in calibration/ndvi_screen_changes.csv, or the build stops.
   --trend-cutoff X   control summers with raw NBR at or below X leave the log
-      trend fit instead of at or below 0 (builds 8 and 9, Christian's Q1).
+      trend fit instead of at or below 0 (builds 8 and 9).
   --block-size M   the bootstrap block size fixed at M metres instead of the
       correlogram rule (build 5); int_block_size keeps the rule's answer.
   --nbr-line PATH   read the index-level NBR line from this file instead of the
-      tracked Nov 10 line (exploratory: docs/followup_checks_2_spec.md, check e,
+      tracked line (exploratory: docs/followup_checks_2_spec.md, check e,
       the line refitted on 2013 to 2018). The file has the tracked file's
       columns. Such a build goes to data/warehouse_nbrline-<tag>.duckdb.
 
 The frozen pipeline for the external test (run_external.py, docs/freeze.md)
 builds a warehouse for another fire list with these, all together and only
 with --out; a build with any of them is never the main specification:
-  --raw-from PATH        the warehouse holding that list's Day 2 raw tables
+  --raw-from PATH        the warehouse holding that list's raw tables
                          (extract/load_raw.py run under PIPELINE_OUT)
   --corrected PATH       its band-corrected point-summer medians
   --ownership PATH       its point_ownership.csv
-  --interim PATH         where the Part B report files go
+  --interim PATH         where the report files of sql/intermediate_models.py go
   --areas PATH           its sampling_areas.gpkg, for the perimeter test
   --frozen-pooling PATH  tau_pool and sigma2_between from the 36 fires
                          (calibration/frozen/pooling.csv) instead of from the
@@ -112,7 +121,7 @@ STAGING_DIR = ROOT / "sql" / "staging"
 MARTS_DIR = ROOT / "sql" / "marts"
 TESTS_DIR = ROOT / "sql" / "tests"
 PART_B_SCRIPT = ROOT / "sql" / "intermediate_models.py"
-PART_C_SCRIPT = ROOT / "sql" / "recovery_models.py"   # reads Part B
+PART_C_SCRIPT = ROOT / "sql" / "recovery_models.py"   # reads intermediate_models.py's tables
 DATA_QUALITY_SCRIPT = ROOT / "sql" / "build_data_quality.py"
 OWNERSHIP_CSV = ROOT / "data" / "raw" / "point_ownership.csv"   # extract/point_ownership.py
 NBR_CALIBRATION_CSV = ROOT / "calibration" / "nbr_l7_to_l8.csv"   # tracked; extract/nbr_calibration.py
@@ -123,22 +132,23 @@ SCREEN_FILE = "stg_point_screen.sql"
 SCREEN_RULE = "pre.mean6_nbr  < 0.10"             # the one place the low_nbr cutoff appears
 NONPOSITIVE_RULE = "pre.min_baseline_nbr  <= 0"   # the one place the nonpositive cutoff appears
 # The screens' reads of the original NBR; corrected screen scales read the corrected column instead.
-# The NDVI screens read the build's ndvi on every scale (rule of Nov 17, 2026).
+# The NDVI screens read the build's ndvi on every scale (a sample rule changed before
+# any result under it existed; docs/deviations.md).
 INCLUSION_READS = ("min(nbr_raw)", "avg(nbr_raw)")
 SCREEN_SCALES = ("original", "corrected-registered", "corrected-translated")
 NBR_CORRECTIONS = ("indexmap", "bandmap", "none")
 NDVI_OPTIONS = ("corrected", "stored")
-# The main build (Christian's Q12 decisions, Nov 16): NBR by the Nov 10 index-level
-# line, NDVI by the band-level correction (candidate 1, pooled lines, an override).
+# The main build (decided after no band-level candidate qualified): NBR by the
+# index-level line, NDVI by the band-level correction (candidate 1, pooled lines, an override).
 DEFAULT_NBR_CORRECTION, DEFAULT_NDVI = "indexmap", "corrected"
 VEG_GROUPS = ("forest", "shrubland")   # stg_fires.veg_group values; the --correction-groups choices
-ARCHIVE_KEPT_CSV = ROOT / "data" / "interim" / "archive_kept_points.csv"   # point_id, keep (Nov 8 build)
+ARCHIVE_KEPT_CSV = ROOT / "data" / "interim" / "archive_kept_points.csv"   # point_id, keep (the archived build, data/archive_v1/)
 # The points whose keep differs from the archive's since the NDVI screens read the corrected
-# NDVI (Christian's rule of Nov 17, 2026): point_id and change (enters or leaves), frozen
+# NDVI (docs/deviations.md): point_id and change (enters or leaves), frozen
 # before any rebuild from the read-only count (analysis/ndvi_screen_count.py).
 NDVI_SCREEN_CHANGES_CSV = ROOT / "calibration" / "ndvi_screen_changes.csv"
 
-# The raw tables extract/load_raw.py loaded on Day 2, copied unchanged.
+# The raw tables extract/load_raw.py loaded, copied unchanged.
 DAY2_RAW_TABLES = [
     "raw_class_areas", "raw_facts_codes", "raw_fires_list", "raw_fires_table",
     "raw_point_summer", "raw_points", "raw_sampling_area_summary", "raw_weather",
@@ -176,7 +186,7 @@ def check_file_list(folder, listed):
 
 
 def read_calibration(path=NBR_CALIBRATION_CSV):
-    """(intercept, slope) of the Nov 10 index-level NBR line from the tracked file."""
+    """(intercept, slope) of the index-level NBR line from the tracked file."""
     import csv
     with open(path) as f:
         rows = list(csv.DictReader(f))
@@ -195,10 +205,11 @@ def staging_sql(name, nbr_screen=DEFAULT_NBR_SCREEN, screen_scale="original", ca
     """A staging file's SQL. For every file but the screen, and for the screen
     at the default cutoff on the original scale, it is the file unchanged.
     Otherwise the low_nbr cutoff is replaced, and for a corrected screen scale
-    (plan brief v13, 5.4 robustness builds 1 and 2) the NBR screens read the
+    (robustness builds 1 and 2; section 5.4 of my written plan for the second
+    round of analysis, kept outside the repository) the NBR screens read the
     corrected nbr instead of nbr_raw (the NDVI screens read ndvi already), with
     the registered cutoffs as they are (corrected-registered) or the NBR cutoffs
-    translated to the corrected scale by the Nov 10 line, c becomes intercept
+    translated to the corrected scale by the index-level line, c becomes intercept
     + slope x c (corrected-translated). calibration: (intercept, slope); read
     from the tracked line file when not given."""
     if screen_scale not in SCREEN_SCALES:
@@ -307,8 +318,9 @@ def output_path(nbr_screen, out, nbr_correction=DEFAULT_NBR_CORRECTION, ndvi=DEF
 
 def kept_sample_mismatches(con, archive_csv=ARCHIVE_KEPT_CSV):
     """Points whose keep differs between this build's stg_point_screen and the
-    archived warehouse's (plan brief v13, 5.4: the main build's kept sample must
-    equal the archive's, point for point)."""
+    archived warehouse's (section 5.4 of my written plan for the second round
+    of analysis, kept outside the repository: the main build's kept sample
+    must equal the archive's, point for point)."""
     if not Path(archive_csv).exists():
         raise SystemExit(f"{archive_csv} missing: export point_id, keep from "
                          "data/archive_v1/warehouse.duckdb's stg_point_screen first")
@@ -326,7 +338,7 @@ def kept_sample_mismatches(con, archive_csv=ARCHIVE_KEPT_CSV):
 def expected_sample_changes(path=NDVI_SCREEN_CHANGES_CSV):
     """point_id -> "enters" or "leaves": the points whose keep is allowed to
     differ from the archive's, and in which direction (the frozen list of the
-    Nov 17 count)."""
+    read-only count, analysis/ndvi_screen_count.py)."""
     import csv
     with open(path) as f:
         rows = list(csv.DictReader(f))
@@ -398,7 +410,7 @@ def load_raw_ownership(con, path=OWNERSHIP_CSV):
 
 
 def load_nbr_calibration(con, switch_on=True, path=NBR_CALIBRATION_CSV):
-    """Load the Nov 10 index-level NBR line (intercept, slope, last_summer) as
+    """Load the index-level NBR line (intercept, slope, last_summer) as
     raw_nbr_calibration; stg_point_summer applies it to nbr_indexmap when
     switch_on."""
     con.execute(f"""
@@ -516,9 +528,10 @@ def build(build_file=BUILD, interim_build=INTERIM_BUILD, nbr_screen=DEFAULT_NBR_
     if failed:
         con.close()
         raise SystemExit(f"{len(failed)} SQL test(s) failed: {', '.join(failed)}")
-    # The main specification must keep the archived sample (plan brief v13,
-    # 5.4) except for exactly the points listed when the NDVI screens moved to
-    # the corrected NDVI (Christian's rule of Nov 17, 2026). Robustness builds
+    # The main specification must keep the archived sample (section 5.4 of my
+    # written plan for the second round of analysis, kept outside the
+    # repository) except for exactly the points listed when the NDVI screens
+    # moved to the corrected NDVI (docs/deviations.md). Robustness builds
     # that change a screen differ by design, so every build reports the count.
     if external:
         con.close()

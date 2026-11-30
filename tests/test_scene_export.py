@@ -1,5 +1,6 @@
-"""extract/scene_export.py (plan brief amendment 1, section 4): every clear
-scene of Landsat 5, 7, 8 and 9 at every sample point, with the bands after
+"""extract/scene_export.py (the amendment to the written plan for the second
+round of analysis, kept outside the repository, section 4): every clear scene
+of Landsat 5, 7, 8 and 9 at every sample point, with the bands after
 the Collection 2 scale and offset, QA_PIXEL and the per-pixel sun and view
 angles. Written before the code; nothing here calls Earth Engine.
 
@@ -59,7 +60,7 @@ def test_angle_check_against_scene_centre():
 
 
 def test_which_failures_are_retried():
-    # A timeout or dropped connection is retried (the Nov 14 run hung on a
+    # A timeout or dropped connection is retried (an earlier run hung on a
     # request with no deadline); so are Earth Engine's temporary errors by
     # their wording; a real error is not.
     assert se.is_temporary(TimeoutError("read timed out")) is True

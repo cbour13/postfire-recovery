@@ -1,10 +1,11 @@
-"""Recovery curves (analysis/curves.py; decided Nov 8).
+"""Recovery curves (analysis/curves.py; decided during the first analysis).
 
 Weighted median: the project's rule, sql/intermediate_models.weighted_quantile
 at 0.5 (the smallest value whose cumulative normalized weight reaches 0.5).
 In a bootstrap draw each row's weight is multiplied by its fire's copies.
 
-Severity-mix standardization (older vs recent, decided Nov 8): within a
+Severity-mix standardization (older vs recent, decided before any analysis
+result): within a
 vegetation panel, each point's weight is multiplied by
     (pooled share of its severity class) / (its fire group's share of that class),
 both shares from area weights over the panel's year 1-6 point-years.

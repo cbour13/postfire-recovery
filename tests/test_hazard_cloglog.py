@@ -1,5 +1,5 @@
 """Weighted complementary log-log regression, CR1 cluster variance and the
-joint Wald F test (analysis/hazard.py; Part 4C step 2).
+joint Wald F test (analysis/hazard.py).
 
 Model: P(recover at t | at risk at t) = 1 - exp(-exp(x'beta)), fitted by
 weighted maximum likelihood (IRLS). exp(beta_k) is a hazard ratio.

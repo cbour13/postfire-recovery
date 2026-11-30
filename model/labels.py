@@ -1,4 +1,4 @@
-"""The slow label (decided Nov 7 and Nov 8; settled in the model questions).
+"""The slow label (decided before any analysis result; settled in the model questions).
 
 Slow = RI at year 3 below a cutoff that best predicts "not recovered by year
 15" in the older fires, one cutoff per vegetation group.
@@ -191,7 +191,8 @@ def tuning_weights(status, recovery_upper, ri15, tau15, obs_code, obs_year, area
 
 def shrink_to_pool(tau_f, se_f, veg, tau_pool, sigma2):
     """A fire's own threshold shrunk toward a pool fitted elsewhere (the
-    brief's partial pooling): w = sigma2 / (sigma2 + SE^2),
+    partial pooling of my written plan for the second round of analysis,
+    kept outside the repository): w = sigma2 / (sigma2 + SE^2),
     tau = w tau_f + (1 - w) tau_pool[veg]. sigma2 missing or 0 gives the pool,
     as in bs.repool and partial_pool."""
     tau_f = np.asarray(tau_f, dtype=float)

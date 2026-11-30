@@ -1,4 +1,5 @@
-"""LandTrendr cross-check pieces (analysis/landtrendr.py; Part 4D, check 9).
+"""LandTrendr cross-check pieces (analysis/landtrendr.py; one of the robustness
+checks of the first analysis).
 
 1. Fire pick: 2 forest and 1 shrubland fire from the older fires, drawn with
    seed 42 from each group's event_ids in sorted order; the same call gives

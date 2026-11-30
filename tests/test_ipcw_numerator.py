@@ -1,6 +1,7 @@
 """analysis/ipcw.numerator_design: the stabilizing (numerator) censoring
-model has one column per years-since-fire bin and nothing else (plan brief
-v13 audit, A25: no known-answer test). Rows in bins 3-5 and 16+ give the
+model has one column per years-since-fire bin and nothing else (the code
+audit at the start of the second round of analysis found no known-answer
+test). Rows in bins 3-5 and 16+ give the
 one-hot rows 0 1 0 0 0 and 0 0 0 0 1 over the bins 1-2, 3-5, 6-10, 11-15, 16+.
 """
 import sys

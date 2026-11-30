@@ -104,7 +104,7 @@ def check_pooling(con, frozen_table):
     b = stored.sort_values(keys).reset_index(drop=True)[a.columns]
     cols = ["tau_f", "se_f", "w_f", "tau_pool", "sigma2_between", "tau_pooled"]
     binned = {c: bool(np.array_equal(a[c].to_numpy(), b[c].to_numpy())) for c in cols}
-    # the one threshold per fire, as Part B computes it
+    # the one threshold per fire, as sql/intermediate_models.py computes it
     points = im.load_kept_points(con)
     weights = con.execute("SELECT event_id, point_id, weight FROM int_control_weights").df()
     ri = con.execute("SELECT * FROM int_point_year_ri").df()

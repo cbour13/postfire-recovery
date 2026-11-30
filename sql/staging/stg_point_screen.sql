@@ -4,18 +4,19 @@
 -- summers, years -3 to -1, only when all 3 are valid and above 0.
 -- Screens use arithmetic means over the valid summers of years -6 to -1.
 -- The screens are level rules that decide inclusion. The NBR screens read the
--- original value, nbr_raw (plan brief v13, D8). The NDVI screens read the
--- build's NDVI, which is the corrected NDVI in the main build (Christian's
--- rule of Nov 17, 2026, docs/deviations.md: the stored NDVI carries published
--- band coefficients, so it no longer decides inclusion; until then they read
--- ndvi_stored). The baselines the recovery indexes divide by are the
--- corrected nbr and ndvi (amendment 1, 5.5). run_sql.py --screen-scale
--- rewrites the two NBR reads and the two NBR cutoffs for the robustness
+-- original value, nbr_raw (decision D8, docs/deviations.md). The NDVI screens
+-- read the build's NDVI, which is the corrected NDVI in the main build (a
+-- sample rule changed before any result under it existed, docs/deviations.md:
+-- the stored NDVI carries published band coefficients, so it no longer decides
+-- inclusion; before that change they read ndvi_stored). The baselines the
+-- recovery indexes divide by are the corrected nbr and ndvi (section 5.5 of
+-- the amendment to my written plan for the second round of analysis, kept
+-- outside the repository). run_sql.py --screen-scale rewrites the two NBR reads and the two NBR cutoffs for the robustness
 -- builds that evaluate the NBR screens on the corrected scale.
 -- Drop reasons are checked in this order and only the first is recorded:
 --   private_forest             a point of a forest fire outside the public land
---                              ownership layer (the Day 1 sampling rule, applied
---                              after the Day 3 review; non-profit land is in the
+--                              ownership layer (the sampling rule, applied
+--                              after the review of the built data; non-profit land is in the
 --                              layer, so it is kept, although owner_group calls
 --                              it private)
 --   developed_or_farm          NLCD 21 to 24 (developed), 81 or 82 (farm)
@@ -47,12 +48,12 @@ reasons AS (
         p.point_id,
         pre.*  EXCLUDE (point_id),
         CASE
-            -- Day 1 removed land outside the public ownership layer from forest
+            -- Sampling removed land outside the public ownership layer from forest
             -- fires' sampling areas; this catches a point that still falls outside
             -- it (it has an ownership row, with no polygon's Own_Group).
             WHEN p.veg_group = 'forest' AND o.point_id IS NOT NULL AND o.owner_group_raw IS NULL
                 THEN 'private_forest'
-            -- Watered, farmed and built land isn't recovering on its own (decided Nov 8).
+            -- Watered, farmed and built land isn't recovering on its own (decided before any analysis result).
             WHEN p.nlcd_class IN (21, 22, 23, 24, 81, 82) THEN 'developed_or_farm'
             WHEN coalesce(pre.n_valid_baseline, 0) < 3 THEN 'baseline_incomplete'
             WHEN pre.min_baseline_nbr  <= 0            THEN 'baseline_nonpositive_nbr'

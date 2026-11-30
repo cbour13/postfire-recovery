@@ -1,4 +1,5 @@
-"""The remaining tests of the applied NBR map (plan brief v13, 5.1 and 5.2).
+"""The remaining tests of the applied NBR map (sections 5.1 and 5.2 of my written
+plan for the second round of analysis, kept outside the repository).
 
 The map, Landsat 8 = intercept + slope x Landsat 7, is one pooled line
 fitted on 2013 to 2016 pairs (extract/nbr_calibration.py, the tracked
@@ -27,7 +28,8 @@ Pairs follow the calibration's rules (nbr_calibration.sensor_pairs): same
 point and summer, at least 3 clear scenes from each satellite, no summer in or
 after a reburn or management year, none in a year the point burned, equal
 weight per pair; intervals are CR2 by inference cluster. Pass rules are fixed
-before the results are seen and never changed after (brief rule 3).
+before the results are seen and never changed after (rule 3 of the same written
+plan).
 
 Earth Engine (restricted mode): one request per fire, satellite and summer
 (harmonization_check.sample), 360 for (a) and (b) and 360 for (d); each fire's
@@ -66,7 +68,7 @@ WINDOWS = {"l7_l8_2017_2021": (("L7", "L8"), range(2017, 2022)),
 GROUP_LIMIT = 0.005
 FIFTH_LIMIT = 0.01
 MIN_PAIRS = 1000
-PARALLEL_REQUESTS = 4   # restricted mode's concurrency limit stopped a run at 8 (Nov 12)
+PARALLEL_REQUESTS = 4   # restricted mode's concurrency limit stopped an earlier run at 8
 CHECK_A_YEARS = (2017, 2018, 2019)
 CHECK_B_IGNITIONS = (2017, 2018)
 CHECK_B_SUMMERS = (2018, 2019)

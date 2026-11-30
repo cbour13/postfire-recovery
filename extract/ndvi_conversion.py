@@ -1,6 +1,7 @@
 """Fit and test the conversions between satellites for one index on the
-pairs already on disk (plan brief v13, 5.1; D2: NDVI fitted on unadjusted
-NDVI with Landsat 8 as the reference scale).
+pairs already on disk (section 5.1 of my written plan for the second round
+of analysis, kept outside the repository; decision D2 (docs/deviations.md):
+NDVI fitted on unadjusted NDVI with Landsat 8 as the reference scale).
 
 Links: Landsat 5 to 7 on the 1999 to 2011 pairs
 (data/interim/landsat5_check_values.csv) and Landsat 7 to 8 on the 2013 to
@@ -87,7 +88,7 @@ def evaluate(pairs, rel, candidate):
     for j, mean in zip(fifths["fifth"], fifths["t1_mean"]):
         if not abs(mean) < sc.FIFTH_LIMIT:
             failures.append(f"T4 fifth {j}: |mean| {abs(mean):.4f} not under {sc.FIFTH_LIMIT}")
-    # The SD across clusters of the cluster-mean held-out gap (reported, not a gate).
+    # The SD across clusters of the cluster-mean held-out gap (reported, not a pass condition).
     cluster_sd = float(p.groupby("cluster_id")["t1"].mean().std(ddof=1))
     return {"forms": forms, "groups": groups, "by_year": by_year, "fifths": fifths, "t3": t3,
             "monotone": monotone, "cluster_sd": cluster_sd, "failures": failures, "passed": not failures}
@@ -138,7 +139,7 @@ def main(index="ndvi", out=DEFAULT_OUT):
         table = pd.DataFrame([{"candidate": c, "passed": r["passed"]} for c, r in results.items()])
         selected = sc.select(table)
         chosen[link] = selected
-        lines.append(f"  selected: {selected or 'NONE (stop and report all four)'}; {time.time() - started:.0f} s")
+        lines.append(f"  selected: {selected or 'NONE (nothing selected; all four reported)'}; {time.time() - started:.0f} s")
         print(lines[-1])
         if selected:
             rows = form_rows(link, selected, results[selected]["forms"])

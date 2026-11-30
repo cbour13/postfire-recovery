@@ -1,7 +1,7 @@
 """Robustness check j's six-summer baseline (analysis/robustness.py) is the
 geometric mean of the corrected index over the valid pre-fire summers whose
 original value is above 0: inclusion on the raw value, the value itself
-corrected (plan brief v13, D8). Written before the code change.
+corrected (decision D8, docs/deviations.md). Written before the code change.
 
 Hand-worked: three valid summers with corrected NBR 0.5, 0.5 and 0.011 (raw
 -0.01). On raw inclusion the third is left out and b6 = sqrt(0.5 x 0.5) = 0.5;
@@ -36,8 +36,8 @@ def test_six_summer_baseline_without_a_raw_column():
     assert b6["p"] == pytest.approx(0.140102, abs=1e-6)
 
 
-# ---- NDVI in check j (Christian's ruling of Nov 17, 2026, after the NDVI
-# screens moved to the corrected NDVI): a pre-fire summer enters the
+# ---- NDVI in check j (decided after the NDVI screens moved to the corrected
+# NDVI): a pre-fire summer enters the
 # six-summer NDVI baseline when its corrected NDVI is above 0; the stored NDVI
 # no longer decides. NBR is unchanged: inclusion on nbr_raw. Written before
 # the code.

@@ -1,12 +1,13 @@
-"""Point-level inputs shared by the Part 4C steps (NBR).
+"""Point-level inputs shared by the time-to-recovery scripts (NBR).
 
 Points: every kept burned point (mart_point_recovery), one row each, sorted
-by point_id; its row number is its code everywhere in Part 4C.
+by point_id; its row number is its code everywhere in those scripts.
   observed summers  valid and natural post-fire summers (rel_year >= 1) with RI
   last_observed     the last observed summer (0 if none)
   last_natural      the last natural post-fire summer, observed or gap (0 if none)
   max_year          the last post-fire year of any kept burned point (from the
-                    data; it was fixed at 24 before the Day 4 review)
+                    data; it was fixed at 24 before the review of the first
+                    analysis)
   W                 n x max_year: area weight x NBR censoring weight at each
                     year (analysis/ipcw.py), 0 where the summer is not natural
 Outcomes: a recovery result (sql/rules/recovery.sql's rec_result, or the

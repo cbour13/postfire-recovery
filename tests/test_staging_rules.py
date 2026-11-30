@@ -1,9 +1,10 @@
-"""Day 3 Part B staging changes.
+"""Staging changes made during the warehouse build.
 
 Northness = cos(aspect) x sin(slope), in degrees, and flat ground gets 0.
 Points on developed or farm land (NLCD 21 to 24, 81, 82) are dropped, burned
 and control alike, and that reason is checked before every other screen
-(since the Day 3 review, all but private_forest; see test_point_ownership.py).
+(since the review of the built data, all but private_forest; see
+test_point_ownership.py).
 
 The screen cases use the same fire timing as test_screens.py: ignition
 2010-07-15, so the baseline is 2007 to 2009 and years -6 to -1 are 2004 to 2009.

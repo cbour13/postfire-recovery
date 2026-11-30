@@ -1,6 +1,6 @@
-"""Risk maps, local side (Nov 25, 2026). New work added after the results:
-the frozen logistic on set A (data/frozen/model/final_fit.joblib) predicts
-every eligible 30 m pixel of a fire; nothing is refitted, no frozen file or
+"""Risk maps, local side (the four-fire pilot). New work added after the
+results: the frozen logistic on set A (data/frozen/model/final_fit.joblib)
+predicts every eligible 30 m pixel of a fire; nothing is refitted, no frozen file or
 existing result is touched, and everything is written under
 data/exports/risk_maps/.
 
@@ -18,19 +18,21 @@ sample points:
                          sums run in row order)
   risk                   model/final_fit.risk with the frozen fit
 A pixel gets a prediction only if it could have been a sample point and passes
-the screens (Christian, Nov 25, decision 1a); every other pixel inside the
+the screens (a rule set for the pilot); every other pixel inside the
 perimeter keeps its reason and is drawn "not assessed".
 
-Check at the stored points (decision 2a), before any output of a fire is
-written: the pixel of each of the fire's 1,000 stored burned points against
-the stored point. Identical: every raw value read from Earth Engine (MTBS
+Check at the stored points (also set for the pilot), before any output of a
+fire is written: the pixel of each of the fire's 1,000 stored burned points
+against the stored point. Identical: every raw value read from Earth Engine (MTBS
 class, elevation, slope, aspect, land cover, the six pre-fire summers' medians
 and counts, the corrected medians, every clear scene's bands), the ownership
 group, northness, baseline NDVI, the screen outcome, the fire's acres and
 group. Within 1e-6 m: distance to the edge. Within 1e-12: the risk, against
 the frozen fit's prediction at the stored inputs (training fires: final_fit.
-risk on the main warehouse's mart_point_recovery, which reproduces the Nov 21
-rehearsal exactly; external fires: the external test's predictions.parquet).
+risk on the main warehouse's mart_point_recovery, which reproduces exactly
+the rehearsal on the stored inputs described in docs/freeze.md
+(data/results_external/rehearsal_stored_inputs_2026-11-21/); external fires:
+the external test's predictions.parquet).
 A failure stops that fire.
 
 Outputs per fire (names say in-sample or out-of-sample):
@@ -95,8 +97,8 @@ REASON_TEXT = {
 }
 OUTSIDE = 255
 
-# Colour scale, one for every fire: risk 0 to 1, linear. Christian replaced
-# the Nov 25 blue ramp on Nov 26 with a multi-colour sequential ramp (pale
+# Colour scale, one for every fire: risk 0 to 1, linear. The pilot's first
+# blue ramp was later replaced with a multi-colour sequential ramp (pale
 # yellow through orange to dark red-purple, lightness changing steadily, told
 # apart under colour-blind vision). The 11 stops, at evenly spaced positions,
 # are matplotlib's "inferno" colormap (matplotlib 3.11.2, to_hex) read from
@@ -446,8 +448,8 @@ def assemble(fire, run, pixels, check_corrected=None):
     """Screens and risk for these pixels (point_id, Severity, lon, lat) from
     the run's saved parts. check_corrected: if given, the corrected medians
     are computed a second time and check_corrected(first, second) is called
-    before they are used (it stops the run if the two differ; Nov 28
-    addendum A4)."""
+    before they are used (it stops the run if the two differ; addendum A4 of
+    docs/risk_map_predictions_spec.md)."""
     import geopandas as gpd
     import point_ownership as po
     import shapely
@@ -459,7 +461,7 @@ def assemble(fire, run, pixels, check_corrected=None):
         raise SystemExit(f"STOP: {fire['fire_name']} {run}: inputs for {len(inputs)} of {len(pixels)} pixels")
     if len(comps) != len(pixels) * len(summers):
         raise SystemExit(f"STOP: {fire['fire_name']} {run}: {len(comps)} composite rows, {len(pixels) * len(summers)} expected")
-    if run == "full":   # the faster route (Nov 26): one part per listed scene
+    if run == "full":   # the faster route (for the 56-fire maps): one part per listed scene
         expected_parts = sum(len(pd.read_parquet(p)) for p in folder.glob("list_*.parquet"))
     else:
         expected_parts = len(rp.chunks(pixels["point_id"])) * len(rp.scene_tasks(summers))
@@ -963,9 +965,9 @@ def write_readme(names):
                           f"({pred / s['perimeter_pixels']:.0%}) | " + "; ".join(f"{k} {v:,}" for v, k in top) + " |")
     text = f"""# Risk maps (pilot, four fires)
 
-Written {stamp} by `analysis/risk_maps.py` (Earth Engine side: `extract/risk_map_pixels.py`) at commit `{state['commit'][:7]}` with uncommitted changes. The data stay out of git.
+Written by `analysis/risk_maps.py` (Earth Engine side: `extract/risk_map_pixels.py`) at commit `{state['commit'][:7]}` with uncommitted changes. The data stay out of git.
 
-**New work added after the results.** These maps were made on Nov 25, 2026, after the study's results, the external test and the freeze. They apply the frozen model as it is: nothing was refitted, no frozen file was edited and no finding or saved result was changed. They are not part of `docs/findings.md` or `docs/model_card.md`.
+**New work added after the results.** I made these maps after the study's results, the external test and the freeze. They apply the frozen model as it is: nothing was refitted, no frozen file was edited and no finding or saved result was changed. They are not part of `docs/findings.md` or `docs/model_card.md`.
 
 ## What a map shows
 
@@ -996,13 +998,13 @@ Written {stamp} by `analysis/risk_maps.py` (Earth Engine side: `extract/risk_map
 | `_display.json` | The image's four corners in WGS84, the colour scale, and the pixel counts by reason |
 | `_cells_90m.geojson` | 3 x 3 MTBS-pixel squares (90 m) clipped to the perimeter, for Tableau |
 
-Also here: `side_test_comparison.csv`, the side test of a faster extraction route (Christian, Nov 25, decision 5a): each pre-fire composite and scene downloaded once per fire and sampled locally, compared with the route the maps used. No map uses it.
+Also here: `side_test_comparison.csv`, a side test I added of a faster extraction route: each pre-fire composite and scene downloaded once per fire and sampled locally, compared with the route the maps used. No map uses it.
 
-Also here: `in_sample_check.md`, `.csv` and `_by_repeat.csv`, new work after the results (Nov 26, `docs/in_sample_check_spec.md`): at the 36 training fires' points, the frozen fit's risk against the same fit made without each fire's cross-validation fold, with the verdict under the rule set before the result.
+Also here: `in_sample_check.md`, `.csv` and `_by_repeat.csv`, new work after the results and after these maps (`docs/in_sample_check_spec.md`): at the 36 training fires' points, the frozen fit's risk against the same fit made without each fire's cross-validation fold, with the verdict under the rule set before the result.
 
 **Placing the display image.** The image is on the MTBS Albers grid, which is turned against north in California. Place it by its four corners (`coordinates_for_maplibre_image_source`: upper left, upper right, lower right, lower left). An overlay that takes only a bounding box, such as Leaflet's `imageOverlay`, would misplace it.
 
-**Colour scale** (the same for every fire; Christian replaced the Nov 25 blue ramp on Nov 26, and only the display PNGs and JSONs were rewritten):
+**Colour scale** (the same for every fire; I later replaced the first blue ramp with this one, and only the display PNGs and JSONs were rewritten):
 - Risk 0 to 1, linear.
 - {len(RAMP)} evenly spaced colours from matplotlib's `inferno` colormap (matplotlib 3.11.2), read from 1.0 down to 0.15 in equal steps: pale yellow `{RAMP[0]}` at risk 0, through orange and red, to dark purple `{RAMP[-1]}` at risk 1 (its near-black end is left out). Lightness falls steadily from risk 0 to 1, also under simulated colour-blind vision. Colours between the stops are interpolated in sRGB, with channels rounded half up.
 - Not assessed: `{NOT_ASSESSED}`. This is the pure grey farthest from every colour the ramp can show: at least 16.3 Delta E (OKLab x 100) under normal, protan and deutan vision, 8.4 under tritan (Machado, Oliveira and Fernandes 2009 simulation).
@@ -1042,7 +1044,7 @@ Every output of a fire was written only after this check passed. It compares the
 |---|---|---|
 {chr(10).join(check_rows)}
 
-The distance and risk differences come from Earth Engine returning pixel centres about 1e-14 degrees from the stored coordinates, as on Nov 21. Tables: `work/<event_id>/map_check.csv` (and `precheck_check.csv`, the same check run first on its own extraction).
+The distance and risk differences come from Earth Engine returning pixel centres about 1e-14 degrees from the stored coordinates, as in the freeze's dry run (`docs/freeze.md`). Tables: `work/<event_id>/map_check.csv` (and `precheck_check.csv`, the same check run first on its own extraction).
 
 ## Made by
 
@@ -1054,7 +1056,7 @@ The distance and risk differences come from Earth Engine returning pixel centres
 .venv/bin/python -I extract/risk_map_pixels.py --stage map
 .venv/bin/python -I analysis/risk_maps.py --stage map
 .venv/bin/python -I analysis/risk_maps.py --stage outputs
-.venv/bin/python -I analysis/risk_maps.py --stage display       # Nov 26: new colour scale, display files only
+.venv/bin/python -I analysis/risk_maps.py --stage display       # later: new colour scale, display files only
 .venv/bin/python -I extract/risk_map_pixels.py --stage side     # side test only
 .venv/bin/python -I analysis/risk_maps.py --stage side          # side test only
 .venv/bin/python -I analysis/risk_maps.py --stage readme

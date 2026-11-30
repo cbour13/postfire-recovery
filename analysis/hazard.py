@@ -1,31 +1,33 @@
-"""Step 2 of Part 4C: discrete-time hazard of recovery (NBR), exploratory.
+"""Discrete-time hazard of recovery (NBR), exploratory.
 
 Complementary log-log regression on point-years at risk, fitted separately for
-forest and shrubland fires (decided Nov 8: shrubland recovers early and forest
-late, so one model's proportional-hazards assumption would fail across them).
+forest and shrubland fires (decided before the time-to-recovery analysis was
+run: shrubland recovers early and forest late, so one model's
+proportional-hazards assumption would fail across them).
 
 Rows: every kept burned point, years 1 .. its risk end (analysis/survival.py:
 the recovery year for a recovery; otherwise min(censor_year, last observed
 natural summer - 1)). The event is 1 in the recovery year: recovery_upper in
 the main run, recovery_lower in the lower-bound rerun (as analysis/km.py
-does; after the Day 4 review). Gap summers inside the record are at risk
-with no event.
+does; after the review of the first analysis). Gap summers inside the record
+are at risk with no event.
 Terms (no intercept):
   years since fire: one dummy per year 1 to 16, then one for 17+ (after the
-  Day 4 review; it was 1 to 10 and 11+)
+  review of the first analysis; it was 1 to 10 and 11+)
   severity indicators 2, 3, 4 (class 1 the reference) and recent (vs older)
   severity x period: sev k x (years 6-10) and sev k x (11+), k = 2, 3, 4,
   so the severity indicators are the years 1-5 effects
 Weights: area weight x censoring weight (analysis/ipcw.py) by the
-Kaplan-Meier rule (survival.km_weight_matrix; after the Day 4 review, it was
-the weight at that year): a row for year t is weighted at the next observed
-summer after t, the summer that settles the point's status at t, and a
-recovery's row at the observed summer after recovery_upper, the summer that
+Kaplan-Meier rule (survival.km_weight_matrix; after the review of the first
+analysis, it was the weight at that year): a row for year t is weighted at
+the next observed summer after t, the summer that settles the point's status
+at t, and a recovery's row at the observed summer after recovery_upper, the summer that
 confirmed it, in both runs.
 P(recover at t | at risk) = 1 - exp(-exp(x'beta)): exp(beta) is a hazard
 ratio for the underlying continuous-time hazard.
 
-Inference (decided after the 4C questions, Q4): CR1 by inference cluster,
+Inference (decided with the design questions of the time-to-recovery
+analysis, before it was run): CR1 by inference cluster,
 c = G/(G-1) x (N-1)/(N-K), with the expected information as the bread;
 t(G - 1) for each hazard ratio and F(q, G - 1) for the joint Wald test of the
 six interactions. Approximate: 17 clusters per model.

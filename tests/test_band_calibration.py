@@ -1,6 +1,7 @@
-"""extract/band_calibration.py (plan brief amendment 1, 5.1 to 5.4): band
-lines between satellites fitted on same-point same-summer pairs, applied per
-scene, tested on the indices as applied. Written before the code.
+"""extract/band_calibration.py (the amendment to the written plan for the
+second round of analysis, kept outside the repository, sections 5.1 to 5.4):
+band lines between satellites fitted on same-point same-summer pairs, applied
+per scene, tested on the indices as applied. Written before the code.
 
 Hand-worked:
   Lines. If every band of the newer satellite is exactly 0.02 + 0.9 x the

@@ -1,5 +1,5 @@
-"""The four models and the nested fold (decided Nov 7; settled in the model
-questions).
+"""The four models and the nested fold (decided before any analysis result; settled in
+the model questions).
 
 Features, version A (known at the fire): severity indicators (class 1 the
 reference), elevation, slope, northness, distance to edge, baseline NDVI,

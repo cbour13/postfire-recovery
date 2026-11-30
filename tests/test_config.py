@@ -1,6 +1,7 @@
-"""The registered inference settings (docs/hypotheses.md, docs/plan.md: seed
-42, 9,999 draws for the family, 999 otherwise, 199 block refits, 95%
-intervals, 5% after Holm, year 15) live in analysis/config.py, and the scripts
+"""The registered inference settings (docs/hypotheses.md and the original
+project plan, kept outside the repository: seed 42, 9,999 draws for the
+family, 999 otherwise, 199 block refits, 95% intervals, 5% after Holm, year 15)
+live in analysis/config.py, and the scripts
 take them from there. This pins them; a change here is a change of
 specification, not a technical fix.
 """

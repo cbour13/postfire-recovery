@@ -1,4 +1,5 @@
-"""Exploratory checks on stage 1, outside the hypothesis family (decided Nov 8).
+"""Exploratory checks on stage 1, outside the hypothesis family (decided before
+the first analysis was run).
 
 Each check keeps stage 1's sample, weights, fire dummies and centring unless
 it says otherwise; p-values are Webb wild cluster restricted bootstrap
@@ -15,16 +16,19 @@ p-values (analysis/wild_bootstrap.py), 999 draws, seed 42.
                 that sample. Share dropped reported by severity (unweighted).
   huber         statsmodels RLM with HuberT and fire dummies. RLM takes no
                 observation weights, so it is unweighted, shown beside the
-                stage 1 WLS and an unweighted OLS (decided Nov 8).
+                stage 1 WLS and an unweighted OLS (decided before the
+                first analysis was run).
                 Coefficients only.
   conley        Conley SEs (analysis/conley.py), product Bartlett kernel, at
                 0.5, 1 and 2 times the distance where the stage 1 residual
                 correlogram fades, by vegetation group. The correlogram and
-                fade rule are Day 3's (sql/intermediate_models.correlogram and
+                fade rule are the warehouse build's
+                (sql/intermediate_models.correlogram and
                 block_size_from_correlogram: pairs within the same fire,
                 250 m bins to 5 km, fade = upper edge of the first bin with
                 correlation below 0.1), applied to the stage 1 residuals
-                after subtracting each fire's plain mean, as Day 3 did.
+                after subtracting each fire's plain mean, as the warehouse
+                build did.
                 Normal p-values, no small-sample factor.
 
 Writes data/results/stage1_checks.csv, stage1_huber.csv, stage1_conley.csv,
@@ -99,8 +103,8 @@ def huber(y, X):
 
 
 def residual_fade(df, resid):
-    """Day 3's correlogram of the stage 1 residuals per vegetation group, and
-    the distance where it fades."""
+    """The warehouse build's correlogram, applied to the stage 1 residuals per
+    vegetation group, and the distance where it fades."""
     tables, fade = [], {}
     centred = subtract_group_mean(resid, df["event_id"])
     for veg in sorted(df["veg_group"].unique()):

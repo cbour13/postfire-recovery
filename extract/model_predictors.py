@@ -1,5 +1,6 @@
 """Predictors for the model's feature sets B and C that the warehouse does
-not hold (docs/model_spec.md, sections 3 and 11; plan brief v13, 5.6).
+not hold (docs/model_spec.md, sections 3 and 11; section 5.6 of my written plan
+for the second round of analysis, kept outside the repository).
 
   mtbs/<event_id>.npz   the MTBS severity classes around each fire: a window
       of Earth Engine's copy of the annual severity mosaic of the fire's

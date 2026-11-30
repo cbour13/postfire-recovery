@@ -1,6 +1,6 @@
 """Kaplan-Meier weight timing, the share not recovered by 2026 and the
 lower-bound curves (analysis/survival.py, analysis/km.py; fixes after the
-Day 4 review).
+review of the first analysis).
 
 Rule (changed by design): a point at risk at year t is weighted at the next
 observed summer after t, the summer that settles its status at t. A

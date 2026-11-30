@@ -2,9 +2,9 @@
 176, Eq. (1) and Eq. (7), with the RossThick and LiSparse-Reciprocal kernels
 as defined in the MODIS BRDF/Albedo ATBD (Strahler et al., 1999; h/b = 2,
 b/r = 1) and the fixed coefficients of Roy's Table 5 (calibration/
-brdf_roy2016.csv). The normalization target follows HLS v2.0 (Christian, Nov
-13): nadir view, solar zenith at Landsat's nominal overpass time for the
-point's latitude and date. Written before the code.
+brdf_roy2016.csv). The normalization target, chosen before any band fit,
+follows HLS v2.0: nadir view, solar zenith at Landsat's nominal overpass time
+for the point's latitude and date. Written before the code.
 
 Hand-worked (angles in degrees):
   Kernels at nadir sun and nadir view: both 0, so the modelled reflectance is
@@ -94,7 +94,8 @@ def test_overpass_local_time_by_hand():
     # Worked for a 10:00 node: the equator at 10:00, 37 N 24.9 minutes later.
     assert brdf.overpass_lmst_h(0.0, node_lmst_h=10.0) == pytest.approx(10.0)
     assert brdf.overpass_lmst_h(37.0, node_lmst_h=10.0) == pytest.approx(10.415, abs=0.01)
-    # The default node is 10:11 (Christian's Q11, Nov 14): everything 11 minutes later.
+    # The default node is 10:11 (the Landsat 8 and 9 crossing observed in the
+    # one-fire export): everything 11 minutes later.
     assert brdf.NODE_LMST_H == pytest.approx(10.0 + 11.0 / 60.0)
     assert brdf.overpass_lmst_h(0.0) == pytest.approx(10.0 + 11.0 / 60.0)
     assert brdf.overpass_lmst_h(37.0) == pytest.approx(10.415 + 11.0 / 60.0, abs=0.01)

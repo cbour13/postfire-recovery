@@ -1,5 +1,6 @@
 """Predictors of feature sets A, B and C (docs/model_spec.md, section 3;
-plan brief v13, 5.6, decision D15). Everything here is known within about a
+section 5.6 of my written plan for the second round of analysis, kept outside
+the repository; decision D15, docs/deviations.md). Everything here is known within about a
 year of the fire and uses no summer after it.
 
 A  registered: severity indicators, elevation, slope, northness, distance to
@@ -16,7 +17,7 @@ B  A plus: land-cover class indicators (NLCD at the point, the most common
 C  B plus the PRISM 1991 to 2020 normals at the point (annual precipitation
    and mean temperature) and soil water storage from the California Soil
    Resource Lab's 800 m layer, as its value and an indicator for the few
-   points where the layer has none (Christian's ruling of Nov 18; spec,
+   points where the layer has none (decided before any model result; spec,
    section 11). "C0" is C without soil, a secondary set.
 
 MTBS severity classes, as the product codes them: 0 outside every mapped burn

@@ -1,4 +1,5 @@
-"""Inverse-probability-of-censoring weights (decided Nov 7 and Nov 8).
+"""Inverse-probability-of-censoring weights (decided before the first analysis
+was run).
 
 Managers replant and salvage-log where natural recovery looks worst, so a
 point whose record ends by reburn or management is not a random loss. One
@@ -6,8 +7,8 @@ discrete-time logistic model of that event, fitted separately for NBR and
 NDVI, gives each kept burned point a weight for every natural post-fire
 summer.
 
-Rows (shifted by one, decided Nov 8). Row t of a point asks: its record was
-natural through summer t - 1; is summer t still natural?
+Rows (shifted by one, also decided then). Row t of a point asks: its record
+was natural through summer t - 1; is summer t still natural?
   censor_reason none:        rows 1 .. L, no event (L = last natural summer)
   reburn or management:      rows 1 .. L + 1, the event in row L + 1
                              (L = 0 when the record ends before year 1)

@@ -18,8 +18,8 @@ trend, the recovery index, each fire's own threshold and its SE.
 Censoring weights. The frozen model is the 36 fires' full model with its
 fire indicators: a new fire's rows have every fire column 0, so its hazard
 uses the free coefficients alone (the average training fire), as held-out
-fires are scored in the model validation (docs/model_spec.md, section 6,
-fix 1); a fire of the 36 keeps its own fire effect, so its stored weights
+fires are scored in the model validation (docs/model_spec.md, section 6);
+a fire of the 36 keeps its own fire effect, so its stored weights
 come back. Weights are capped at the 36 fires' 1st and 99th percentiles.
 The linear predictor is computed in blocks of the fit's own number of rows,
 each padded with zero rows (linear_predictor): the numerical library sums a

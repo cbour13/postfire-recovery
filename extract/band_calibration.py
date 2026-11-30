@@ -1,5 +1,6 @@
-"""Band-level sensor calibration (plan brief amendment 1, sections 5.1 to
-5.5), after Chen et al. (2024) adapted to this project's pairs and tests.
+"""Band-level sensor calibration (sections 5.1 to 5.5 of the amendment to my
+written plan for the second round of analysis, kept outside the repository),
+after Chen et al. (2024) adapted to this project's pairs and tests.
 
 Pairs: the same point and summer seen by two satellites, each with at least 3
 clear scenes, after the calibration drop rules (nbr_calibration.
@@ -9,7 +10,7 @@ to 7 on 1999 to 2011, Landsat 5 scenes chained through both.
 
 Lines: per band, D = a + c M with D = older - reference and M their mean,
 mapped to older -> reference in closed form (sensor_conversion.Line);
-candidates in Christian's order of Nov 13: pooled lines on c-factor
+candidates in the order fixed before any band fit: pooled lines on c-factor
 normalized scenes (extract/brdf.py), pooled lines on unnormalized scenes,
 lines per vegetation group normalized, per group unnormalized. A map that is
 not strictly increasing disqualifies its candidate.
@@ -20,11 +21,12 @@ median per satellite; the gap is mapped older minus reference. T1 leaves one
 inference cluster out, T2 one year, T3 is T1 on burned points by years since
 fire (cells with at least 1,000 pairs), T4 T1 by fifth of level. Tolerance
 0.005 per vegetation group (0.01 per fifth) and never larger than the raw
-gap. Band-level held-out gaps are reported, not gating. Selection: the first
-candidate meeting the tolerance for NBR and NDVI on both links and passing
-the committed list of cells the current correction passed (analysis/
-passed_cells.py; at most one miss of at most 0.001), evaluated by
-extract/correction_checks.py. If none qualifies: stop and report all four.
+gap. Band-level held-out gaps are reported but do not decide the selection.
+Selection: the first candidate meeting the tolerance for NBR and NDVI on both
+links and passing the committed list of cells the current correction passed
+(analysis/passed_cells.py; at most one miss of at most 0.001), evaluated by
+extract/correction_checks.py. If none qualifies, nothing is applied and the
+report lists all four.
 
 Heavy aggregation runs in DuckDB over the per-fire scene parquet
 (data/raw/scenes/<event_id>/*.parquet, or data/interim/scenes_normalized/ for
@@ -35,8 +37,8 @@ Run from the project folder:
     .venv/bin/python -I extract/band_calibration.py [--candidates pooled ...]
     .venv/bin/python -I extract/band_calibration.py --adopt pooled --used-for ndvi --decided "..."
 Writes data/results_v2/band_calibration/ and, for the selected candidate (or
-the one adopted with --adopt, as Christian did for NDVI on Nov 16 after no
-candidate qualified), calibration/band_maps.csv and
+the one adopted with --adopt, as was done for NDVI after no candidate
+qualified), calibration/band_maps.csv and
 data/raw/corrected/point_summer_corrected.parquet.
 
 References (docs/references_checked.md):
@@ -79,13 +81,14 @@ NORMALIZED_DIR = ROOT / "data" / "interim" / "scenes_normalized"
 OUT = ROOT / "data" / "results_v2" / "band_calibration"
 CORRECTED_DIR = ROOT / "data" / "raw" / "corrected"
 MAPS_CSV = ROOT / "calibration" / "band_maps.csv"
-CANDIDATES = ("pooled_normalized", "pooled", "group_normalized", "group")   # Christian, Nov 13: 2, 1, 4, 3
+# Candidates 2, 1, 4, 3, in the order fixed before any band fit.
+CANDIDATES = ("pooled_normalized", "pooled", "group_normalized", "group")
 LINKS = {"l5_to_l7": ("L5", "L7", 1999, 2011), "l7_to_l8": ("L7", "L8", 2013, 2016)}
 BANDS = ("red", "nir", "swir2")
 INDICES = ("nbr", "ndvi")
 MIN_CLEAR = 3
 GROUP_LIMIT, FIFTH_LIMIT, MIN_PAIRS = 0.005, 0.01, 1000
-MEDIAN = "mean"      # even-count convention, settled by the integrity gate
+MEDIAN = "mean"      # even-count convention, settled by the scene integrity check (scene_integrity.py)
 
 
 def is_normalized(candidate):
@@ -299,7 +302,7 @@ def gap_tables(pairs, gaps, rel, tag):
 
 
 def tolerance_failures(tables):
-    """The 5.1 tolerance on T1 to T4 for both indices: |mean| at most 0.005
+    """The tolerance on T1 to T4 (module docstring) for both indices: |mean| at most 0.005
     per group (T1, T2, T3 cells with 1,000 pairs) and never above the raw gap;
     under 0.01 per fifth."""
     failures = []
@@ -615,7 +618,7 @@ def main(argv=None):
                      f"{checks['misses']}); {r['seconds'] / 60:.1f} min")
         print(lines[-1], flush=True)
     selected = select(evaluations)
-    lines.append(f"selected: {selected or 'NONE (stop and report all four)'}")
+    lines.append(f"selected: {selected or 'NONE (nothing applied; all four reported above)'}")
     print(lines[-1])
     (OUT / "report.txt").write_text("\n".join(lines) + "\n")
     json.dump({c: {k: v for k, v in e.items()} for c, e in evaluations.items()} | {"selected": selected},

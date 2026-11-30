@@ -11,7 +11,7 @@ Hand-worked:
     One missing year 15 is not judged. A mean exactly at the mean bar counts
     as at or above (indexes 0.5, 0.75, 1.0 against bars 0.75 three times).
     With one summer the rule is the plain one: 0.8 against 0.8 is at the bar.
-  a, equal weight per fire (added later the same morning). Bin 1 to 5:
+  a, equal weight per fire (added later). Bin 1 to 5:
     fire F has control-summers 0.2 and 0.9 with control weights 1 and 1,
     fire G eighteen of 0.5 with weight 1 each. With control weights (the
     common bar) 0.2 holds 1/20 of the weight, under 0.10, so the 10th

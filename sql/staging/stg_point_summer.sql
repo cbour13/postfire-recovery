@@ -1,18 +1,22 @@
 -- One row per point per summer: every raw_point_summer column plus the
--- corrected values (plan brief amendment 1, 5.5), whether the summer is valid,
+-- corrected values (section 5.5 of the amendment to my written plan for the
+-- second round of analysis, kept outside the repository), whether the summer
+-- is valid,
 -- its year relative to the fire, its period, and whether it falls inside the
 -- point's natural record.
 --
 -- Columns for the two indices:
 --   nbr_raw        the stored NBR (unadjusted bands, Earth Engine's median)
---   nbr_indexmap   the Nov 10 index-level line on nbr_raw through last_summer
---                  (raw_nbr_calibration), kept for build 10
+--   nbr_indexmap   the index-level line on nbr_raw through last_summer
+--                  (raw_nbr_calibration), kept for robustness build 10
+--                  (analysis/robustness.py numbers the builds)
 --   nbr_bandmap    the band-level correction's summer median
 --                  (raw_point_summer_corrected, extract/band_calibration.py)
 --   ndvi_stored    the stored NDVI (Landsat 5 and 7 bands adjusted by the old
 --                  tutorial coefficients)
 --   ndvi_bandmap   the band-level correction's NDVI median, clipped to -1 to 1
---                  (Christian's Q13 rule of Nov 16: at very dark pixels a
+--                  (a rule set after the first corrected build stopped on its
+--                  NDVI range test: at very dark pixels a
 --                  mapped red can turn negative and push NDVI above 1; the
 --                  unclipped value stays in raw_point_summer_corrected)
 --   nbr, ndvi      what the analysis uses, chosen by raw_correction_switches

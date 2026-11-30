@@ -1,8 +1,7 @@
 """How far the corrected NDVI moved from the stored NDVI, and where: a check
-Christian asked for on Nov 16, 2026, after the corrected warehouse was built.
-It changes nothing; it describes, and it produces the list of points behind
-one robustness row added the same day (the NDVI results with those points
-left out).
+added after the corrected warehouse was built. It changes nothing; it
+describes, and it produces the list of points behind one robustness row added
+at the same time (the NDVI results with those points left out).
 
 Population: kept points, summers through 2012 (the corrected NDVI equals the
 stored one from 2013 on), every point-summer with both values. Corrected is

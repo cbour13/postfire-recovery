@@ -1,14 +1,18 @@
-"""Current against new correction (plan brief amendment 1, section 8): mean
-NBR and NDVI by sensor era and vegetation group under the stored values, the
-Nov 10 index-level line and the band-level lines, over the kept points' valid
+"""Current against new correction (section 8 of the amendment, which switched
+to band-level calibration, to the written plan for the second round of
+analysis, kept outside the repository): mean NBR and NDVI by sensor era and
+vegetation group under the stored values, the first-round index-level line
+and the band-level lines, over the kept points' valid
 natural summers; and the pooled thresholds by vegetation group and
 years-since-fire bin from the main warehouse and from the stored-NDVI build.
 
-Since Christian's Q12 decisions of Nov 16 the main build takes NBR from the
-index-level line (unchanged from Phase 3) and NDVI from the band lines of
-candidate 1; the stored-NDVI build (builds 6 and 10) holds the values the
-Phase 3 main build had. nbr_bandmap, the band lines' NBR, was not adopted
-and is shown for information.
+Since the decision on which correction to adopt, made after no band-level
+candidate had qualified and before the full rerun, the main build takes NBR
+from the index-level line (unchanged from the sample-rule rebuild) and NDVI
+from the band lines of candidate 1 (pooled band lines); the stored-NDVI build
+(builds 6 and 10) holds the values the main build had before that decision.
+nbr_bandmap, the band lines' NBR, was not adopted and is shown for
+information.
 
 Run from the project folder:
     .venv/bin/python -I analysis/correction_comparison.py

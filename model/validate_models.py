@@ -1,4 +1,4 @@
-"""The recovery model, part B: rerun with the widened grids, compare the
+"""The recovery model, second run: rerun with the widened grids, compare the
 models, test the result and explain it (decided after the first model run
 and the second model questions).
 
@@ -59,7 +59,7 @@ from label_engine import VEG, LabelEngine  # noqa: E402
 
 import paths  # noqa: E402
 
-# Superseded for Phase 8 by model/validate_v2.py. Its comparison with the first
+# Superseded by model/validate_v2.py for the model validation. Its comparison with the first
 # run reads *_v1.csv files from V1; none exist in the new folder, so this
 # script stops there if run. No path here points at the archived results.
 V1 = paths.MODEL_OUT
@@ -454,7 +454,7 @@ def main():
     for (r, k) in list(S.info["main"]):
         results[("B", r, k, "severity")] = results[("main", r, k, "severity")]
 
-    # ------------------------------------------- step 0 outputs, as part A
+    # ------------------------------------------- step 0 outputs, as in model/compare_models.py
     main_res = {(r, k, n): v for (c, r, k, n), v in results.items() if c == "main"}
     ys = {key: S.info["main"][key]["y"] for key in S.info["main"]}
     fires_a, folds_a, tuning_a = cm.score_all(eng, L["fold_out"], main_res, ys, full)

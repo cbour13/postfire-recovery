@@ -1,5 +1,6 @@
 """analysis/run_all.py: the one script that reruns every stage of the recovery
-analysis in order into the rerun's results folder (plan brief v13, Phase 5).
+analysis in order into the rerun's results folder (the full rerun of the
+written plan for the second round of analysis, kept outside the repository).
 Written before the code.
 
 Hand-worked:
@@ -48,7 +49,8 @@ def test_order_by_hand():
 
 
 def test_order_of_the_steps_added_to_the_single_run():
-    """Phase 9 (Nov 22): the steps run by hand since Phase 5 join the one run.
+    """In the reproducibility clean-up, the steps run separately since the full
+    rerun join the one run.
     Each pair is (writer, reader), read from the scripts' inputs:
       ndvi_change_check writes the points robustness leaves out of its NDVI row;
       rain_measures writes the water-year tables rain_model and the model's
@@ -59,9 +61,11 @@ def test_order_of_the_steps_added_to_the_single_run():
         before the soil step, the soil step before its batch, the report after
         both batches, the split checks, explanation and their report after the
         packs, the final fit after the validation, its comparison after it;
-        the soil columns built after the first batch, as on Nov 18;
+        the soil columns built after the first batch, as in the validation run;
       without_seven reads the model's tables, robustness, rain and Holm;
-      the comparison with the Nov 17 folder comes before the last step."""
+      the comparison with the registered-screens folder
+      (data/results_v2_registered_screens_2026-11-17) comes before the last
+      step."""
     pairs = [("ndvi_change_check", "robustness"),
              ("rain_measures", "rain_model"), ("stage2", "rain_model"), ("stage1", "rain_model"),
              ("rain_measures", "model_build_features"),

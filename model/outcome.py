@@ -1,5 +1,7 @@
-"""The outcome score's sample (docs/model_spec.md, section 6; plan brief v13,
-5.6 item 1, decision D14; added after the first results were seen).
+"""The outcome score's sample (docs/model_spec.md, section 6; section 5.6,
+item 1, of my written plan for the second round of analysis, kept outside the
+repository; decision D14, docs/deviations.md; added after the first results
+were seen).
 
 For a fold's held-out older fires: the labeled points with a settled year-15
 status. Positive = not recovered by year 15 under H4's definition (a

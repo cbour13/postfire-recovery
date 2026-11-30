@@ -1,6 +1,6 @@
-"""Four exploratory checks added after the results were seen, at Christian's
-request after his critique of the findings draft (docs/followup_checks_spec.md,
-committed before any of them was run). No pass rule, no adjustment for
+"""Four exploratory checks added after the results were seen, following a
+critique of the findings draft (docs/followup_checks_spec.md, committed before
+any of them was run). No pass rule, no adjustment for
 multiple tests. The registered definitions, hypotheses and verdicts are not
 changed, and nothing here replaces a registered number.
 
@@ -22,8 +22,8 @@ changed, and nothing here replaces a registered number.
      (analysis/honestdid_scale.R), beside the registered ones.
 
 NBR, the main warehouse, the registered thresholds and recovery outcome, the
-censoring weights of the Nov 17 rerun. Writes into the results folder under
-followup/.
+censoring weights of the second-round rerun. Writes into the results folder
+under followup/.
 
 Usage: RESULTS_DIR=data/results_v2 FIGURES_DIR=docs/figures_v2 \\
        .venv/bin/python analysis/followup_checks.py [--only a|b|c|d]
@@ -51,7 +51,7 @@ RESULTS = result_paths.RESULTS
 OUT = RESULTS / "followup"
 VEG_GROUPS = ("forest", "shrubland")
 SEVERITIES = (1, 2, 3, 4)
-DROUGHT_YEARS = (2013, 2016)           # the window Christian named
+DROUGHT_YEARS = (2013, 2016)           # the drought window set in docs/followup_checks_spec.md
 STATE_YEARS = (10, 15)
 KM_YEARS = (15, 20)
 FLOOR = 0.10                           # the sensitivity row's smallest year-1 drop; this project's own setting
@@ -225,9 +225,9 @@ def count_years(years):
 
 
 def refuse_archive(results):
-    """These checks read and write the results of the Nov 17 rerun only. Run
-    without RESULTS_DIR set, the analysis scripts point at the archived Nov 8
-    to 9 results; stop instead of reading archived censoring weights or
+    """These checks read and write the results of the second-round rerun only.
+    Run without RESULTS_DIR set, the analysis scripts point at the archived
+    first-round results; stop instead of reading archived censoring weights or
     writing into the archive."""
     if Path(results).resolve() == result_paths.ARCHIVE.resolve():
         raise SystemExit("RESULTS_DIR is not set: this would read and write the archived results. "

@@ -1,4 +1,5 @@
-"""H4 weight wiring (analysis/h4.H4Data.build; fixes after the Day 4 review).
+"""H4 weight wiring (analysis/h4.H4Data.build; fixes after the review of the
+first analysis).
 
 Sample: older fires, severity 3 and 4, status recovered_by_15,
 not_recovered_by_15 or spans_15. Weight = area x the censoring weight at the

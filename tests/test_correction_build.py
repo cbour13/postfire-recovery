@@ -1,18 +1,19 @@
-"""run_sql.py's correction switches (plan brief amendment 1, 5.5):
+"""run_sql.py's correction switches (the amendment to the written plan for the
+second round of analysis, kept outside the repository, section 5.5):
 --nbr-correction bandmap|indexmap|none, --ndvi corrected|stored and
 --correction-groups, the five index columns of stg_point_summer, the screens
 on the original values and the SQL test sql/tests/corrections_applied.sql.
 Written before the code.
 
-Hand-worked (raw NBR 0.4 and NDVI 0.5 in every summer; the Nov 10 line
+Hand-worked (raw NBR 0.4 and NDVI 0.5 in every summer; the index-level line
 0.02 + 0.9 x stored through 2012; the band correction's medians 0.37 for NBR
 and 0.45 for NDVI):
   indexmap, stored NDVI, forest fires only (the Phase 3 build 7 values): the
     forest point's nbr is 0.38 in 2012 and 0.4 in 2013, the shrubland point's
     0.4 in both; ndvi is 0.5 everywhere.
-  indexmap, corrected NDVI, every fire (the main build since Christian's Q12
-    decisions of Nov 16): nbr 0.38 in 2012 and 0.4 in 2013, ndvi 0.45 in
-    every summer; nbr_raw 0.4, ndvi_stored 0.5.
+  indexmap, corrected NDVI, every fire (the main build since the corrections
+    were adopted after no band candidate qualified): nbr 0.38 in 2012 and 0.4
+    in 2013, ndvi 0.45 in every summer; nbr_raw 0.4, ndvi_stored 0.5.
   indexmap, corrected, forest only (build 7): the forest point 0.38 in 2012
     and ndvi 0.45; the shrubland point 0.4 and 0.5, its original values.
   bandmap for both indices on every fire (not adopted for NBR; kept as an
@@ -20,7 +21,7 @@ and 0.45 for NDVI):
     nbr_indexmap 0.38 in 2012 and 0.4 in 2013.
   bandmap, corrected, forest only: the forest point 0.37 and 0.45, the
     shrubland point 0.4 and 0.5.
-  Screens (rule of Nov 17, 2026, Christian's decision on entry B1; this
+  Screens (the later change of rule, the decision on entry B1; this
     paragraph and its tests replace the earlier expectation that the NDVI
     screens read ndvi_stored): the NDVI screens read the build's corrected
     NDVI, the NBR screens the original NBR.
@@ -37,7 +38,7 @@ and 0.45 for NDVI):
     - Corrections on forest fires only (build 7): the forest point reads its
       corrected NDVI 0.15 and is dropped; the shrubland point keeps its stored
       0.5 and is kept.
-  Clip rule (Christian's Q13, Nov 16): the corrected NDVI is clipped to -1 to
+  Clip rule (docs/deviations.md): the corrected NDVI is clipped to -1 to
     1, one rule for every corrected point-summer value. Corrected values of
     1.0170, -1.2, 0.45 and exactly 1.0 become 1.0, -1.0, 0.45 and 1.0 in
     ndvi_bandmap and in ndvi; raw_point_summer_corrected keeps the unclipped

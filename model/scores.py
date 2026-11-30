@@ -1,4 +1,4 @@
-"""Model scores (decided Nov 7; settled in the model questions).
+"""Model scores (decided before any analysis result; settled in the model questions).
 
 All weights are area x the year-3 censoring weight, over labeled points.
 

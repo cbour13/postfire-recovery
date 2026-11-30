@@ -1,4 +1,4 @@
-"""model/checks_v2.py: five checks of the Nov 9 to 10 run, rerun for the
+"""model/checks_v2.py: five checks of the first-round model, rerun for the
 chosen model and two comparison models (docs/model_spec.md, section 12.2).
 Written before the code.
 
@@ -24,8 +24,8 @@ Hand-worked:
   Setting from its printed name. "C=0.1" is the L2 candidate with C 0.1.
   Gap of the random folds. Random-fold scores 0.50, 0.40 (mean 0.45) against
     grouped-fold scores 0.30, 0.40, 0.50 (mean 0.40): gap +0.05.
-  A split where an inner tuning split cannot be built (added Nov 18 after
-    the censoring model failed to converge in one inner split of two
+  A split where an inner tuning split cannot be built (added after the
+    censoring model failed to converge in one inner split of two
     splits). Severity and the logistic have one setting and need no inner
     split, so they run. The interaction logistic and constrained boosting
     are tuned on the inner splits, so they run only when all five exist.

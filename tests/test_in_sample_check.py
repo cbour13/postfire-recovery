@@ -1,7 +1,7 @@
-"""In-sample check of the risk maps (docs/in_sample_check_spec.md, Nov 26;
-new work added after the results). Written before analysis/in_sample_check.py.
+"""In-sample check of the risk maps (docs/in_sample_check_spec.md; new work
+added after the results). Written before analysis/in_sample_check.py.
 
-Christian's rulings of Nov 26:
+Chosen before the code was written:
   held-out    the frozen fit's code, labels, weights and cutoffs, refitted
               without one cross-validation fold's fires
   repeats     all five, each judged on its own

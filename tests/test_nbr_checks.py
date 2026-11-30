@@ -1,5 +1,7 @@
-"""extract/nbr_checks.py: the remaining tests of the applied NBR map (plan
-brief v13, 5.1 T2 and T3, 5.2 checks a, b and d), written before the code.
+"""extract/nbr_checks.py: the remaining tests of the applied NBR map (tests
+T2 and T3 of section 5.1 and checks a, b and d of section 5.2 of the written
+plan for the second round of analysis, kept outside the repository), written
+before the code.
 
 T2, leave one year out. Hand-worked: 2013 pairs (L7, L8) = (0.5, 0.48),
 (0.3, 0.28), (0.7, 0.68): D = 0.02 at every level, so the line fitted on 2013

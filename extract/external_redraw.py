@@ -1,5 +1,5 @@
 """The external test's redraw under amendment 1 (docs/external_test_spec.md,
-amendment 1, decided by Christian on Nov 21 after the first draw was seen and
+amendment 1, decided after the first draw was seen and
 before any extraction; committed before this file was written).
 
 The same pools and measurements as the first draw, nothing re-measured and

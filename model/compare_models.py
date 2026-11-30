@@ -1,9 +1,10 @@
-"""The recovery model, part A: the slow label, the folds, four models and
+"""The recovery model, first run: the slow label, the folds, four models and
 their scores on held-out fires.
 
   1. Full-data labels (model/label_engine.py): the NBR cutoff per vegetation
-     group with its J curve, the two robustness labels for part B (below the
-     fire's own 1-5 threshold; NDVI), shares labeled slow.
+     group with its J curve, the two robustness labels for the second run
+     (model/validate_models.py; below the fire's own 1-5 threshold; NDVI),
+     shares labeled slow.
   2. Label stability: the re-pooling bootstrap, 199 draws, seed 42; a point
      is unstable when its label differs from the main label in more than 10%
      of draws (all draws count for every point; its year-3 RI is fixed, so

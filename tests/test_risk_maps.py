@@ -1,7 +1,7 @@
-"""Risk maps from the frozen logistic on set A (Nov 25, after the results;
+"""Risk maps from the frozen logistic on set A (added after the results;
 extract/risk_map_pixels.py and analysis/risk_maps.py). Written before the code.
 
-Christian's rulings of Nov 25:
+Chosen before the code was written:
   pixels      only pixels that could have been sample points and pass the
               screens get a prediction; every other pixel inside the perimeter
               keeps its reason, drawn as "not assessed"
@@ -10,9 +10,9 @@ Christian's rulings of Nov 25:
   cells       3 x 3 squares on the MTBS grid
   medians     the composite and the scene exports, as the points were made
   side test   the faster route after the pilot passes; only a comparison table
-  display     one colour scale for the four fires, proposed before he sees them
+  display     one colour scale for the four fires, proposed before any map is seen
 
-Christian's ruling of Nov 26 (colour scale):
+Changed later (colour scale):
   ramp        risk 0 to 1, linear, one scale for every fire; the blue ramp is
               replaced by a multi-colour sequential ramp, pale yellow through
               orange to dark red-purple, lightness changing steadily, told
@@ -45,12 +45,12 @@ Hand-worked:
                    (-1,5) none: cell (0,0) 3 pixels, 2 predicted, mean 0.3,
                    share 2/3; cell (1,0) 1, 1, 0.9, 1; cell (-1,1) 1, 0,
                    blank, 0.
-  ramp (Nov 25)    the interpolation with the 13 stops of the Nov 25 blue ramp
+  ramp (blue)      the interpolation with the 13 stops of the earlier blue ramp
                    passed in, at k/12: risk 0 -> #cde2fb, 1 -> #0d366b, 0.5 ->
                    #3987e5 (stop 6); 0.125 -> halfway from #b7d3f6 (183, 211,
                    246) to #9ec5f4 (158, 197, 244): (170.5, 204, 245) -> (171,
                    204, 245), halves rounded up.
-  ramp (Nov 26)    11 stops at k/10, matplotlib's "inferno" read from 1.0 down
+  ramp (inferno)   11 stops at k/10, matplotlib's "inferno" read from 1.0 down
                    to 0.15 in 10 equal steps: risk 0 -> #fcffa4 (252, 255,
                    164); 1 -> #2b0b57 (43, 11, 87); 0.5 -> stop 5 #d54a41
                    (213, 74, 65); 0.05 -> halfway from #fcffa4 to #f4df53

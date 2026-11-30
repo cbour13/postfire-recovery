@@ -1,6 +1,8 @@
 """extract/modis_check.py: the MODIS end-to-end check of the NBR correction
-(plan brief v13, 5.2 c), written before the code. MODIS and Landsat differ in
-bands and pixels, so only change over time is tested: the difference Landsat
+(check c in section 5.2 of the written plan for the second round of analysis,
+kept outside the repository), written before the code. MODIS and Landsat
+differ in bands and pixels, so only change over time is tested: the
+difference Landsat
 minus MODIS per fire and summer, regressed on fire effects, a year trend, an
 indicator for 2013 onward (the step) and one for 2012.
 

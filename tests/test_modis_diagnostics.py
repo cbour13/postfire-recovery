@@ -1,6 +1,6 @@
-"""analysis/modis_diagnostics.py: the four diagnostics on the MODIS check that
-Christian specified on Nov 12 after the Phase 2 results were seen (Q8 option
-iv), written before the code. They reuse the Phase 2 design, test and
+"""analysis/modis_diagnostics.py: the four diagnostics on the MODIS check,
+specified after the results of the NBR correction checks were seen and
+written before the code. They reuse the MODIS check's design, test and
 interval functions; nothing here is a registered test.
 
 Hand-worked:

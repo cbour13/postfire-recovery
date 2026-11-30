@@ -82,9 +82,10 @@ def plot_older_recent(table, path):
 
 def plot_all(table, steps, figures):
     """The severity figure only. curves_older_recent.png has one writer,
-    analysis/survival_plots.py (the equal-mix version, decided Nov 8); the
-    pooled-mix plot_older_recent above is kept for ad hoc use (plan brief v13
-    audit, A28)."""
+    analysis/survival_plots.py (the equal-mix version, decided before the
+    time-to-recovery analysis was run); the pooled-mix plot_older_recent above
+    is kept for ad hoc use (one writer per figure, after an audit of the
+    code)."""
     plot_severity(table, steps, Path(figures) / "day4_curves_by_severity.png")
 
 

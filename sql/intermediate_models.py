@@ -1,4 +1,4 @@
-"""Build the Day 3 intermediate tables in data/warehouse.duckdb.
+"""Build the intermediate tables in data/warehouse.duckdb.
 
 Reads the staging tables that run_sql.py builds, using kept points only, and
 writes:
@@ -19,7 +19,7 @@ main() only loads, loops over fires and saves.
 
 A fire whose exactly balanced weights leave fewer than 100 effective controls
 has its target moved toward its controls' mean just far enough to reach 100
-(decided Nov 8); int_balance records the imbalance that remains. If any fire
+(decided before any analysis result); int_balance records the imbalance that remains. If any fire
 still fails (weights miss the target they were given, or fewer than 100
 effective controls), the script saves the weights and balance tables, removes
 the tables built from them, prints every fire's result and stops with an error.
@@ -326,7 +326,7 @@ def block_size_from_correlogram(cg, cutoff=CORR_CUTOFF, min_size=BIN_WIDTH_M,
 
 def partial_pool(tau_f, se_f, group, tau_pool):
     """Empirical Bayes shrinkage of each fire's threshold toward its own
-    vegetation group's pool (decided after the Day 3 methods check: forest and
+    vegetation group's pool (decided after the methods check of the built data: forest and
     shrub thresholds differ systematically, so fires are interchangeable only
     within a group).
 
@@ -483,10 +483,11 @@ def fit_control_trends(summers, weights, inclusion=None, cutoff=0.0):
     Control-summers with the index at or below the cutoff can't be logged;
     they are left out of that index's fit and counted. Whether a summer is
     left out is a level rule that decides inclusion. For NBR it reads the
-    original value (plan brief v13, D8): nbr_raw when the frame has it (the
-    default), else the index itself. For NDVI it reads the build's ndvi, the
-    corrected NDVI in the main build (Christian's rule of Nov 17, 2026; until
-    then ndvi_stored). inclusion maps each index to its column. cutoff: 0, or
+    original value (decision D8, docs/deviations.md): nbr_raw when the frame
+    has it (the default), else the index itself. For NDVI it reads the build's
+    ndvi, the corrected NDVI in the main build (a sample rule changed before
+    any result under it existed, docs/deviations.md; before that change,
+    ndvi_stored). inclusion maps each index to its column. cutoff: 0, or
     per index (a dict); a build whose screens are
     translated to the corrected scale passes the map's intercept for NBR, and
     run_sql.py --trend-cutoff raises the NBR cutoff for the robustness builds
@@ -524,7 +525,7 @@ def to_albers(points):
 def fit_block_size(ri, xy):
     """Correlogram of kept controls' mean post-fire ri_nbr, and the block size it sets.
 
-    Each fire's mean control value is subtracted first (decided Nov 8), so
+    Each fire's mean control value is subtracted first (decided before any analysis result), so
     differences between fires don't count as spatial correlation. The
     correlogram and block size without that step are kept for information.
     """
@@ -543,8 +544,9 @@ def fit_block_size(ri, xy):
 def block_table(table, fixed=None):
     """The int_block_size table with the rule's answer kept as block_size_rule_m
     and block_size_m set to the value the build uses: the rule's, or a fixed
-    value from run_sql.py --block-size (a robustness build, plan brief v13,
-    5.4 build 5). Returns (table, size used)."""
+    value from run_sql.py --block-size (robustness build 5; section 5.4 of
+    my written plan for the second round of analysis, kept outside the
+    repository). Returns (table, size used)."""
     rule = table["block_size_m"]
     size = float(rule.iloc[0]) if fixed is None else float(fixed)
     return table.assign(block_size_rule_m=rule, block_size_m=size), size
@@ -671,14 +673,14 @@ def trend_inclusion(con, screen_scale, trend_cutoff=0.0):
     """Which column and cutoff leave control-summers out of the log trend fit
     (run_sql.py --screen-scale): the original NBR at 0 for the main build,
     or at trend_cutoff for the robustness builds that leave near-zero control
-    summers out (run_sql.py --trend-cutoff; Christian's Q1 answer of Nov 12:
-    0.03 and 0.05, NBR only); the corrected value at 0 (corrected-registered)
-    or at the map's intercept, 0 translated to the corrected scale
-    (corrected-translated)."""
+    summers out (run_sql.py --trend-cutoff: 0.03 and 0.05, NBR only); the
+    corrected value at 0 (corrected-registered) or at the map's intercept, 0
+    translated to the corrected scale (corrected-translated)."""
     if trend_cutoff and screen_scale != "original":
         raise ValueError("a trend cutoff is only defined with the screens on the original scale")
     if screen_scale == "original":
-        # NDVI reads the build's ndvi on every scale (rule of Nov 17, 2026).
+        # NDVI reads the build's ndvi on every scale (a sample rule changed before any
+        # result under it existed; docs/deviations.md).
         return {"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": float(trend_cutoff), "ndvi": 0.0}
     if screen_scale == "corrected-registered":
         return {"nbr": "nbr", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0}

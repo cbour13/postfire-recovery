@@ -1,6 +1,8 @@
-"""Build the Day 3 Part C intermediate tables in data/warehouse.duckdb.
+"""Build the second set of intermediate tables (binned thresholds, recovery,
+disturbance) in data/warehouse.duckdb.
 
-Reads the staging tables and the Part B int_ tables, and writes:
+Reads the staging tables and the int_ tables of sql/intermediate_models.py,
+and writes:
   int_year_bins           the years-since-fire bins: 1-5, 6-10, 11-15, 16+
   int_thresholds_binned   per fire, index and bin: own threshold, bootstrap SE,
                           its vegetation group's pool in the bin and the
@@ -8,7 +10,7 @@ Reads the staging tables and the Part B int_ tables, and writes:
   int_point_year_judged   per kept point, index and post-fire summer: bin,
                           pooled threshold, observed, at or above it
   int_recovery            per kept burned point and index: the recovery outcome
-  int_recovery_single     the same against Part B's one threshold per fire
+  int_recovery_single     the same against the one threshold per fire
                           (int_thresholds), for comparison only
   int_ri_nbr_change       per kept point and observed summer: change in NBR RI
                           and in the NBR control trend from the previous one
@@ -16,10 +18,11 @@ Reads the staging tables and the Part B int_ tables, and writes:
                           (robustness input only; nothing is censored on it)
 
 Thresholds need a weighted percentile and a bootstrap, so they are Python and
-reuse Part B's functions. The recovery and disturbance rules are SQL, in
+reuse sql/intermediate_models.py's functions. The recovery and disturbance rules are SQL, in
 sql/rules/; this script only creates their inputs and saves their outputs.
 binned_thresholds(), recovery_for_fires() and disturbance_for_fires() take
-the fires to use, so Day 4 can rerun them on bootstrap samples of clusters.
+the fires to use, so the analysis (analysis/bootstrap.py) can rerun them on
+bootstrap samples of clusters.
 
 Usage: .venv/bin/python sql/recovery_models.py [warehouse] (run_sql.py runs it
 after intermediate_models.py, on its build file; the default is
@@ -75,7 +78,7 @@ def binned_thresholds(control_ri, fires, n_draws=N_DRAWS, seed=SEED, frozen=None
     control-summers; se_f = SD of it over block-bootstrap draws (whole blocks
     of controls with all their summers in the bin, seed 42). Per bin and
     vegetation group: tau_pool = weighted 10th percentile of the listed fires'
-    control-summers of that group (decided after the Day 3 methods check);
+    control-summers of that group (decided after the methods check of the built data);
     then partial_pool() gives sigma2_between (one value per bin), w_f and
     tau_pooled. A fire with no control-summers in a bin gets no row for it.
 
@@ -145,7 +148,7 @@ def run_rule(con, name):
 
 def load_control_ri(con, block_size):
     """Kept controls' post-fire RI with their fire's vegetation group, their
-    weight and block (as in Part B)."""
+    weight and block (as in sql/intermediate_models.py)."""
     ri = con.execute("""
         SELECT r.event_id, f.veg_group, r.point_id, r.rel_year, r.ri_nbr, r.ri_ndvi, w.weight,
                p.longitude, p.latitude
@@ -240,7 +243,7 @@ def main(warehouse=WAREHOUSE, frozen_pooling=None):
     fires = con.execute("SELECT event_id FROM stg_fires ORDER BY event_id").df()["event_id"].tolist()
 
     thresholds = binned_thresholds(load_control_ri(con, block_size), fires, frozen=frozen)
-    # Part B's one threshold per fire, applied in every bin: the comparison.
+    # The one threshold per fire of sql/intermediate_models.py, applied in every bin: the comparison.
     con.register("year_bins_frame", year_bins_table())
     single = con.execute("""
         SELECT t.event_id, t.idx, b.bin, t.tau_hat_f AS tau

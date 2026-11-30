@@ -1,6 +1,6 @@
 """Weighted 10th percentile and entropy-balancing control weights.
 
-Weighted percentile definition (Part B): the smallest value whose cumulative
+Weighted percentile definition: the smallest value whose cumulative
 normalized weight is at least q.
 """
 import sys

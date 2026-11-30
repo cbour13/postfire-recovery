@@ -1,6 +1,7 @@
 """analysis/stage1.fit_main: the stage 1 design (covariates centred at their
 weighted means, one dummy per fire) and its weighted least-squares fit. No
-known-answer test existed for the assembled fit (plan brief v13 audit, A25).
+known-answer test existed for the assembled fit (a finding of the code audit
+at the start of the second round of analysis).
 
 Hand-worked: 12 points in two fires, equal weights, with year-3 RI exactly
   y = a_f - 0.6 x [severity 4],  a_F1 = 0.5, a_F2 = 0.4,

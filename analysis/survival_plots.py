@@ -1,4 +1,6 @@
-"""Figures for Part 4C (docs/figures/curves_older_recent.png, km_by_severity.png, hazard_ratios.png, tipping_point.png).
+"""Figures for the time-to-recovery analysis and the equal-mix older vs recent
+curves (docs/figures/curves_older_recent.png, km_by_severity.png,
+hazard_ratios.png, tipping_point.png).
 
 Same palette and helpers as analysis/pretrend_plots.py and curves_plots.py:
 severity uses the blue ramp from light (1) to dark (4); forest and shrubland
@@ -201,7 +203,7 @@ def main():
     plot_hazard(pd.read_csv(RESULTS / "hazard_ratios.csv"), pd.read_csv(RESULTS / "hazard_tests.csv"),
                 FIGURES / "hazard_ratios.png")
     # Every input must exist: a missing file fails the run instead of leaving
-    # an old figure in place (plan brief v13 audit, A20, A28).
+    # an old figure in place (after an audit of the code).
     flips = pd.read_csv(RESULTS / "tipping_flips.csv").set_index("conclusion")["delta"]
     plot_tipping(pd.read_csv(RESULTS / "tipping_grid.csv"), flips.to_dict(),
                  FIGURES / "tipping_point.png")

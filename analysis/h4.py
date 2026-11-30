@@ -1,4 +1,4 @@
-"""Step 3 of Part 4C: H4, exactly as written in docs/hypotheses.md.
+"""H4, exactly as written in docs/hypotheses.md.
 
 Among moderate- and high-severity points (MTBS classes 3 and 4) in older
 fires, forest recovers more slowly than shrubland.
@@ -14,14 +14,15 @@ fires, forest recovers more slowly than shrubland.
             point's status (analysis/survival.settling_summer): for a
             recovery, the next observed summer after the recovery year
             (recovery_upper, the summer that confirmed it, in both the upper-
-            and lower-bound runs; after the Day 4 review); for no recovery
-            by 15, year 15 if it was observed and below its threshold,
-            otherwise the next observed summer after 15.
+            and lower-bound runs; after the review of the first analysis);
+            for no recovery by 15, year 15 if it was observed and below its
+            threshold, otherwise the next observed summer after 15.
   Test:     wild cluster restricted bootstrap (analysis/wild_bootstrap.py),
             Webb weights, null imposed, 9,999 draws, seed 42, clustered by
             the 18 older fires, two-sided. 95% interval: every value whose
             test against the same draws has p > 0.05 (as for H1 and H2;
-            decided after the 4C questions, Q6).
+            decided with the design questions of the time-to-recovery
+            analysis, before it was run).
   Secondary: the whole-pipeline cluster bootstrap (all 33 clusters, 999
             draws, seed 42): in every draw thresholds are re-pooled,
             recovery.sql is rerun and both censoring models are refitted on

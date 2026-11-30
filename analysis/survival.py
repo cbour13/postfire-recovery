@@ -1,4 +1,5 @@
-"""Survival building blocks for Part 4C (decided Nov 8 and after the 4C questions).
+"""Survival building blocks for the time-to-recovery analysis (decided before it
+was run, with its design questions).
 
 Weighted Kaplan-Meier with weights that change over time, years t = 1, 2, ...:
   h(t) = sum of w_i(t) over points recovering at t
@@ -8,13 +9,14 @@ w_i(t) is the area weight x the censoring weight (analysis/ipcw.py) at the
 next observed summer after t, the summer that settles the point's status at
 t; a recovery is weighted at the observed summer after its recovery year
 (recovery_upper), the summer that confirmed it, in both the upper- and the
-lower-bound runs (km_weight_matrix; after the Day 4 review). A point is at
-risk at t while t <= its risk end:
+lower-bound runs (km_weight_matrix; added after the review of the first
+analysis). A point is at risk at t while t <= its risk end:
   a recovery:    the recovery year (recovery_upper; recovery_lower in the check)
   no recovery:   min(censor_year, last observed natural summer - 1)
 No recovery can be confirmed in a point's last observed summer (it needs the
 next one), so that summer never counts as time at risk, whatever ended the
-record (decided after the 4C questions, Q1).
+record (decided with the design questions of the time-to-recovery analysis,
+before it was run).
 
 Settling summer (docs/hypotheses.md, H4): the summer whose observation settled
 a point's status, where its censoring weight is read:

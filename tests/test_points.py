@@ -31,7 +31,7 @@ def db():
 
 
 def test_northness_is_cos_aspect_times_sin_slope(db):
-    # Rule changed Nov 8 (Part B): northness = cos(aspect) x sin(slope).
+    # Changed during the warehouse build: northness = cos(aspect) x sin(slope).
     north = dict(db.execute("SELECT point_id, northness FROM stg_points").fetchall())
     assert north["NORTH"] == pytest.approx(math.sin(math.radians(10)), abs=1e-12)
     assert north["EAST"] == pytest.approx(0.0, abs=1e-12)
@@ -39,7 +39,8 @@ def test_northness_is_cos_aspect_times_sin_slope(db):
 
 
 def test_flat_point_has_northness_0(db):
-    # Decided Nov 8: flat ground (slope_deg = 0) faces no direction.
+    # Decided with the northness rule: flat ground (slope_deg = 0) faces no
+    # direction.
     north = db.execute("SELECT northness FROM stg_points WHERE point_id = 'FLAT'").fetchone()[0]
     assert north == 0.0
 

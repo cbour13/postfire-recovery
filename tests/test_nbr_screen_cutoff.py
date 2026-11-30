@@ -1,4 +1,4 @@
-"""The optional NBR screen cutoff in run_sql.py (Part 4D, check h).
+"""The optional NBR screen cutoff in run_sql.py (robustness check h).
 
 1. The default (0.10) runs sql/staging/stg_point_screen.sql unchanged, and
    every other staging file is unchanged at any cutoff.

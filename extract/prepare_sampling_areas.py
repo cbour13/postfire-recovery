@@ -1,9 +1,9 @@
-"""Day 1, Part A: prepare the layers and sampling areas for the 36 fires. No points are sampled.
+"""Prepare the layers and sampling areas for the 36 fires. No points are sampled.
 
 Paths come from this file's location. Run from the project folder:
     .venv/bin/python -I extract/prepare_sampling_areas.py
 
-What it does (step numbers follow the Day 1 Part A instructions):
+What it does (numbered as the script's section comments below):
 2. Downloads every MTBS perimeter touching California (saved once, reused after),
    and describes the FACTS, land ownership and PAD-US files, downloaded by hand.
 3. Combines MTBS perimeters with CAL FIRE fire perimeters and prescribed burns,
@@ -13,8 +13,8 @@ What it does (step numbers follow the Day 1 Part A instructions):
    burned_sampling_area and control_ring in California Albers (EPSG:3310).
 5. Reports where fires' perimeters and control rings overlap.
 6. Lists FACTS activities completed after each fire, and prints which activity codes
-   count as management. The approved table, data/interim/facts_management_codes.csv,
-   is no longer rewritten here (decided Nov 7).
+   count as management. The code table, data/interim/facts_management_codes.csv,
+   is no longer rewritten here (decided before any analysis result).
 7. Lists PAD-US designation types, and the park and wilderness land per fire.
 8. Saves the geometries and a per-fire summary, then checks them.
 
@@ -110,9 +110,10 @@ GAP_DAYS = 30                 # ...and more than 30 days before it
 FACTS_LAYER = "Actv_CommonAttribute_PL"
 PADUS_LAYERS = ["PADUS4_1Comb_DOD_Trib_NGP_Fee_Desig_Ease_State_CA",
                 "PADUS4_1Proclamation_State_CA", "PADUS4_1Marine"]
-PARK_WILDERNESS = [("Fee", "NP"), ("Designation", "WA")]   # PAD-US (FeatClass, Des_Tp), decided Nov 7
+# PAD-US (FeatClass, Des_Tp), decided before any analysis result
+PARK_WILDERNESS = [("Fee", "NP"), ("Designation", "WA")]
 
-# FACTS activity codes (decided Nov 7). FACTS_FIRE_CODES are the fire codes in the code
+# FACTS activity codes (decided before any analysis result). FACTS_FIRE_CODES are the fire codes in the code
 # table; only the prescribed burns, FACTS_BURN_CODES, join the combined perimeter layer,
 # because wildfire codes are dated when the paperwork was finished. A record is
 # management if it physically cut, removed, crushed, burned, sprayed, grazed, planted or
@@ -229,7 +230,7 @@ cleaning = []   # per layer: records that had parts removed, and records dropped
 
 
 def keep_polygons(layer, name):
-    """After make_valid, keep only the polygon parts of every shape (decided Nov 7).
+    """After make_valid, keep only the polygon parts of every shape (decided before any analysis result).
 
     Some shapes are polygons mixed with zero-area lines or points; in MTBS these are
     narrow strips that collapsed when outlines were simplified to 30 m. Overlays
@@ -277,13 +278,13 @@ def read_frap(layer, date_field, source):
 def read_facts_burns():
     """FACTS prescribed burns (codes 1111 to 1113): dated records and undated ones.
 
-    Dated records join the combined layer (decided Nov 7). Their start date is
+    Dated records join the combined layer (decided before any analysis result). Their start date is
     DATE_COMPLETED, read as UTC; nearly all are stored at midnight UTC, so the UTC date
     is the calendar date, the same rule as CAL FIRE. The id is the FACTS OBJECTID.
     Undated records that show the burn was carried out (an award date, or accomplished
     units above 0) are returned separately: their land leaves both burned sampling areas
     and rings, since its natural record can't be checked. Undated records with neither
-    are plans and are ignored (both decided Nov 7).
+    are plans and are ignored (both decided before any analysis result).
     """
     where = f"ACTIVITY_CODE IN ({', '.join(repr(code) for code in FACTS_BURN_CODES)})"
     facts = gpd.read_file(FACTS_GDB, layer=FACTS_LAYER,
@@ -391,7 +392,7 @@ def build_areas(perimeter, ignition, records, private_area, ring_in_ca):
     # e. Control ring: minus prior fires and private land, and minus anything that burned
     #    from ignition through May 31 of the next year. Undated CAL FIRE records from the
     #    ignition year are removed too. For rings only, so is anything that started from
-    #    30 days before ignition up to ignition (both decided Nov 7).
+    #    30 days before ignition up to ignition (both decided before any analysis result).
     window_end = pd.Timestamp(year=ignition.year + 1, month=5, day=31)
     after = records[(dated & (records["start"] >= ignition) & (records["start"] <= window_end))
                     | (~dated & (records["year"] == ignition.year))]
@@ -445,7 +446,8 @@ for fire in fires.itertuples():
     prior_fire_area = built["prior_fire_area"]
     prior_ids[fire.event_id] = list(zip(built["prior"]["source"], built["prior"]["id"]))
 
-    # Undated FACTS burns leave both the burned sampling area and the ring (decided Nov 7).
+    # Undated FACTS burns leave both the burned sampling area and the ring (decided
+    # before any analysis result).
     undated_burns = union(facts_undated_burns.geometry.iloc[
         facts_undated_burns.sindex.query(outer, predicate="intersects")].to_numpy())
     burned_sampling_area = polygonal(built["burned_sampling_area"].difference(undated_burns))
@@ -505,7 +507,8 @@ for (i, a), (j, b) in combinations(enumerate(areas), 2):
     if any(v > 0 for k, v in row.items() if k.endswith("_ha")):
         overlaps.append(row)
 
-# Per fire, the other study fires whose perimeter or ring overlaps its own (decided Nov 7).
+# Per fire, the other study fires whose perimeter or ring overlaps its own (decided
+# before any analysis result).
 overlapping = {name: set() for name in fires["fire_name"]}
 for row in overlaps:
     overlapping[row["fire_a"]].add(row["fire_b"])
@@ -534,7 +537,7 @@ facts = gpd.read_file(FACTS_GDB, layer=FACTS_LAYER,
                       where="DATE_COMPLETED IS NOT NULL", mask=read_mask(FACTS_GDB, FACTS_LAYER), engine="pyogrio")
 facts = keep_polygons(repair(facts.to_crs(CA_ALBERS), "FACTS"), "FACTS (records touching the study area)")
 # Completion dates are read as UTC; nearly all are stored at midnight UTC, so the UTC
-# date is the calendar date, the same rule as CAL FIRE (decided Nov 7).
+# date is the calendar date, the same rule as CAL FIRE (decided before any analysis result).
 facts["completed"] = pd.to_datetime(facts["DATE_COMPLETED"], utc=True).dt.tz_localize(None).dt.normalize()
 qualifying = set()
 for fire, fire_area in zip(fires.itertuples(), fire_areas):
@@ -549,7 +552,8 @@ activities = (
     .sort_values("ACTIVITY")
 )
 
-# The code-to-category table (decided Nov 7), saved for Part B. Nothing is applied here.
+# The code-to-category table (decided before any analysis result), saved for
+# extract/sample_points.py. Nothing is applied here.
 FIRE_CATEGORY, GENERIC_CATEGORY, NOT_MANAGEMENT = "fire (in the combined perimeter layer)", "generic", "not management"
 category_of = {}
 for category, codes in [*MANAGEMENT_CODES.items(), (FIRE_CATEGORY, FACTS_FIRE_CODES),
@@ -588,7 +592,7 @@ code_table = code_table.sort_values(["category", "activity_code"], key=lambda s:
     {c: i for i, c in enumerate(category_order)}) if s.name == "category" else s)
 
 # 7. PAD-US designation types in the study area, with the hectares each covers there,
-#    and the approved park and wilderness land (Fee NP plus Designation WA).
+#    and the land counted as park or wilderness (Fee NP plus Designation WA).
 designations, park_wilderness = [], []
 for layer in PADUS_LAYERS:
     columns = ["Des_Tp", "d_Des_Tp"] + (["FeatClass"] if layer != "PADUS4_1Proclamation_State_CA" else [])
@@ -621,7 +625,7 @@ for layer in GEOMETRY_LAYERS:
     # when its shapes mix types, so a short fire list would otherwise get Polygons (docs/freeze.md).
     gdf.to_file(AREAS_GPKG, layer=layer, driver="GPKG", engine="pyogrio", promote_to_multi=True)
 summary.to_csv(SUMMARY_CSV, index=False)
-# The approved code table (FACTS_CODES_CSV) is a fixed input now and is not rewritten.
+# The code table (FACTS_CODES_CSV) is a fixed input now and is not rewritten.
 print(f"\nSaved {len(GEOMETRY_LAYERS)} layers to {AREAS_GPKG} and {len(summary)} fires to {SUMMARY_CSV}")
 
 # Checks, on the saved files.

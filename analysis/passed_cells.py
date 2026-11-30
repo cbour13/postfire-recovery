@@ -1,29 +1,35 @@
-"""The committed list of every Phase 2 test and diagnostic cell that the
-current index-level NBR correction (Landsat 8 = 0.02164 + 0.97795 x stored,
-Nov 10) passed, read from the saved tables (plan brief amendment 1, 5.4:
-"Before fitting anything, list every Phase 2 test and diagnostic cell that
-the current index-level NBR correction passed, from the saved verdict
-tables. Commit the list").
+"""The committed list of every test and diagnostic cell of the NBR-correction
+checks that the current index-level NBR correction (Landsat 8 = 0.02164 +
+0.97795 x stored, fitted in the first round) passed, read from the saved
+tables. Section 5.4 of the amendment (which switched to band-level
+calibration) to the written plan for the second round of analysis, kept
+outside the repository, required this list to be made from the saved verdict
+tables and committed before anything was fitted.
 
 A cell is a test applied to one slice of the data, with the rule that
 governs it:
-  T1 leave one cluster out, by vegetation group; T4 by fifth of level (the Nov
-    10 calibration, data/interim/nbr_calibration_tables.csv);
+  T1 leave one cluster out, by vegetation group; T4 by fifth of level (the
+    first-round calibration, data/interim/nbr_calibration_tables.csv);
   T2 leave one year out, by group; T3 burned points by years since fire, cells
-    with at least 1,000 pairs; check (a) other years 2017 and 2018, by year and
-    group (2019 failed and is not listed; 2020 and 2021 were reported only);
+    with at least 1,000 pairs; check (a) Landsat 7 against Landsat 8 in other
+    years, 2017 and 2018, by year and group (2019 failed and is not listed;
+    2020 and 2021 were reported only);
     check (b) freshly burned land, by group and the lowest fifth; check (d)
     Landsat 8 against 9, by group and fifth (data/results_v2/nbr_checks/);
-  MODIS Test 1 cells whose verdict was pass and Test 2 not flagged, for the
-    corrected series; the post-Phase-2 diagnostics 1 and 2 cells that read
-    pass (diagnostic 3 has no pass rule).
+  MODIS Test 1 (the Landsat-minus-MODIS step at the 2012 to 2013 sensor
+    switch) cells whose verdict was pass and Test 2 (the Landsat 5 share,
+    scaled by 0.3) not flagged, for the corrected series; the cells of the
+    MODIS diagnostics run after the NBR-correction checks, 1 (without the
+    drought years 2013 to 2016) and 2 (with water-year rain), that read pass
+    (diagnostic 3, Landsat minus MODIS against rain within 2001 to 2011 and
+    2013 to 2019, has no pass rule).
 Rules: a mean gap is within 0.005 (0.01 for fifths) and never larger than the
 raw gap; a MODIS or diagnostic step passes when its 90% interval lies inside
 plus or minus 0.01; Test 2 is not flagged (95% interval excluding 0 with the
 scaled coefficient beyond 0.005).
 
 A band candidate must pass every listed cell; it may miss at most one by no
-more than 0.001 beyond that cell's limit (Christian, Nov 13), reported.
+more than 0.001 beyond that cell's limit (set before any band fit), reported.
 
 Run from the project folder:
     .venv/bin/python -I analysis/passed_cells.py

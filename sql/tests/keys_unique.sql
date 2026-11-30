@@ -1,4 +1,4 @@
--- Every table has one row per key (plan brief v13 audit, A11 and A12).
+-- Every table has one row per key (added after an audit of the code).
 -- Returns the tables whose key repeats.
 WITH checks AS (
     SELECT 'raw_points' AS table_name, count(*) - count(DISTINCT point_id) AS duplicate_rows FROM raw_points

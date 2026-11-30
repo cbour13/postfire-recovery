@@ -1,5 +1,6 @@
-"""Thresholds by years-since-fire bin (decided Nov 8), each fire shrunk toward
-its own vegetation group's pool (decided after the Day 3 methods check).
+"""Thresholds by years-since-fire bin (decided before any analysis result),
+each fire shrunk toward its own vegetation group's pool (decided after the
+methods check of the warehouse rules).
 
 For each fire and bin (1-5, 6-10, 11-15, 16+): tau_f = weighted 10th
 percentile of the fire's control RI in that bin; SE_f from the block

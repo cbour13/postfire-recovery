@@ -1,4 +1,5 @@
--- Every point has exactly one row in raw_point_ownership (Day 3 review), every
+-- Every point has exactly one row in raw_point_ownership (added after the review of the built
+-- data), every
 -- row there belongs to a point, and owner_group is one of the four groups.
 SELECT 'not_one_row' AS problem, p.point_id, count(o.point_id) AS ownership_rows,
        NULL AS owner_group

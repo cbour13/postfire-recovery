@@ -1,4 +1,4 @@
-"""In-sample check of the risk maps (Nov 26, 2026; docs/in_sample_check_spec.md).
+"""In-sample check of the risk maps (docs/in_sample_check_spec.md).
 New work added after the results: nothing registered or frozen changes, and
 everything is written under data/exports/risk_maps/.
 
@@ -7,7 +7,7 @@ frozen logistic was fitted on its labeled points). How different is the
 frozen fit's risk at a training fire's points from the risk of a model that
 never saw that fire?
 
-Christian's rulings of Nov 26:
+Choices:
   held-out    the frozen fit's own code (model/final_fit.fit_final), labels,
               weights and cutoffs, refitted on the labeled points of the
               fires outside one cross-validation fold; it predicts every
@@ -26,7 +26,7 @@ Christian's rulings of Nov 26:
               Spearman at least 0.99 and overlap at least 95%; otherwise the
               fires that fall short, and by how much. Set before the result.
 
-Gates before any comparison (each stops the run): the frozen files are as
+Checks before any comparison (each stops the run): the frozen files are as
 frozen; the warehouse is the one the model was validated on; the full-data
 cutoffs equal the frozen recipe's; the refit on all 36 fires reproduces the
 frozen risk at every kept burned point within 1e-12; the fold table equals
@@ -212,7 +212,7 @@ def main():
     gates["folds"] = (f"{folds['repeat'].nunique()} repeats x {folds['fold'].nunique()} folds equal the validation "
                       f"packs' test fires; each of the {len(fires)} fires held out once per repeat")
     for g in gates.values():
-        print("gate passed:", g, flush=True)
+        print("check passed:", g, flush=True)
 
     rows = []
     fire = points["event_id"].to_numpy()
@@ -251,7 +251,7 @@ def write_note(ok, short, table, by_repeat, gates, seconds):
                   f"least one repeat ({len(short)} shortfalls):\n\n| Fire | Repeat | Shortfall |\n|---|---|---|\n{lines}")
     text = f"""# In-sample check of the risk maps
 
-Written {stamp} by `analysis/in_sample_check.py`, following `{SPEC}` (committed before any code or run). New work added after the results: no frozen file, finding or saved result changed.
+Written by `analysis/in_sample_check.py`, following `{SPEC}` (committed before any code or run). New work added after the results: no frozen file, finding or saved result changed.
 
 The question: how different is the frozen logistic's risk at a training fire's points from the risk of a model that never saw that fire? Each training fire's kept burned points are compared under the frozen fit and under the same fit (same code, labels, weights and cutoffs) refitted without that fire's cross-validation fold, in each of the five fold assignments.
 
@@ -265,7 +265,7 @@ The question: how different is the frozen logistic's risk at a training fire's p
 - Top-20% overlap (by area weight): lowest {by_repeat['top20_overlap'].min():.3f}, median {by_repeat['top20_overlap'].median():.3f}.
 - Largest absolute difference in risk at any point: {by_repeat['largest_abs_diff'].max():.4f}; the median of each fire's median difference: {by_repeat['median_abs_diff'].median():.4f}.
 
-## Gates (all passed)
+## Checks before the comparison (all passed)
 
 {chr(10).join(f"- {g}" for g in gates.values())}
 

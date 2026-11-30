@@ -1,5 +1,6 @@
 """The NBR map lives in a tracked file, calibration/nbr_l7_to_l8.csv, that
-run_sql.py reads (plan brief v13, Phase 0; before this it sat only in the
+run_sql.py reads (moved there when the first-round results were protected, at
+the start of the second round of analysis; before this it sat only in the
 git-ignored data/raw/nbr_calibration.csv).
 
 The file holds the fitted line D = a + b M (D = Landsat 7 minus 8, M their
@@ -44,7 +45,7 @@ def test_tracked_file_is_one_consistent_row():
     intercept, slope = line_to_map(row["line_a"], row["line_b"])
     assert row["intercept"] == pytest.approx(intercept, abs=1e-12)
     assert row["slope"] == pytest.approx(slope, abs=1e-12)
-    # The values the warehouse was built with on Nov 10 (data/raw/nbr_calibration.csv).
+    # The values the first-round warehouse was built with (data/raw/nbr_calibration.csv).
     assert row["intercept"] == pytest.approx(0.02163514824889975, abs=1e-15)
     assert row["slope"] == pytest.approx(0.9779545608507764, abs=1e-15)
     assert row["n_pairs"] == 260551

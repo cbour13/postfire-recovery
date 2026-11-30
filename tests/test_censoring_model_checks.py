@@ -1,4 +1,5 @@
-"""Censoring model checks added after the Day 4 review (analysis/ipcw.py).
+"""Censoring model checks added after the review of the first analysis
+(analysis/ipcw.py).
 
 1. The L2 penalty (lambda) falls on the fire indicators only: every other
    column (year bins, severity, owner, vegetation, slope, distance, prev_ri,

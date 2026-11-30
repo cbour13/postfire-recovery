@@ -1,7 +1,7 @@
-"""Registered inference settings shared by the analysis scripts (plan brief
-v13, audit A19): the seed, draw counts, confidence level, test size and the
-15-year horizon. Each script keeps its own module-level names and sets them
-from here, so a change shows up in one place. tests/test_config.py pins the
+"""Registered inference settings shared by the analysis scripts, gathered in
+one place after an audit of the code: the seed, draw counts, confidence level,
+test size and the 15-year horizon. Each script keeps its own module-level names
+and sets them from here, so a change shows up in one place. tests/test_config.py pins the
 registered values.
 
 The build's own settings (the threshold bootstrap's 1,000 draws and seed 42,

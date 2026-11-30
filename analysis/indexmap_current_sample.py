@@ -1,17 +1,18 @@
-"""A diagnostic added on Nov 16, 2026 after the band candidates' results were
-seen; it decides nothing and changes no list or rule.
+"""A diagnostic added after the band candidates' results were seen; it
+decides nothing and changes no list or rule.
 
 The committed list of cells the index-level NBR map passed
 (calibration/passed_cells_indexmap_nbr.csv) took its MODIS and diagnostic
-cells from the Phase 2 tables, which were computed on the Nov 10 warehouse
-(inclusion screens on mapped values, 24,940 kept controls). The band
-candidates were judged on the Phase 3 warehouse (screens on original values,
-24,431 kept controls). This script re-evaluates the index-level map itself on
-the Phase 3 kept sample for those cells, so a candidate's miss can be told
-apart from the change of sample.
+cells from the tables of the NBR-correction checks, which were computed on the
+first-round warehouse (inclusion screens on mapped values, 24,940 kept
+controls). The band candidates were judged on the warehouse rebuilt under the
+sample rules (screens on original values, 24,431 kept controls). This script
+re-evaluates the index-level map itself on that rebuilt warehouse's kept
+sample for those cells, so a candidate's miss can be told apart from the
+change of sample.
 
-Run from the project folder (while data/warehouse.duckdb is the Phase 3 build,
-whose nbr column is the index-level map):
+Run from the project folder (while data/warehouse.duckdb is the sample-rule
+build, whose nbr column is the index-level map):
     .venv/bin/python -I analysis/indexmap_current_sample.py
 Writes data/results_v2/band_calibration/indexmap_on_phase3_sample_modis_nbr.csv
 and indexmap_on_phase3_sample_cells.csv.
@@ -42,7 +43,7 @@ def main():
                                   WHERE s.summer_year <= c.last_summer
                                     AND abs(s.nbr - (c.intercept + c.slope * s.nbr_raw)) > 1e-12""").fetchone()[0]
     if not_indexmap:
-        raise SystemExit("data/warehouse.duckdb's nbr is not the index-level map; this diagnostic needs the Phase 3 build")
+        raise SystemExit("data/warehouse.duckdb's nbr is not the index-level map; this diagnostic needs the sample-rule build")
     info = bc.point_info(con)
     medians = con.execute("SELECT point_id, summer_year AS summer, nbr AS nbr_bandmap, ndvi AS ndvi_bandmap "
                           "FROM stg_point_summer").df()

@@ -1,9 +1,11 @@
--- The corrected columns of stg_point_summer (plan brief amendment 1, 5.5).
+-- The corrected columns of stg_point_summer (section 5.5 of the amendment to
+-- my written plan for the second round of analysis, kept outside the
+-- repository).
 -- raw_nbr_calibration and raw_correction_switches hold one row each; nbr_raw
--- and ndvi_stored are raw_point_summer's values; nbr_indexmap is the Nov 10
+-- and ndvi_stored are raw_point_summer's values; nbr_indexmap is the index-level
 -- line on nbr_raw through last_summer; nbr_bandmap is the band correction's
--- value and ndvi_bandmap that value clipped to -1 to 1 (Christian's Q13 rule,
--- Nov 16); when the band correction is in use its values are present exactly
+-- value and ndvi_bandmap that value clipped to -1 to 1 (the clip rule of
+-- sql/staging/stg_point_summer.sql); when the band correction is in use its values are present exactly
 -- where the stored ones are; and nbr and ndvi are
 -- what the switches say, for the fires in groups (NULL: every fire), the
 -- stored values otherwise. Returns the rows that break any of this.

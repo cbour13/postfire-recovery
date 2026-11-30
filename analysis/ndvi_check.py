@@ -1,4 +1,5 @@
-"""Part 4D, check a (extras): NDVI recovery curves and the two indices side by side.
+"""Robustness check a, the NDVI recovery index (extras): NDVI recovery
+curves and the two indices side by side.
 
 Curves are built exactly as analysis/curves.py builds NBR's (weighted
 median RI of kept burned points observed that year; weight = area weight x

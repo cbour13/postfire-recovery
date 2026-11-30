@@ -1,5 +1,5 @@
-"""Landsat 7 to Landsat 8 NDVI calibration (decided Nov 10), the same way as
-the NBR map (extract/nbr_calibration.py), on the same calibration pairs.
+"""Landsat 7 to Landsat 8 NDVI calibration, the same way as the NBR map
+(extract/nbr_calibration.py), on the same calibration pairs.
 
 Landsat 7 NDVI is taken as stored: with the existing adjustment (Roy et al.
 OLS on red and NIR, extract/ndvi_annual.py). Fit D = a + b M, D = stored L7
@@ -16,12 +16,13 @@ every fifth of NDVI level (pooled fifths of M), and no larger than the
 Landsat 5: the stored-NDVI Landsat 5 minus 7 gap comes from the
 harmonization check (controls of its 6 fires, 1999 to 2011). Stored NDVI for
 both sensors carries the same adjustment, which is the check's "ols" version.
-If |gap| exceeds 0.005 in either group the map is not applied (stop and ask).
+If |gap| exceeds 0.005 in either group the map is not applied and a decision
+is needed.
 
 Run from the project folder:  .venv/bin/python -I extract/ndvi_calibration.py
 Reads data/interim/nbr_calibration_values.csv (no Earth Engine run). Writes
 data/interim/ndvi_calibration_tables.csv, and data/raw/ndvi_calibration.csv
-only if the pooled line passes and the Landsat 5 gate holds.
+only if the pooled line passes and the Landsat 5 check passes.
 """
 import sys
 from pathlib import Path
@@ -105,14 +106,14 @@ def main():
 
     pd.concat(tables, ignore_index=True).to_csv(TABLES_CSV, index=False)
     if not verdicts["pooled line"]:
-        print("\nPOOLED LINE FAILS: stop and report (no map written)")
+        print("\nPOOLED LINE FAILS: no map written")
     elif not gate_ok:
-        print("\nPOOLED LINE PASSES, BUT THE LANDSAT 5 GAP EXCEEDS 0.005: stop and ask (no map written)")
+        print("\nPOOLED LINE PASSES, BUT THE LANDSAT 5 GAP EXCEEDS 0.005: a decision is needed (no map written)")
     else:
         pd.DataFrame([{"intercept": pooled["c"], "slope": pooled["d"], "last_summer": nc.LAST_MAPPED_SUMMER,
                        "line_a": pooled["a"], "line_b": pooled["b"], "n_pairs": int(pooled["n"]),
                        "summers": "2013-2016"}]).to_csv(MAP_CSV, index=False)
-        print(f"\nPOOLED LINE PASSES and the Landsat 5 gate holds: wrote {MAP_CSV.relative_to(ROOT)}")
+        print(f"\nPOOLED LINE PASSES and the Landsat 5 check passes: wrote {MAP_CSV.relative_to(ROOT)}")
     print(f"Wrote {TABLES_CSV.relative_to(ROOT)}")
 
 

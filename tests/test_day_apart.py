@@ -1,4 +1,6 @@
-"""extract/day_apart.py (plan brief amendment 1, 5.4, the day-apart check):
+"""extract/day_apart.py (the day-apart check of the amendment to the written
+plan for the second round of analysis, kept outside the repository, section
+5.4):
 observations of the same point by Landsat 7 and Landsat 8 within one day of
 each other, 2013 to 2016. With at least 5,000 such pairs across at least 10
 fires the selected candidate is refitted on them and its held-out gaps are

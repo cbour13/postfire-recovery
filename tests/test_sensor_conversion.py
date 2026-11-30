@@ -1,5 +1,6 @@
 """extract/sensor_conversion.py: the candidate conversions between satellites
-(plan brief v13, 5.1), written before the code.
+(the written plan for the second round of analysis, kept outside the
+repository, section 5.1), written before the code.
 
 D is the older satellite minus the reference, M their mean. Candidates, in
 order: pooled line D = a + b M; pooled natural cubic spline in M with knots

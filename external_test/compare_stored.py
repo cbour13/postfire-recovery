@@ -1,4 +1,4 @@
-"""The dry run's check (docs/freeze.md, item 5): for fires of the 36 run
+"""The dry run's check (docs/freeze.md, section "The dry run"): for fires of the 36 run
 through the frozen pipeline, every value the run produced against the stored
 one, exactly. Reads the stored files read-only and writes only into the run
 folder: results/dry_run_comparison.csv and results/dry_run_summary.json.

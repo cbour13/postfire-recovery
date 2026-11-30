@@ -1,24 +1,24 @@
-"""Read-only count behind the change of rule of Nov 17, 2026: how the kept
-sample changes when the two NDVI inclusion screens (a baseline NDVI at or
-below 0; mean NDVI over years -6 to -1 below 0.20) read the corrected NDVI
-instead of the stored NDVI, and how many control summers change sides in the
-NDVI trend fit (summers at or below 0 are left out of the fit).
+"""Read-only count behind the change of rule made after the full rerun: how
+the kept sample changes when the two NDVI inclusion screens (a baseline NDVI
+at or below 0; mean NDVI over years -6 to -1 below 0.20) read the corrected
+NDVI instead of the stored NDVI, and how many control summers change sides
+in the NDVI trend fit (summers at or below 0 are left out of the fit).
 
-Why it was asked: the stored NDVI carries the Roy et al. (2016) band
+Why the count was made: the stored NDVI carries the Roy et al. (2016) band
 adjustment for Landsat 5 and 7, so published coefficients decided which
 points pass the NDVI screens.
 
 How it works. sql/staging/stg_point_screen.sql is run twice as a plain query
 on a warehouse opened read-only: once with its two NDVI reads on ndvi_stored
-("stored", the rule until Nov 17) and once with them on ndvi ("corrected",
-the rule from Nov 17). The NBR reads are never touched. Both versions are
-written from the file whichever of the two it holds, so the script runs
+("stored", the rule before the change) and once with them on ndvi
+("corrected", the rule after it). The NBR reads are never touched. Both
+versions are written from the file whichever of the two it holds, so the script runs
 before and after the change of rule and says which version the warehouse's
 own stg_point_screen equals. The corrected NDVI and the stored NDVI are both
 columns of stg_point_summer, which the change of rule does not alter.
 
-This is the script that produced the count reported on Nov 17, with three
-changes that do not alter the computation: fixed paths, the list of changed
+This is the script that produced the count reported with the change of rule,
+with three changes that do not alter the computation: fixed paths, the list of changed
 points written instead of all 72,000 points, and the two versions built from
 the file as described above.
 

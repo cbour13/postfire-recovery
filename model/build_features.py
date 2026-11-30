@@ -2,7 +2,7 @@
 (docs/model_spec.md, sections 3 and 11) and check the severity windows
 against the classes the points were sampled with.
 
-Check first (Christian's ruling of Nov 12): at every burned sample point, kept
+Check first (set before any model result): at every burned sample point, kept
 or not, the class of the MTBS pixel that holds the point must equal the
 severity class recorded when the point was sampled. Any difference stops the
 build before a feature is written.

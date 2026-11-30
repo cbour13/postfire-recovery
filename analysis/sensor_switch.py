@@ -1,5 +1,5 @@
-"""Part 4D, check f: the switch from Landsat 7 to Landsat 8 (decided Nov 8 and
-after the 4D questions). NBR.
+"""Robustness check f: the switch from Landsat 7 to Landsat 8 (decided before
+the first analysis was run, with details settled after the 4D questions). NBR.
 
 A gap of a fixed size between sensors is a bigger share of burned land's low
 values than of unburned land's, so the controls may not cancel it fully.

@@ -1,4 +1,4 @@
-"""The Phase 8 validation report (docs/model_spec.md, sections 6 to 8), from
+"""The model validation report (docs/model_spec.md, sections 6 to 8), from
 the saved tasks of model/validate_v2.py. Nothing is fitted here.
 
 Tables written into the model's output folder:
@@ -19,8 +19,8 @@ Tables written into the model's output folder:
   feature_auc.csv       each single feature's within-fire AUC against both
   report.txt            what ran and the rule's pick
 
-Three checks added on Nov 18, defined in docs/model_spec.md (section 11)
-before any result. They use only the saved held-out predictions:
+Three added checks, defined in docs/model_spec.md (section 11) before any
+result. They use only the saved held-out predictions:
   by_fire.csv           each fire's primary score averaged over the repeats,
                         for severity and for each model on its chosen set
   lead_by_fire.csv      the mean difference from severity over fires, and
@@ -34,8 +34,8 @@ before any result. They use only the saved held-out predictions:
   older_recent.csv      the primary score and its difference from severity
                         over older fires and over recent fires separately
 
-One check added on Nov 18 after the results were seen, at Christian's
-request (docs/deviations.md). It is reported; the registered rule decides:
+One check added after the results were seen (docs/deviations.md). It is
+reported; the registered rule decides:
   fold_sd.csv           each model on set A: mean, the standard deviation of
                         its 30 fold scores, the standard error of its mean in
                         the rule's form, and its difference from severity
@@ -45,7 +45,7 @@ request (docs/deviations.md). It is reported; the registered rule decides:
                         beside each of the two models' fold-to-fold standard
                         deviations, and whether it is smaller
 
-One side table added on Nov 18 after the results were seen (not part of the
+One side table added after the results were seen (not part of the
 rule, which compares each model on its own chosen feature set):
   step_two_by_set.csv   step 2 of the choice read with every model on the
                         same feature set, for A, B, C and C0: the best model,
@@ -83,7 +83,7 @@ from holm import holm  # noqa: E402
 BUDGET_COLS = [sc.recall_col(b) for b in sc.BUDGETS]
 MAIN_COL = sc.recall_col(sc.MAIN_BUDGET)
 ALL_SETS = ("-",) + tuple(ms.SET_ORDER) + ("C0",)      # C0, C without soil, is the secondary set
-NAMED_FIRES = ("BOBCAT", "WALKER", "THOMAS")           # the three fires the Nov 9 to 10 run named
+NAMED_FIRES = ("BOBCAT", "WALKER", "THOMAS")           # the three fires the first-round model run named
 SD_CHECK_PAIRS = (("logistic", "logistic_x"), ("logistic", "hgb_mono"))   # the pairs of the fold-to-fold check
 
 
@@ -501,7 +501,7 @@ def main(out):
         rows.append(row)
     pd.DataFrame(rows).to_csv(out / "feature_auc.csv", index=False)
 
-    # the three checks added on Nov 18, from the saved held-out predictions
+    # the three added checks, from the saved held-out predictions
     B = pd.DataFrame(extra["fires"])
     B.to_csv(out / "calibration_by_fire.csv", index=False)
     by_fire, lead = lead_by_fire(B, sets_primary)
@@ -537,7 +537,7 @@ def main(out):
                   f"the slope's quartiles are {c['slope_q25']:.2f}, {c['slope_median']:.2f}, {c['slope_q75']:.2f}",
                   f"the pick over older fires: {s.loc['older', 'diff']:+.4f} over severity (p {s.loc['older', 'p']:.4f}); over recent "
                   f"fires: {s.loc['recent', 'diff']:+.4f} (p {s.loc['recent', 'p']:.4f})"]
-    # the fold-to-fold check added on Nov 18 after the results were seen; reported, the rule decides
+    # the fold-to-fold check added after the results were seen; reported, the rule decides
     sd_table, sd_pairs = fold_sd_table(wide(F, "main"), ratio), fold_sd_pairs(wide(F, "main"))
     sd_table.to_csv(out / "fold_sd.csv", index=False)
     sd_pairs.to_csv(out / "fold_sd_pairs.csv", index=False)

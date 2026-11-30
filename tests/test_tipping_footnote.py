@@ -1,6 +1,7 @@
 """analysis/survival_plots.tipping_footnote: the result sentence under the
 tipping-point figure is built from the result tables instead of being typed
-in (plan brief v13 audit, A28). Hand-worked:
+in (a finding of the code audit at the start of the second round of
+analysis). Hand-worked:
   no flip for either conclusion over a grid from -1 to 1, and a constant
     Holm-adjusted p: "Neither conclusion flips for delta in [-1, 1]." plus the
     sentence that the Holm-adjusted p is flat;

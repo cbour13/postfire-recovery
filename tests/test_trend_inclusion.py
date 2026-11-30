@@ -1,7 +1,8 @@
 """The rule that leaves control summers at or below 0 out of the log trend fit
 is a level rule that decides inclusion, so it reads the original value
-(nbr_raw), while the fit itself uses the corrected value (plan brief v13, D8
-and 5.4). Written before the code change.
+(nbr_raw), while the fit itself uses the corrected value (decision D8,
+docs/deviations.md, and section 5.4 of the written plan for the second round
+of analysis, kept outside the repository). Written before the code change.
 
 Hand-worked: three controls of one fire, equal weights, mapped NBR 0.4 in
 every summer except control C3 in 2008 (year -2), whose raw NBR is -0.01 and
@@ -61,7 +62,7 @@ def test_frames_without_a_raw_column_fall_back_to_the_index():
     assert dropped.set_index("idx").loc["nbr", "n_dropped_at_or_below_0"] == 0
 
 
-# ---- NDVI (rule of Nov 17, 2026, Christian's decision on entry B1): a control
+# ---- NDVI (the later change of rule, the decision on entry B1): a control
 # summer leaves the NDVI trend fit when its corrected NDVI is at or below 0;
 # the stored NDVI no longer decides. Written before the code change.
 # Hand-worked: NDVI 0.5 everywhere. Control C3 in 2008 has stored NDVI -0.01

@@ -1,7 +1,8 @@
-"""extract/scene_integrity.py (plan brief amendment 1, section 4, the integrity
-gate): the stored summer medians rebuilt from the exported scenes with the
-original export's rules, compared with raw_point_summer. Written before the
-code.
+"""extract/scene_integrity.py (the amendment to the written plan for the second
+round of analysis, kept outside the repository, section 4; the integrity
+check, which stops the run on any mismatch): the stored summer medians rebuilt
+from the exported scenes with the original export's rules, compared with
+raw_point_summer. Written before the code.
 
 Hand-worked (reflectance red, nir, swir2):
   Satellites the stored medians used: Landsat 5 and 7 through 2011, 7 alone in

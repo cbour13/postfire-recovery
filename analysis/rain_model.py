@@ -1,5 +1,6 @@
-"""The rain model (exploratory; plan brief v13, section 5.5;
-docs/rain_model_spec.md, sections 3 to 5). H3 stays as registered.
+"""The rain model (exploratory; section 5.5 of the written plan for the second
+round of analysis, kept outside the repository; docs/rain_model_spec.md,
+sections 3 to 5). H3 stays as registered.
 
 Sample: kept burned points; one row per point and post-fire year t of 2 or
 later in which years t and t - 1 are both natural and valid, so both have a
@@ -23,8 +24,8 @@ Versions (all reported):
   e  a fitted on forest fires and on shrubland fires separately
   f  a with centre-cell weather
   g  a with a rain by vegetation-group interaction: one fit, the forest
-     slope, the shrubland slope and their difference. Added on Nov 17 after
-     the results of a to f were seen (docs/rain_model_spec.md, section 4)
+     slope, the shrubland slope and their difference. Added after the
+     results of a to f were seen (docs/rain_model_spec.md, section 4)
 
 Inference: the wild cluster restricted bootstrap by inference cluster (Webb
 weights, null imposed, 9,999 draws, seed 42) with the 95% interval by test

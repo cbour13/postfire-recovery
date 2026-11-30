@@ -1,5 +1,5 @@
-"""analysis/landtrendr.py on corrected inputs (Christian's Q2 answer, option
-a): the LandTrendr series takes the same NBR correction as the warehouse, the
+"""analysis/landtrendr.py on corrected inputs (the chosen LandTrendr inputs):
+the LandTrendr series takes the same NBR correction as the warehouse, the
 index-level line for summers through 2012, and the saved raw-input run is
 reported beside it. Written before the code.
 

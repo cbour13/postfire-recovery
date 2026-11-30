@@ -1,4 +1,4 @@
-"""run_sql.py --trend-cutoff X (Christian's Q1 answer, Nov 12: two robustness
+"""run_sql.py --trend-cutoff X (chosen before the full rerun: two robustness
 builds that leave near-zero control summers, raw NBR at or below 0.03 and at
 or below 0.05, out of the log trend fit; the main rule stays at 0). Written
 before the code. Only the NBR fit is affected; NDVI keeps its cutoff of 0.
@@ -66,8 +66,8 @@ def test_cutoff_leaves_the_summer_out(cutoff):
 def test_trend_inclusion_passes_the_cutoff_on_the_original_scale():
     con = duckdb.connect()
     # Inclusion reads the original NBR, nbr_raw, and for NDVI the corrected
-    # value (rule of Nov 17, 2026, Christian's decision on entry B1; before
-    # that this test expected ndvi_stored).
+    # value (the later change of rule, the decision on entry B1; before that
+    # this test expected ndvi_stored).
     assert im.trend_inclusion(con, "original", 0.03) == ({"nbr": "nbr_raw", "ndvi": "ndvi"},
                                                          {"nbr": 0.03, "ndvi": 0.0})
     assert im.trend_inclusion(con, "original") == ({"nbr": "nbr_raw", "ndvi": "ndvi"}, {"nbr": 0.0, "ndvi": 0.0})

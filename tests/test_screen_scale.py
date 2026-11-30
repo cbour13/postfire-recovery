@@ -1,5 +1,7 @@
-"""Inclusion screens on original values, outcomes on corrected values (plan
-brief v13, D8 and 5.4), written before the SQL and build changes.
+"""Inclusion screens on original values, outcomes on corrected values
+(decision D8, docs/deviations.md, and section 5.4 of the written plan for the
+second round of analysis, kept outside the repository), written before the
+SQL and build changes.
 
 The NBR map in the fixture is Landsat 8 = 0.02 + 0.9 x stored, applied to
 summers through 2012; every summer here is 2004 to 2009 (ignition 2010-07-15,

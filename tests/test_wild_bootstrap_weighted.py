@@ -1,7 +1,8 @@
 """The weighted wild cluster restricted bootstrap (analysis/wild_bootstrap.py)
 against brute-force weighted refits, written from the textbook recipe
 (Cameron, Gelbach and Miller 2008) without the module's algebra
-(adapted from the Day 4 review's independent check):
+(adapted from the independent check made in the review of the first
+analysis):
   1. weighted least squares of y on X without column j (beta_j = 0 imposed):
      fitted values f, residuals r
   2. each draw: one Webb weight v_g per cluster, y* = f + v_g r, weighted

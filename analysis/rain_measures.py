@@ -1,10 +1,12 @@
-"""Weather measures for the rain model (plan brief v13, section 5.5;
-docs/rain_model_spec.md, sections 1, 2 and 5).
+"""Weather measures for the rain model (section 5.5 of the written plan for the
+second round of analysis, kept outside the repository; docs/rain_model_spec.md,
+sections 1, 2 and 5).
 
 Two daily series per fire:
   fire-wide    the mean over the gridMET cells that intersect the perimeter
                (extract/weather_firewide.py)
-  centre cell  the Day 2 series at the fire's centroid (stg_weather_daily)
+  centre cell  the first-round extraction's series at the fire's centroid
+               (stg_weather_daily)
 
 Per fire and water year (October 1 to September 30, named by the year it
 ends), with normals over water years 1991 to 2020:

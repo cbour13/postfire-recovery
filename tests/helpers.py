@@ -12,8 +12,9 @@ import duckdb
 
 STAGING_DIR = Path(__file__).resolve().parents[1] / "sql" / "staging"
 
-# Column names and types copied from DESCRIBE on data/warehouse.duckdb (Nov 8;
-# raw_point_ownership added after the Day 3 review). Only the raw tables that
+# Column names and types copied from DESCRIBE on data/warehouse.duckdb (the
+# first-round build; raw_point_ownership added after the review of the built
+# data). Only the raw tables that
 # the staging SQL reads are listed.
 RAW_SCHEMAS = {
     "raw_fires_table": [
@@ -37,7 +38,8 @@ RAW_SCHEMAS = {
         ("nbr", "DOUBLE"), ("clear_scenes", "BIGINT"), ("n_l5", "BIGINT"),
         ("n_l7", "BIGINT"), ("n_l8", "BIGINT"), ("n_l9", "BIGINT"), ("sensor_era", "VARCHAR"),
     ],
-    # Loaded by run_sql.py from data/raw/point_ownership.csv (Day 3 review).
+    # Loaded by run_sql.py from data/raw/point_ownership.csv (added after the
+    # review of the built data).
     "raw_point_ownership": [
         ("point_id", "VARCHAR"), ("owner_agency", "VARCHAR"), ("owner_level", "VARCHAR"),
         ("owner_group_raw", "VARCHAR"), ("owner_group", "VARCHAR"),
@@ -47,14 +49,15 @@ RAW_SCHEMAS = {
         ("latitude", "DOUBLE"), ("time", "BIGINT"), ("pr", "DOUBLE"),
         ("tmmn", "DOUBLE"), ("tmmx", "DOUBLE"),
     ],
-    # Loaded by run_sql.py from calibration/nbr_l7_to_l8.csv (the Nov 10
+    # Loaded by run_sql.py from calibration/nbr_l7_to_l8.csv (the first-round
     # index-level NBR line, now the nbr_indexmap column). Left empty here, so
     # nbr_indexmap stays raw unless a test adds a row.
     "raw_nbr_calibration": [
         ("intercept", "DOUBLE"), ("slope", "DOUBLE"), ("last_summer", "BIGINT"),
         ("switch_on", "BOOLEAN"),
     ],
-    # Plan brief amendment 1 (5.5): which values nbr and ndvi take
+    # The amendment to the written plan for the second round of analysis
+    # (kept outside the repository), section 5.5: which values nbr and ndvi take
     # (run_sql.py --nbr-correction, --ndvi, --correction-groups) and the
     # band-level correction's point-summer medians. Left empty here unless a
     # test adds rows (insert_switches).

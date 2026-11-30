@@ -1,5 +1,6 @@
 """The main build's kept sample must equal the archived warehouse's, point
-for point (plan brief v13, 5.4). run_sql.kept_sample_mismatches compares a
+for point (the written plan for the second round of analysis, kept outside
+the repository, section 5.4). run_sql.kept_sample_mismatches compares a
 build's stg_point_screen with data/interim/archive_kept_points.csv (point_id,
 keep, exported from data/archive_v1/warehouse.duckdb) and returns the points
 that differ. Hand-worked: three points, one kept here but not in the archive.
@@ -27,11 +28,11 @@ def test_mismatches_by_hand(tmp_path):
     assert run_sql.kept_sample_mismatches(con, archive).empty
 
 
-# ---- The gate after the change of rule of Nov 17, 2026 (Christian's decision
-# on entry B1; docs/deviations.md). The NDVI inclusion screens read the
-# corrected NDVI, so the main build's kept sample no longer equals the
-# archive's. New expectation, committed before any rebuild: it equals the
-# archive's except for exactly the 21 points of the read-only count,
+# ---- The kept-sample check (the build stops if it fails) after the change of
+# rule (the decision on entry B1; docs/deviations.md). The NDVI inclusion
+# screens read the corrected NDVI, so the main build's kept sample no longer
+# equals the archive's. New expectation, committed before any rebuild: it
+# equals the archive's except for exactly the 21 points of the read-only count,
 # calibration/ndvi_screen_changes.csv (15 enter, 6 leave), each in the listed
 # direction. Written before the code.
 # Hand-worked: the archive keeps p1, p3 and p4 and drops p2; the build keeps

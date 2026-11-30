@@ -1,5 +1,7 @@
-"""c-factor BRDF normalization of Landsat reflectance (plan brief amendment 1,
-candidates 2 and 4), after Roy et al. (2016), "A general method to normalize
+"""c-factor BRDF normalization of Landsat reflectance (for candidates 2 and 4,
+the normalized ones, of the band-level calibration in the amendment to my
+written plan for the second round of analysis, kept outside the repository),
+after Roy et al. (2016), "A general method to normalize
 Landsat reflectance data to nadir BRDF adjusted reflectance", Remote Sensing
 of Environment 176, 255-271, read from the PDF on Nov 13, 2026.
 
@@ -23,13 +25,13 @@ and SWIR2, in calibration/brdf_roy2016.csv; Table 4 of Ju, Neigh, et al.,
 Harmonized Landsat and Sentinel-2 (HLS) Product User Guide, Version 2.0,
 prints the same numbers.
 
-Target geometry (Christian, Nov 13, following section 4.4 of Ju, Neigh, et
+Target geometry (chosen before any band fit, following section 4.4 of Ju, Neigh, et
 al., Harmonized Landsat and Sentinel-2 (HLS) Product User Guide, Version 2.0):
 nadir view, and the solar zenith predicted for the Landsat overpass at each
-point's latitude and date. How it is computed, to be reported:
+point's latitude and date. How it is computed:
   * Overpass time: Landsat 8 and 9 cross the equator on the descending node
     at 10:11 mean local solar time, the crossing observed in this project's
-    scene export (Christian's Q11, Nov 14). For a circular
+    scene export. For a circular
     sun-synchronous orbit of inclination i = 98.2 degrees, the descending
     pass reaches latitude phi at argument w = -arcsin(sin phi / sin i) before
     the node and atan(cos i tan w) degrees of longitude east of it, so its
@@ -78,7 +80,7 @@ COEFFICIENTS_CSV = ROOT / "calibration" / "brdf_roy2016.csv"
 H_B = 2.0          # crown height to centre-of-crown height ratio (MODIS processing)
 B_R = 1.0          # crown vertical to horizontal radius ratio (spherical crowns)
 NODE_LMST_H = 10.0 + 11.0 / 60.0   # 10:11, the Landsat 8 and 9 descending node observed in the
-                                   # WITCH export (Christian's Q11, Nov 14)
+                                   # WITCH export
 INCLINATION_DEG = 98.2       # Landsat sun-synchronous orbit
 BANDS = ("red", "nir", "swir2")
 

@@ -1,4 +1,4 @@
-"""Day 2, Part B: load every raw file into a fresh DuckDB warehouse, unchanged.
+"""Load every raw file into a fresh DuckDB warehouse, unchanged.
 
 Each run deletes data/warehouse.duckdb and builds it again. Files are read with DuckDB's
 read_csv_auto and read_json_auto and loaded as they are; the only addition is raw_weather's

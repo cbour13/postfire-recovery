@@ -3,13 +3,15 @@
 A reburn or management event dated on or before August 31 of year Y ends the
 natural record after summer Y - 1; one dated later in Y ends it after summer
 Y; one known only by year ends it after summer Y - 1. The earliest end wins.
-When a reburn and a management event end it at the same summer (decided Nov
-8), the earlier-dated event gives the reason; same-day and year-only ties go
-to management. No event: the record runs to the last summer, 2026.
+When a reburn and a management event end it at the same summer (decided
+before any analysis result), the earlier-dated event gives the reason;
+same-day and year-only ties go to management. No event: the record runs to
+the last summer, 2026.
 
-After the Day 3 review: a reburn or management event dated on or before the
-fire's ignition date is ignored. An event that would end the record at or
-after the last summer of data (2026) leaves it whole: censor_reason 'none'.
+After the review of the built data: a reburn or management event dated on or
+before the fire's ignition date is ignored. An event that would end the
+record at or after the last summer of data (2026) leaves it whole:
+censor_reason 'none'.
 """
 from datetime import date
 from pathlib import Path
@@ -30,24 +32,27 @@ CASES = {
     "C4": (False, None, 2014, None, None),
     "C5": (False, date(2016, 10, 1), 2016, date(2015, 5, 1), 2015),
     "C6": (False, None, None, None, None),
-    # Extra cases. Management known only by year (brief, rule for both kinds).
+    # Extra cases. Management known only by year (the original project plan,
+    # kept outside the repository: one rule for both kinds).
     "MGMT_YEAR_ONLY": (False, None, None, None, 2015),
     # Controls are censored the same way.
     "CTRL_C1": (True, date(2014, 7, 15), 2014, None, None),
-    # Ties: both events end the record after summer 2014 (decided Nov 8).
+    # Ties: both events end the record after summer 2014 (decided before any
+    # analysis result).
     "TIE_REBURN_FIRST": (False, date(2015, 3, 1), 2015, date(2015, 7, 1), 2015),
     "TIE_MGMT_FIRST": (False, date(2015, 7, 1), 2015, date(2015, 3, 1), 2015),
     "TIE_SAME_DAY": (False, date(2015, 4, 1), 2015, date(2015, 4, 1), 2015),
     "TIE_REBURN_YEAR_ONLY": (False, None, 2015, date(2015, 4, 1), 2015),
     "TIE_MGMT_YEAR_ONLY": (False, date(2015, 3, 1), 2015, None, 2015),
-    # Events dated on or before ignition (2010-07-15) are ignored (Day 3 review).
+    # Events dated on or before ignition (2010-07-15) are ignored (after the
+    # review of the built data).
     "PRE_REBURN_ON_IGNITION": (False, date(2010, 7, 15), 2010, None, None),
     "PRE_MGMT_DAY_BEFORE": (False, None, None, date(2010, 7, 14), 2010),
     "PRE_MGMT_THEN_REBURN": (False, date(2014, 7, 15), 2014, date(2009, 5, 1), 2009),
     # The day after ignition counts: dated on or before August 31 of 2010, so
     # the record ends after summer 2009 (no natural post-fire summer).
     "MGMT_DAY_AFTER": (False, None, None, date(2010, 7, 16), 2010),
-    # Events after the last summer of data (Day 3 review).
+    # Events after the last summer of data (after the review of the built data).
     "MGMT_SEP_15_2026": (False, None, None, date(2026, 9, 15), 2026),
     "MGMT_AUG_31_2026": (False, None, None, date(2026, 8, 31), 2026),
     "REBURN_YEAR_ONLY_2027": (False, None, 2027, None, None),

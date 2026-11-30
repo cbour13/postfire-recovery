@@ -1,4 +1,4 @@
-"""Risk maps, Earth Engine side (Nov 25, 2026). New work added after the
+"""Risk maps, Earth Engine side. New work added after the
 results: nothing is refitted and no frozen file or existing result is touched;
 everything is written under data/exports/risk_maps/work/.
 
@@ -40,9 +40,9 @@ pixel is an MTBS pixel: every stored burned point sits on an MTBS pixel centre
              fire's 1,000 stored burned points, so the check at the stored
              points (analysis/risk_maps.py) can run before the whole map is
              extracted.
-  side       The faster route tested after the pilot (Christian, Nov 25,
-             decision 5a): each pre-fire summer composite and each pre-fire
-             scene downloaded once per fire with computePixels on the same
+  side       The faster route tested after the pilot: each pre-fire summer
+             composite and each pre-fire scene downloaded once per fire with
+             computePixels on the same
              30 m EPSG:4326 grid the point route reads, to be sampled locally
              and compared; only the comparison table is kept as a result.
 
@@ -93,7 +93,7 @@ PILOT = ["SHEEP COMPLEX", "HOLY", "CANOE", "HORSE"]
 CHUNK = 2000                   # pixels per request, the size of every request of the point export
 BAND_PIXELS = 25000            # pixels per band of a pixel list
 PARALLEL_REQUESTS = 4          # restricted mode's concurrency limit
-ATTEMPTS = 8                   # as extract/ndvi_annual.py (rule q fix, Nov 21)
+ATTEMPTS = 8                   # as extract/ndvi_annual.py (a code fix under rule q of docs/external_test_spec.md)
 REQUEST_DEADLINE_S = 600       # as extract/scene_export.py
 MTBS_PIXEL_M = 30
 MTBS_ORIGIN = (-2362425.0, 3267405.0)   # the mosaics' transform (EPSG:5070), read Nov 25 and checked in stage pixels
@@ -679,7 +679,7 @@ def side_run(fire):
     (folder / "window.json").write_text(json.dumps(window) + "\n")
     region = regions(fire, areas_of(fire))["burned_sampling_area"]
     # filterBounds of the composites: the burned region. (Merging it with the
-    # stored points failed on Nov 25: "Collection.geometry: ... specify a
+    # stored points failed in a side-test run: "Collection.geometry: ... specify a
     # non-zero error margin"; scenes touching only the control points, 1 to
     # 5 km outside, cannot cover a pixel inside, and the scene comparison
     # would show it.)
@@ -724,7 +724,7 @@ def side_run(fire):
     run_parts(fire, "side", scene_tasks_)
 
 
-# ------------------------------------------------------------------ all 56 fires: the faster route (Nov 26)
+# ------------------------------------------------------------------ all 56 fires: the faster route
 COMPOSITE_BANDS = ["ndvi", "nbr", "n_l5", "n_l7", "n_l8", "n_l9", "clear_scenes", "nbr_valid", "ndvi_valid"]
 SCENE_BANDS = ["red", "nir", "swir2", "QA_PIXEL", "valid"]
 BYTES = {"composite": 8 * len(COMPOSITE_BANDS), "scene": 4 * len(SCENE_BANDS)}   # toDouble and toInt32, as side-tested
@@ -806,7 +806,7 @@ def _copy_once(src, dst):
 
 
 def full_run(fire):
-    """All 56 fires (Nov 26): pixel lists and inputs on the pilot's route,
+    """All 56 fires: pixel lists and inputs on the pilot's route,
     composites and scenes on the faster route, sampled at the eligible
     pixels. The four pilot fires reuse what is on disk."""
     folder = fire_dir(fire)
@@ -841,7 +841,7 @@ def full_run(fire):
     ids = eligible["point_id"].to_numpy()
     summers = prefire_summers(fire["ignition_date"])
     region = None if pilot else regions(fire, areas_of(fire))["burned_sampling_area"]
-    union = None if pilot else ee.FeatureCollection([ee.Feature(region)])   # as the side test (Nov 25 note)
+    union = None if pilot else ee.FeatureCollection([ee.Feature(region)])   # as in side_run (see its note)
 
     def from_disk(path, names):
         flat = j * window["width"] + i
