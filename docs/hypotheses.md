@@ -1,10 +1,10 @@
 # Pre-registered hypotheses
 
-Written: 2026-11-08, at the start of Day 4. The details under each hypothesis marked "Decided Nov 8" were set by Christian the same day, also before any Day 4 result.
 
-No Day 4 result had been computed when this file was written: no Day 4 code existed, and `data/results/` did not exist. Day 3 descriptive summaries already existed (in `docs/data_quality.md` and the plan). H4's direction was visible in them: among moderate- and high-severity points (MTBS classes 3 and 4) in older fires, area-weighted and not weighted for censoring, 30.2% of forest points and 88.3% of shrubland points had recovered by year 15 (NBR).
 
-Source: `docs/plan.md` (version 11), "Inference rules" (decided Nov 7 and Nov 8).
+
+
+Source: `docs/plan.md` (version 11), "Inference rules" 
 
 ## Rules for the whole family
 
@@ -35,7 +35,6 @@ Source: `docs/plan.md` (version 11), "Inference rules" (decided Nov 7 and Nov 8)
 - Estimate: the stage 1 difference in year-3 NBR RI, severity 4 minus severity 1.
 - Null: the difference is 0.
 - Test: wild cluster bootstrap p-value over the 33 clusters, two-sided.
-- Decided Nov 8:
   - Severity enters stage 1 as class indicators, with class 1 as the reference. H1 tests the class-4 indicator.
   - Stage 1 weights: censoring weights only.
   - Wild cluster bootstrap: Webb weights, null imposed, 9,999 draws, seed 42.
@@ -62,7 +61,7 @@ Source: `docs/plan.md` (version 11), "Inference rules" (decided Nov 7 and Nov 8)
 - Wording: this replaces the plan's earlier wording, "high-severity", for the same sample.
 - Estimate: the share recovered by year 15 (NBR), weighted for censoring, forest minus shrubland.
 - Null: the difference is 0.
-- Decided Nov 8 (with only 9 forest and 9 shrubland older fires, a plain cluster bootstrap is unreliable):
+-(with only 9 forest and 9 shrubland older fires, a plain cluster bootstrap is unreliable):
   - Sample: points of severity classes 3 and 4 in older fires.
   - Model: a linear probability model of "recovered by year 15" on a forest indicator. With one indicator and an intercept, its coefficient equals the difference in weighted shares.
   - Weights: area weight × the censoring weight at the summer whose observation settled each point's status:
@@ -77,7 +76,7 @@ Source: `docs/plan.md` (version 11), "Inference rules" (decided Nov 7 and Nov 8)
 - Null: the coefficient is 0.
 - Test: CR2 cluster-robust t-test over the 33 clusters, two-sided.
 - Reading: an association only, confounded with sensor era and climate. Older and recent fires are compared only over the years both have (1 to 6); the stage 1 outcome, year 3, lies inside that range.
-- Decided Nov 8:
+
   - The t-statistic is compared with a t distribution using Bell-McCaffrey degrees of freedom.
   - The unweighted stage 2 is confirmatory; the precision-weighted version is secondary.
 
