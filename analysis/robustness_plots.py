@@ -1,15 +1,15 @@
-"""Figures for Part 4D (docs/figures/day4_*.png).
+"""Figures for Part 4D (docs/figures/, listed below).
 
 Same palette and helpers as analysis/pretrend_plots.py: forest and
 shrubland take categorical slots 1 and 2; severity uses the blue ramp from
 light (1) to dark (4); a single series is neutral ink. NBR solid, NDVI dashed.
 
-  day4_robustness.png               M1 severity-4 coefficient and M3 (H4) across
+  robustness.png               M1 severity-4 coefficient and M3 (H4) across
                                     every row of data/results/robustness.csv
-  day4_curves_by_severity_ndvi.png  NDVI recovery curves by severity
-  day4_ri_both_indices.png          median RI by year, NBR and NDVI, pooled
+  curves_by_severity_ndvi.png  NDVI recovery curves by severity
+  ri_both_indices.png          median RI by year, NBR and NDVI, pooled
                                     over severity
-  day4_landtrendr.png               our recovery year vs LandTrendr's Y2R80
+  landtrendr.png               our recovery year vs LandTrendr's Y2R80
 
 Redraw from saved results: .venv/bin/python analysis/robustness_plots.py
 """
@@ -177,16 +177,16 @@ def plot_landtrendr(points, summary, path):
 
 def main():
     table = pd.read_csv(RESULTS / "robustness.csv", **READ)
-    plot_robustness(table, FIGURES / "day4_robustness.png")
+    plot_robustness(table, FIGURES / "robustness.png")
     curves = pd.read_csv(RESULTS / "ndvi_curves.csv", dtype={"group": str}, **READ)
     steps = pd.read_csv(RESULTS / "ndvi_thresholds.csv", **READ)
-    plot_ndvi_severity(curves, steps, FIGURES / "day4_curves_by_severity_ndvi.png")
-    plot_both_indices(curves, FIGURES / "day4_ri_both_indices.png")
+    plot_ndvi_severity(curves, steps, FIGURES / "curves_by_severity_ndvi.png")
+    plot_both_indices(curves, FIGURES / "ri_both_indices.png")
     # A missing input fails the run instead of leaving an old figure in place
     # (plan brief v13 audit, A20, A28).
     plot_landtrendr(pd.read_csv(RESULTS / "landtrendr_points.csv", **READ),
                     pd.read_csv(RESULTS / "landtrendr_agreement.csv", **READ),
-                    FIGURES / "day4_landtrendr.png")
+                    FIGURES / "landtrendr.png")
 
 
 if __name__ == "__main__":

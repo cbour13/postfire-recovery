@@ -1,6 +1,6 @@
 -- The 2-summer recovery rule (decided Nov 8; stricter gap rule after the Day 3
 -- review). This file is the only copy of the rule: sql/recovery_models.py runs
--- it on the warehouse, and tests/test_partc_recovery.py runs it on made-up tables.
+-- it on the warehouse, and tests/test_recovery_rule.py runs it on made-up tables.
 --
 -- It reads four relations, which the caller creates first:
 --   rec_summers(point_id, event_id, idx, rel_year, valid, is_natural, ri)

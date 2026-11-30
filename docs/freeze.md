@@ -127,7 +127,7 @@ An interval by test inversion needs at least 3 clusters; with fewer it is marked
 
 The suite on commit `925bf26`: 859 passed, 4 skipped, 4 errors.
 
-The 4 errors are the known, archive-pinned tests in `tests/test_day4d_robustness.py`. They read the archived Nov 8 to 9 results (`data/results/`) and pin 27,935 stage-1 points, while the current warehouse has 27,934. They fail by design, and no expected answer was changed.
+The 4 errors are the known, archive-pinned tests in `tests/test_robustness.py`. They read the archived Nov 8 to 9 results (`data/results/`) and pin 27,935 stage-1 points, while the current warehouse has 27,934. They fail by design, and no expected answer was changed.
 
 The second known exception is gridMET: it marks its most recent days provisional and revises them. Weather re-extracted from Earth Engine therefore need not match the stored Nov 8 download on those days. In the dry run one day differed per fire, 2026-09-30. Weather enters neither H1, nor H4, nor the model.
 

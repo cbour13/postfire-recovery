@@ -33,7 +33,7 @@ not reached in a draw counts as infinite.
 Writes data/results/km_curves.csv, km_summary.csv, km_risk_windows.csv,
 km_bootstrap_info.csv (draws, and draws with a bin whose between-fire
 variance was undefined) and km_draws.parquet; the figure is drawn by
-analysis/day4c_plots.py.
+analysis/survival_plots.py.
 Usage: .venv/bin/python analysis/km.py
 
 References (docs/references_checked.md):

@@ -1,4 +1,4 @@
-"""analysis/day4c_plots.tipping_footnote: the result sentence under the
+"""analysis/survival_plots.tipping_footnote: the result sentence under the
 tipping-point figure is built from the result tables instead of being typed
 in (plan brief v13 audit, A28). Hand-worked:
   no flip for either conclusion over a grid from -1 to 1, and a constant
@@ -16,7 +16,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "analysis"))
-import day4c_plots as dp  # noqa: E402
+import survival_plots as dp  # noqa: E402
 
 
 def grid(p):

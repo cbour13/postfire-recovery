@@ -1,4 +1,4 @@
-"""Figures for analysis/pretrend.py (docs/figures/day4_*.png).
+"""Figures for analysis/pretrend.py (docs/figures/pretrend_by_veg.png, pretrend_by_severity.png, honestdid.png).
 
 Colors follow the dataviz reference palette, light mode: forest and shrubland
 take categorical slots 1 and 2 (blue, orange); "all points" is neutral ink;
@@ -210,10 +210,10 @@ def plot_honestdid(bounds, breakdown, cases, m_grid, m_multiples, path):
 
 def plot_all(es, pt, bounds, breakdown, cases, m_grid, m_multiples, figures):
     figures.mkdir(parents=True, exist_ok=True)
-    plot_veg(es, pt, figures / "day4_pretrend_by_veg.png")
-    plot_severity(es, pt, figures / "day4_pretrend_by_severity.png")
+    plot_veg(es, pt, figures / "pretrend_by_veg.png")
+    plot_severity(es, pt, figures / "pretrend_by_severity.png")
     plot_honestdid(bounds, breakdown, cases, m_grid, m_multiples,
-                   figures / "day4_honestdid.png")
+                   figures / "honestdid.png")
 
 
 if __name__ == "__main__":

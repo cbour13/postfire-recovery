@@ -90,7 +90,7 @@ def values(con):
     return {(r[0], r[1]): r[2:] for r in rows}
 
 
-def test_indexmap_on_forest_fires_only_keeps_the_phase_3_values():
+def test_indexmap_on_forest_fires_only_maps_forest_nbr_and_keeps_stored_ndvi():
     con = build("indexmap", "stored", ("forest",))
     v = values(con)
     assert v[("PF", 2012)][0] == pytest.approx(0.38) and v[("PF", 2013)][0] == 0.4

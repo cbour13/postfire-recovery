@@ -199,7 +199,7 @@ def engine():
 
 
 @needs_warehouse
-def test_original_sample_reproduces_day3_thresholds(engine):
+def test_original_sample_reproduces_warehouse_thresholds(engine):
     """Every fire once: re-pooling must give back int_thresholds_binned."""
     out, undefined = engine.repool(engine.all_fires_once())
     assert undefined == []
@@ -211,7 +211,7 @@ def test_original_sample_reproduces_day3_thresholds(engine):
 
 
 @needs_warehouse
-def test_original_sample_reproduces_day3_recovery(engine):
+def test_original_sample_reproduces_warehouse_recovery(engine):
     """Every fire once, Day 3 thresholds: the rule must give back int_recovery."""
     copies = engine.all_fires_once()
     thresholds, _ = engine.repool(copies)

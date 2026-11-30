@@ -12,7 +12,7 @@ m(-6..-1) = 1.00 except in the older groups, where it is 1.03, 1.01, 1.00,
 read from the wrong group would show). Relative to -1, the older groups'
 pre-fire coefficients are 0.03, 0.01, 0, 0.02, -0.01 (and 0 at -1), whose
 largest absolute second difference is 0.05 (worked in
-tests/test_day4_pretrend.py): grid 0, 0.005, 0.01, 0.02, 0.025, 0.05, 0.1.
+tests/test_pretrend.py): grid 0, 0.005, 0.01, 0.02, 0.025, 0.05, 0.1.
 Flat pre-fire years give 0: the plain grid.
 """
 import sys

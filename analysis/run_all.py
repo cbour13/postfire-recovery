@@ -83,7 +83,7 @@ STEPS = [
     step("holm"),
     step("management"),
     step("sensor_switch"),
-    step("day4b_summary"),
+    step("stage_summary"),
     step("robustness"),
     step("followup_checks"),                    # Phase 9: the exploratory checks of Nov 18, 21 and 22
     step("followup_checks_2"),
@@ -94,7 +94,7 @@ STEPS = [
     step("control_chart"),
     step("pretrend_plots"),
     step("curves_plots"),
-    step("day4c_plots"),
+    step("survival_plots"),
     step("robustness_plots"),
     # Phase 9: the model (Phase 8), in the order it ran on Nov 18
     step("model_regions", "model/regions.py"),

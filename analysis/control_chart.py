@@ -7,7 +7,7 @@ valid, natural summers only: a summer with at least 3 clear scenes, inside
 the point's natural record (a control drops out from the year it burns, a
 burned point from its reburn or management).
 
-Writes docs/figures/day4_control_comparison.png.
+Writes docs/figures/control_comparison.png.
 
 Usage: .venv/bin/python analysis/control_chart.py
 """
@@ -24,7 +24,7 @@ from pretrend_plots import FOREST, GRID, INK, INK_2, SHRUB, SURFACE, _style  # n
 REPO = Path(__file__).resolve().parents[1]
 WAREHOUSE = REPO / "data" / "warehouse.duckdb"
 import result_paths  # noqa: E402
-FIGURE = result_paths.FIGURES / "day4_control_comparison.png"
+FIGURE = result_paths.FIGURES / "control_comparison.png"
 BURNED, CONTROL = SHRUB, FOREST    # orange for burned land, blue for unburned controls
 
 

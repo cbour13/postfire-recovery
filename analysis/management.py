@@ -35,7 +35,7 @@ d) Tipping point (Q13). Older fires. A point censored before year 15 at year
 
 Writes data/results/management_censoring.csv, management_targeting.csv,
 park_stage1.csv, tipping_grid.csv and tipping_flips.csv, and
-docs/figures/day4_tipping_point.png.
+docs/figures/tipping_point.png.
 Usage: .venv/bin/python analysis/management.py (after km.py, h4.py and holm.py)
 
 References (docs/references_checked.md):
@@ -311,9 +311,9 @@ def main():
           .to_string(index=False, float_format=fmt))
     print(flips.to_string(index=False))
 
-    import day4c_plots
-    day4c_plots.plot_tipping(grid, flips.set_index("conclusion")["delta"].to_dict(),
-                             FIGURES / "day4_tipping_point.png")
+    import survival_plots
+    survival_plots.plot_tipping(grid, flips.set_index("conclusion")["delta"].to_dict(),
+                             FIGURES / "tipping_point.png")
 
 
 if __name__ == "__main__":

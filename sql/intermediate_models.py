@@ -13,7 +13,9 @@ plus report files data/interim/day3b_*.csv.
 
 These steps need optimisation, regression and resampling, so they are Python
 rather than SQL. The functions above main() hold the rules and are tested in
-tests/test_partb_*.py; main() only loads, loops over fires and saves.
+tests/test_control_weights.py, test_control_trend.py,
+test_threshold_pooling_and_blocks.py and test_balance_and_correlogram_rules.py;
+main() only loads, loops over fires and saves.
 
 A fire whose exactly balanced weights leave fewer than 100 effective controls
 has its target moved toward its controls' mean just far enough to reach 100

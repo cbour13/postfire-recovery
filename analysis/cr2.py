@@ -2,7 +2,7 @@
 
 Hand-coded for stage 2 (36 fires in 33 clusters), because statsmodels has no
 CR2 correction. It follows Pustejovsky and Tipton (2018), the method in R's
-clubSandwich, and is checked against clubSandwich in tests/test_day4b_cr2.py
+clubSandwich, and is checked against clubSandwich in tests/test_cr2.py
 and in analysis/stage2.py.
 
 Weighted least squares: beta = M X'W y with M = (X'WX)^-1, residuals

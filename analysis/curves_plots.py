@@ -1,4 +1,4 @@
-"""Figures for analysis/curves.py (docs/figures/day4_curves_*.png).
+"""Figures for analysis/curves.py (docs/figures/day4_curves_by_severity.png).
 
 Same palette and helpers as analysis/pretrend_plots.py: severity uses the blue
 ramp from light (1) to dark (4); forest and shrubland take categorical slots 1
@@ -81,8 +81,8 @@ def plot_older_recent(table, path):
 
 
 def plot_all(table, steps, figures):
-    """The severity figure only. day4_curves_older_recent.png has one writer,
-    analysis/day4c_plots.py (the equal-mix version, decided Nov 8); the
+    """The severity figure only. curves_older_recent.png has one writer,
+    analysis/survival_plots.py (the equal-mix version, decided Nov 8); the
     pooled-mix plot_older_recent above is kept for ad hoc use (plan brief v13
     audit, A28)."""
     plot_severity(table, steps, Path(figures) / "day4_curves_by_severity.png")

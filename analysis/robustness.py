@@ -25,7 +25,7 @@ changes with the index). The recovery rule is sql/rules/recovery.sql,
 rerun on the variant's summers and thresholds.
 
 The main specification (MAIN) reproduces 4B and 4C exactly
-(tests/test_day4d_robustness.py).
+(tests/test_robustness.py).
 
 Checks (letters as in the 4D brief):
   a  NDVI recovery index (NDVI thresholds and censoring weights)

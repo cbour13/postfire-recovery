@@ -37,9 +37,9 @@ def test_order_by_hand():
     for a, b in [("ipcw", "stage1"), ("stage1", "stage1_checks"), ("stage1", "stage2"), ("stage1", "holm"), ("stage2", "holm"),
                  ("h4", "holm"), ("holm", "management"), ("km", "management"), ("hazard", "sensor_switch"),
                  ("stage1_checks", "robustness"), ("h4", "robustness"), ("ipcw", "pretrend"), ("ipcw", "km"), ("ipcw", "curves"),
-                 ("curves", "curves_equalmix"), ("stage1_checks", "day4b_summary"), ("stage2", "day4b_summary"),
+                 ("curves", "curves_equalmix"), ("stage1_checks", "stage_summary"), ("stage2", "stage_summary"),
                  ("landtrendr_corrected_inputs", "landtrendr_summaries"), ("landtrendr_corrected_inputs", "robustness_plots"),
-                 ("robustness", "robustness_plots"), ("management", "day4c_plots"), ("pretrend", "pretrend_plots"),
+                 ("robustness", "robustness_plots"), ("management", "survival_plots"), ("pretrend", "pretrend_plots"),
                  ("curves_equalmix", "curves_plots")]:
         assert before(a, b), (a, b)
     assert NAMES[-1] == "compare_versions" and len(set(NAMES)) == len(NAMES)
@@ -47,7 +47,7 @@ def test_order_by_hand():
         assert (ROOT / step.args[0]).exists(), step.args[0]
 
 
-def test_order_of_the_steps_added_in_phase_9_by_hand():
+def test_order_of_the_steps_added_to_the_single_run():
     """Phase 9 (Nov 22): the steps run by hand since Phase 5 join the one run.
     Each pair is (writer, reader), read from the scripts' inputs:
       ndvi_change_check writes the points robustness leaves out of its NDVI row;

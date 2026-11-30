@@ -1,4 +1,4 @@
-"""Figures for Part 4C (docs/figures/day4_*.png).
+"""Figures for Part 4C (docs/figures/curves_older_recent.png, km_by_severity.png, hazard_ratios.png, tipping_point.png).
 
 Same palette and helpers as analysis/pretrend_plots.py and curves_plots.py:
 severity uses the blue ramp from light (1) to dark (4); forest and shrubland
@@ -6,7 +6,7 @@ take categorical slots 1 and 2; "all severities" is neutral ink; older fires
 solid, recent dashed.
 
 Redraw from saved results without recomputing:
-.venv/bin/python analysis/day4c_plots.py
+.venv/bin/python analysis/survival_plots.py
 """
 from pathlib import Path
 
@@ -195,16 +195,16 @@ def plot_tipping(grid, flips, path):
 
 def main():
     plot_older_recent_equal_mix(pd.read_csv(RESULTS / "curves.csv", dtype={"group": str}),
-                                FIGURES / "day4_curves_older_recent.png")
+                                FIGURES / "curves_older_recent.png")
     plot_km(pd.read_csv(RESULTS / "km_curves.csv", dtype={"severity": str}),
-            FIGURES / "day4_km_by_severity.png")
+            FIGURES / "km_by_severity.png")
     plot_hazard(pd.read_csv(RESULTS / "hazard_ratios.csv"), pd.read_csv(RESULTS / "hazard_tests.csv"),
-                FIGURES / "day4_hazard_ratios.png")
+                FIGURES / "hazard_ratios.png")
     # Every input must exist: a missing file fails the run instead of leaving
     # an old figure in place (plan brief v13 audit, A20, A28).
     flips = pd.read_csv(RESULTS / "tipping_flips.csv").set_index("conclusion")["delta"]
     plot_tipping(pd.read_csv(RESULTS / "tipping_grid.csv"), flips.to_dict(),
-                 FIGURES / "day4_tipping_point.png")
+                 FIGURES / "tipping_point.png")
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 -- Disturbance flags neither perimeter set maps (robustness input only;
 -- decided Nov 7 and 8). This file is the only copy of the rule:
 -- sql/recovery_models.py runs it on the warehouse, and
--- tests/test_partc_disturbance.py runs it on made-up tables.
+-- tests/test_disturbance_flags.py runs it on made-up tables.
 --
 -- It reads two relations, which the caller creates first:
 --   dist_summers(point_id, event_id, rel_year, valid, is_natural, ri)

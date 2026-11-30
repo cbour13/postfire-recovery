@@ -3,7 +3,7 @@
 Hand-coded, because the wildboottest package (0.3.2) ignores regression
 weights (its model.weights is "only a placeholder"), and stage 1 and H4 are
 weighted. Checked against wildboottest on unweighted data in
-tests/test_day4_wild.py.
+tests/test_wild_bootstrap.py.
 
 Test of beta_j = 0 with Webb weights, null imposed, and a CRV1 t-statistic
 with the small-sample factor c = G/(G-1) x (N-1)/(N-k):

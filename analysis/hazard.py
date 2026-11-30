@@ -32,7 +32,7 @@ six interactions. Approximate: 17 clusters per model.
 
 Writes data/results/hazard_ratios.csv, hazard_coefficients.csv and
 hazard_tests.csv, each with a bound column (upper, the main run; lower);
-docs/figures/day4_hazard_ratios.png is drawn by analysis/day4c_plots.py.
+docs/figures/hazard_ratios.png is drawn by analysis/survival_plots.py.
 Usage: .venv/bin/python analysis/hazard.py
 
 References (docs/references_checked.md):

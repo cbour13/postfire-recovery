@@ -17,8 +17,8 @@ seed 42); every draw recomputes the shares with each fire's copies.
 Appends curve "older_recent_equal_mix" to data/results/curves.csv (the 4B
 rows are kept unchanged; rerunning replaces only these rows), writes
 data/results/curves_equalmix_shares.csv, and redraws
-docs/figures/day4_curves_older_recent.png with this version
-(analysis/day4c_plots.py). Rerunning analysis/curves.py would restore 4B's
+docs/figures/curves_older_recent.png with this version
+(analysis/survival_plots.py). Rerunning analysis/curves.py would restore 4B's
 figure and drop these rows, so run this script after it.
 Usage: .venv/bin/python analysis/curves_equalmix.py
 """
@@ -104,7 +104,7 @@ def main():
     print(shares.to_string(index=False, float_format=lambda v: f"{v:.3f}"))
     print(table[["veg_group", "group", "rel_year", "median", "lower", "upper", "n_fires"]]
           .to_string(index=False, float_format=lambda v: f"{v:.3f}"))
-    # The figure is drawn once, by analysis/day4c_plots.py (plan brief v13 audit, A28).
+    # The figure is drawn once, by analysis/survival_plots.py (plan brief v13 audit, A28).
 
 
 if __name__ == "__main__":

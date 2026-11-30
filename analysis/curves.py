@@ -24,7 +24,7 @@ project's weighted_quantile at 0.5 (sql/intermediate_models.py).
 by its copies and recomputes the severity shares; censoring weights stay fixed.
 
 Writes data/results/curves.csv, curves_thresholds.csv, curves_mix_shares.csv,
-docs/figures/day4_curves_by_severity.png and day4_curves_older_recent.png.
+docs/figures/day4_curves_by_severity.png and curves_older_recent.png.
 Usage: .venv/bin/python analysis/curves.py
 """
 import sys
