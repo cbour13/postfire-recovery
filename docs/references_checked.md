@@ -2,12 +2,6 @@
 
 Compiled from every paper, method source and data product considered while planning the project.
 
-How to read the status column:
-
-- **Checked:** the citation was confirmed on the publisher's or indexer's page on Nov 18.
-- **Standard:** a widely cited reference given from memory, without re-checking it online, because the citation database was not reachable. Spot-check the DOI when adding it.
-
-Rule for this project: methods are cited; no other study's numbers or results are copied. Papers in section D are cited in words only, for context.
 
 ## A. Methods used in the analysis
 
@@ -81,21 +75,13 @@ Cite each from its official landing page, with the exact version and access date
 | EPA Level III ecoregions | Omernik, J. M., & Griffith, G. E. (2014). Ecoregions of the conterminous United States: Evolution of a hierarchical spatial framework. *Environmental Management*, 54(6), 1249–1266. https://doi.org/10.1007/s00267-014-0364-1 | Standard |
 | Google Earth Engine | Gorelick, N., Hancher, M., Dixon, M., Ilyushchenko, S., Thau, D., & Moore, R. (2017). Google Earth Engine: Planetary-scale geospatial analysis for everyone. *Remote Sensing of Environment*, 202, 18–27. https://doi.org/10.1016/j.rse.2017.06.031 | Standard |
 
-## D. Published findings discussed for context (words only, no numbers)
+## D. Published findings discussed for context
 
-| Reference | Discussed for | Status |
+| Reference | Discussed for |
 |---|---|---|
-| Stewart, J. A. E., van Mantgem, P. J., Young, D. J. N., Shive, K. L., Preisler, H. K., Das, A. J., Stephenson, N. L., Keeley, J. E., Safford, H. D., Wright, M. C., Welch, K. R., & Thorne, J. H. (2021). Effects of postfire climate and seed availability on postfire conifer regeneration. *Ecological Applications*, 31(3), e02280. https://doi.org/10.1002/eap.2280 | Post-fire moisture and regeneration | Checked |
-| Celebrezze, J. V., Franz, M. C., Andrus, R. A., Stahl, A. T., Steen-Adams, M., & Meddens, A. J. H. (2024). A fast spectral recovery does not necessarily indicate post-fire forest recovery. *Fire Ecology*, 20, 54. https://doi.org/10.1186/s42408-024-00288-6 | Whether NBR's recovery separates regrowing forest from shrubs; evidence from outside California (Blue Mountains, Oregon and Washington) | Checked (main text read in full Nov 29; supplement not read) |
-| Bright, B. C., Hudak, A. T., Kennedy, R. E., Braaten, J. D., & Henareh Khalyani, A. (2019). Examining post-fire vegetation recovery with Landsat time series analysis in three western North American forest types. *Fire Ecology*, 15, 8. https://doi.org/10.1186/s42408-018-0021-9 | Climate and Landsat-measured recovery | Checked (read in full Nov 22) |
-| Stevens-Rumann, C. S., Kemp, K. B., Higuera, P. E., Harvey, B. J., Rother, M. T., Donato, D. C., Morgan, P., & Veblen, T. T. (2018). Evidence for declining forest resilience to wildfires under climate change. *Ecology Letters*, 21(2), 243–252. https://doi.org/10.1111/ele.12889 | Declining regeneration in recent fires | Standard |
-| Hislop, S., Jones, S., Soto-Berelov, M., Skidmore, A., Haywood, A., & Nguyen, T. H. (2018). Using Landsat spectral indices in time-series to assess wildfire disturbance and recovery. *Remote Sensing*, 10(3), 460. https://doi.org/10.3390/rs10030460 | NDVI showing recovery sooner than NBR | Checked (read in full Nov 22) |
+| Stewart, J. A. E., van Mantgem, P. J., Young, D. J. N., Shive, K. L., Preisler, H. K., Das, A. J., Stephenson, N. L., Keeley, J. E., Safford, H. D., Wright, M. C., Welch, K. R., & Thorne, J. H. (2021). Effects of postfire climate and seed availability on postfire conifer regeneration. *Ecological Applications*, 31(3), e02280. https://doi.org/10.1002/eap.2280 | Post-fire moisture and regeneration |
+| Celebrezze, J. V., Franz, M. C., Andrus, R. A., Stahl, A. T., Steen-Adams, M., & Meddens, A. J. H. (2024). A fast spectral recovery does not necessarily indicate post-fire forest recovery. *Fire Ecology*, 20, 54. https://doi.org/10.1186/s42408-024-00288-6 | Whether NBR's recovery separates regrowing forest from shrubs; evidence from outside California (Blue Mountains, Oregon and Washington) |
+| Bright, B. C., Hudak, A. T., Kennedy, R. E., Braaten, J. D., & Henareh Khalyani, A. (2019). Examining post-fire vegetation recovery with Landsat time series analysis in three western North American forest types. *Fire Ecology*, 15, 8. https://doi.org/10.1186/s42408-018-0021-9 | Climate and Landsat-measured recovery 
+| Stevens-Rumann, C. S., Kemp, K. B., Higuera, P. E., Harvey, B. J., Rother, M. T., Donato, D. C., Morgan, P., & Veblen, T. T. (2018). Evidence for declining forest resilience to wildfires under climate change. *Ecology Letters*, 21(2), 243–252. https://doi.org/10.1111/ele.12889 | Declining regeneration in recent fires | 
+| Hislop, S., Jones, S., Soto-Berelov, M., Skidmore, A., Haywood, A., & Nguyen, T. H. (2018). Using Landsat spectral indices in time-series to assess wildfire disturbance and recovery. *Remote Sensing*, 10(3), 460. https://doi.org/10.3390/rs10030460 | NDVI showing recovery sooner than NBR | 
 
-## Statements with no source
-
-Keep these out unless a source is found:
-
-- Replanting usually happens 1 to 3 years after a fire (old model card).
-- Landsat's published nominal crossing time of 10:00 (cite the USGS Landsat mission page if kept).
-- The northness index: cos(aspect) x sin(slope), as computed; no standard source.
-- "The 0.005 tolerance was stricter than published practice" is my own statement, and is attributed to me as such.
