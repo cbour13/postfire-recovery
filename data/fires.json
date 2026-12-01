@@ -1,0 +1,733 @@
+{
+ "default_fire": "canoe",
+ "fires": [
+  {
+   "slug": "canoe",
+   "fire_name": "CANOE",
+   "event_id": "CA4025912391820030903",
+   "sample": "external",
+   "ignition_year": 2003,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 502435,
+    "frozen_version": 0,
+    "on_first_hover": 285207
+   }
+  },
+  {
+   "slug": "clover",
+   "fire_name": "CLOVER",
+   "event_id": "CA3613311808420080531",
+   "sample": "external",
+   "ignition_year": 2008,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 618420,
+    "frozen_version": 0,
+    "on_first_hover": 389969
+   }
+  },
+  {
+   "slug": "czu-aug-lightning",
+   "fire_name": "CZU AUG LIGHTNING",
+   "event_id": "CA3726212222320200816",
+   "sample": "external",
+   "ignition_year": 2020,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 1478651,
+    "frozen_version": 0,
+    "on_first_hover": 1391856
+   }
+  },
+  {
+   "slug": "dolan",
+   "fire_name": "DOLAN",
+   "event_id": "CA3612312160220200819",
+   "sample": "external",
+   "ignition_year": 2020,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 3197867,
+    "frozen_version": 0,
+    "on_first_hover": 3788361
+   }
+  },
+  {
+   "slug": "freds",
+   "fire_name": "FREDS",
+   "event_id": "CA3878712031820041013",
+   "sample": "external",
+   "ignition_year": 2004,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 439806,
+    "frozen_version": 0,
+    "on_first_hover": 149823
+   }
+  },
+  {
+   "slug": "haypress",
+   "fire_name": "HAYPRESS",
+   "event_id": "CA4145212338020170811",
+   "sample": "external",
+   "ignition_year": 2017,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 564091,
+    "frozen_version": 0,
+    "on_first_hover": 243944
+   }
+  },
+  {
+   "slug": "horse",
+   "fire_name": "HORSE",
+   "event_id": "CA3271711662220060723",
+   "sample": "external",
+   "ignition_year": 2006,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 444808,
+    "frozen_version": 0,
+    "on_first_hover": 255715
+   }
+  },
+  {
+   "slug": "india",
+   "fire_name": "INDIA",
+   "event_id": "CA3337911735120200609",
+   "sample": "external",
+   "ignition_year": 2020,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 342262,
+    "frozen_version": 0,
+    "on_first_hover": 177503
+   }
+  },
+  {
+   "slug": "island",
+   "fire_name": "ISLAND",
+   "event_id": "CA4143512316220170626",
+   "sample": "external",
+   "ignition_year": 2017,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 1746122,
+    "frozen_version": 0,
+    "on_first_hover": 1648140
+   }
+  },
+  {
+   "slug": "kincade",
+   "fire_name": "KINCADE",
+   "event_id": "CA3879612276720191023",
+   "sample": "external",
+   "ignition_year": 2019,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 1865618,
+    "frozen_version": 0,
+    "on_first_hover": 1971175
+   }
+  },
+  {
+   "slug": "lime-complex-telephone",
+   "fire_name": "LIME COMPLEX (TELEPHONE)",
+   "event_id": "CA4042112309620080620",
+   "sample": "external",
+   "ignition_year": 2008,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 531649,
+    "frozen_version": 0,
+    "on_first_hover": 225054
+   }
+  },
+  {
+   "slug": "loyalton",
+   "fire_name": "LOYALTON",
+   "event_id": "CA3968112017120200814",
+   "sample": "external",
+   "ignition_year": 2020,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 939895,
+    "frozen_version": 0,
+    "on_first_hover": 710604
+   }
+  },
+  {
+   "slug": "perkins",
+   "fire_name": "PERKINS",
+   "event_id": "CA3485111969520060619",
+   "sample": "external",
+   "ignition_year": 2006,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 437923,
+    "frozen_version": 0,
+    "on_first_hover": 263679
+   }
+  },
+  {
+   "slug": "sesnon",
+   "fire_name": "SESNON",
+   "event_id": "CA3430711860420081013",
+   "sample": "external",
+   "ignition_year": 2008,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 375812,
+    "frozen_version": 0,
+    "on_first_hover": 143075
+   }
+  },
+  {
+   "slug": "siskiyou-blue-2-complex-blue-2",
+   "fire_name": "SISKIYOU-BLUE 2 COMPLEX (BLUE 2)",
+   "event_id": "CA4161412365820080621",
+   "sample": "external",
+   "ignition_year": 2008,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 2427638,
+    "frozen_version": 0,
+    "on_first_hover": 2983091
+   }
+  },
+  {
+   "slug": "steele",
+   "fire_name": "STEELE",
+   "event_id": "CA4185212099120170726",
+   "sample": "external",
+   "ignition_year": 2017,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 511299,
+    "frozen_version": 0,
+    "on_first_hover": 255064
+   }
+  },
+  {
+   "slug": "stone",
+   "fire_name": "STONE",
+   "event_id": "CA4139512105720180815",
+   "sample": "external",
+   "ignition_year": 2018,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 1033426,
+    "frozen_version": 0,
+    "on_first_hover": 754471
+   }
+  },
+  {
+   "slug": "tehipite",
+   "fire_name": "TEHIPITE",
+   "event_id": "CA3694111881120080719",
+   "sample": "external",
+   "ignition_year": 2008,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 685802,
+    "frozen_version": 0,
+    "on_first_hover": 375790
+   }
+  },
+  {
+   "slug": "wallbridge",
+   "fire_name": "WALLBRIDGE",
+   "event_id": "CA3867312307820200817",
+   "sample": "external",
+   "ignition_year": 2020,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 681342,
+    "frozen_version": 0,
+    "on_first_hover": 224135
+   }
+  },
+  {
+   "slug": "white",
+   "fire_name": "WHITE",
+   "event_id": "CA3498611843120070624",
+   "sample": "external",
+   "ignition_year": 2007,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 333898,
+    "frozen_version": 0,
+    "on_first_hover": 138268
+   }
+  },
+  {
+   "slug": "alamo",
+   "fire_name": "ALAMO",
+   "event_id": "CA3502012029920170706",
+   "sample": "training",
+   "ignition_year": 2017,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 726902,
+    "frozen_version": 340736,
+    "on_first_hover": 521670
+   }
+  },
+  {
+   "slug": "american-river-complex-government",
+   "fire_name": "AMERICAN RIVER COMPLEX (GOVERNMENT)",
+   "event_id": "CA3920812059620080621",
+   "sample": "training",
+   "ignition_year": 2008,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 914055,
+    "frozen_version": 409961,
+    "on_first_hover": 629176
+   }
+  },
+  {
+   "slug": "apple",
+   "fire_name": "APPLE",
+   "event_id": "CA3399211696420200731",
+   "sample": "training",
+   "ignition_year": 2020,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 1066699,
+    "frozen_version": 587855,
+    "on_first_hover": 851770
+   }
+  },
+  {
+   "slug": "bobcat",
+   "fire_name": "BOBCAT",
+   "event_id": "CA3424811795920200906",
+   "sample": "training",
+   "ignition_year": 2020,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 2784270,
+    "frozen_version": 1806639,
+    "on_first_hover": 2857475
+   }
+  },
+  {
+   "slug": "bull",
+   "fire_name": "BULL",
+   "event_id": "CA3581211845020100726",
+   "sample": "training",
+   "ignition_year": 2010,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 480164,
+    "frozen_version": 213610,
+    "on_first_hover": 287442
+   }
+  },
+  {
+   "slug": "carr",
+   "fire_name": "CARR",
+   "event_id": "CA4065012263020180723",
+   "sample": "training",
+   "ignition_year": 2018,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 4252315,
+    "frozen_version": 2946129,
+    "on_first_hover": 4478303
+   }
+  },
+  {
+   "slug": "castle",
+   "fire_name": "CASTLE",
+   "event_id": "CA3616111845220200819",
+   "sample": "training",
+   "ignition_year": 2020,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 4513580,
+    "frozen_version": 3054084,
+    "on_first_hover": 4752566
+   }
+  },
+  {
+   "slug": "corral",
+   "fire_name": "CORRAL",
+   "event_id": "CA4086012086020080623",
+   "sample": "training",
+   "ignition_year": 2008,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 445932,
+    "frozen_version": 97577,
+    "on_first_hover": 133709
+   }
+  },
+  {
+   "slug": "county",
+   "fire_name": "COUNTY",
+   "event_id": "CA3881012220020180630",
+   "sample": "training",
+   "ignition_year": 2018,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 2491744,
+    "frozen_version": 1724431,
+    "on_first_hover": 2641064
+   }
+  },
+  {
+   "slug": "coyote",
+   "fire_name": "COYOTE",
+   "event_id": "CA3338811658220030716",
+   "sample": "training",
+   "ignition_year": 2003,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 665269,
+    "frozen_version": 336471,
+    "on_first_hover": 469650
+   }
+  },
+  {
+   "slug": "creek",
+   "fire_name": "CREEK",
+   "event_id": "CA3720111927220200905",
+   "sample": "training",
+   "ignition_year": 2020,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 8911372,
+    "frozen_version": 6441085,
+    "on_first_hover": 9640032
+   }
+  },
+  {
+   "slug": "cub-complex-cub",
+   "fire_name": "CUB COMPLEX (CUB)",
+   "event_id": "CA4019412149120080621",
+   "sample": "training",
+   "ignition_year": 2008,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 858888,
+    "frozen_version": 387188,
+    "on_first_hover": 560496
+   }
+  },
+  {
+   "slug": "delta",
+   "fire_name": "DELTA",
+   "event_id": "CA4094312242720180905",
+   "sample": "training",
+   "ignition_year": 2018,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 1349166,
+    "frozen_version": 720955,
+    "on_first_hover": 1163345
+   }
+  },
+  {
+   "slug": "donnell",
+   "fire_name": "DONNELL",
+   "event_id": "CA3834911992920180801",
+   "sample": "training",
+   "ignition_year": 2018,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 1402475,
+    "frozen_version": 751011,
+    "on_first_hover": 1144808
+   }
+  },
+  {
+   "slug": "el-dorado",
+   "fire_name": "EL DORADO",
+   "event_id": "CA3405311699120200905",
+   "sample": "training",
+   "ignition_year": 2020,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 768418,
+    "frozen_version": 300802,
+    "on_first_hover": 484449
+   }
+  },
+  {
+   "slug": "ferguson",
+   "fire_name": "FERGUSON",
+   "event_id": "CA3765211988120180713",
+   "sample": "training",
+   "ignition_year": 2018,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 2803066,
+    "frozen_version": 1956091,
+    "on_first_hover": 2889894
+   }
+  },
+  {
+   "slug": "hat-creek-complex-sugarloaf",
+   "fire_name": "HAT CREEK COMPLEX (SUGARLOAF)",
+   "event_id": "CA4070212143920090801",
+   "sample": "training",
+   "ignition_year": 2009,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 539283,
+    "frozen_version": 164080,
+    "on_first_hover": 217943
+   }
+  },
+  {
+   "slug": "hirz",
+   "fire_name": "HIRZ",
+   "event_id": "CA4089112222820180809",
+   "sample": "training",
+   "ignition_year": 2018,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 1192672,
+    "frozen_version": 663881,
+    "on_first_hover": 1043743
+   }
+  },
+  {
+   "slug": "holy",
+   "fire_name": "HOLY",
+   "event_id": "CA3367611751620180806",
+   "sample": "training",
+   "ignition_year": 2018,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 826108,
+    "frozen_version": 409460,
+    "on_first_hover": 637926
+   }
+  },
+  {
+   "slug": "honeydew",
+   "fire_name": "HONEYDEW",
+   "event_id": "CA4016112413420030904",
+   "sample": "training",
+   "ignition_year": 2003,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 691723,
+    "frozen_version": 266191,
+    "on_first_hover": 411723
+   }
+  },
+  {
+   "slug": "knight",
+   "fire_name": "KNIGHT",
+   "event_id": "CA3817512022920090726",
+   "sample": "training",
+   "ignition_year": 2009,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 535824,
+    "frozen_version": 122119,
+    "on_first_hover": 184515
+   }
+  },
+  {
+   "slug": "la-brea",
+   "fire_name": "LA BREA",
+   "event_id": "CA3493612002720090808",
+   "sample": "training",
+   "ignition_year": 2009,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 2026113,
+    "frozen_version": 1323188,
+    "on_first_hover": 2081434
+   }
+  },
+  {
+   "slug": "lake",
+   "fire_name": "LAKE",
+   "event_id": "CA3467911845220200812",
+   "sample": "training",
+   "ignition_year": 2020,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 999418,
+    "frozen_version": 540529,
+    "on_first_hover": 784774
+   }
+  },
+  {
+   "slug": "lime-complex-lime",
+   "fire_name": "LIME COMPLEX (LIME)",
+   "event_id": "CA4049512341220080620",
+   "sample": "training",
+   "ignition_year": 2008,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 958280,
+    "frozen_version": 479544,
+    "on_first_hover": 780990
+   }
+  },
+  {
+   "slug": "millard",
+   "fire_name": "MILLARD",
+   "event_id": "CA3411411662020060709",
+   "sample": "training",
+   "ignition_year": 2006,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 1370464,
+    "frozen_version": 853742,
+    "on_first_hover": 1213254
+   }
+  },
+  {
+   "slug": "north-complex",
+   "fire_name": "NORTH COMPLEX",
+   "event_id": "CA4009112093120200817",
+   "sample": "training",
+   "ignition_year": 2020,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 5638296,
+    "frozen_version": 4098574,
+    "on_first_hover": 6695747
+   }
+  },
+  {
+   "slug": "pine",
+   "fire_name": "PINE",
+   "event_id": "CA3474111860820040712",
+   "sample": "training",
+   "ignition_year": 2004,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 676798,
+    "frozen_version": 286806,
+    "on_first_hover": 423354
+   }
+  },
+  {
+   "slug": "power",
+   "fire_name": "POWER",
+   "event_id": "CA3850212028020041006",
+   "sample": "training",
+   "ignition_year": 2004,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 767175,
+    "frozen_version": 324152,
+    "on_first_hover": 466860
+   }
+  },
+  {
+   "slug": "ranch",
+   "fire_name": "RANCH",
+   "event_id": "CA3924012311020180727",
+   "sample": "training",
+   "ignition_year": 2018,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 9690602,
+    "frozen_version": 6801438,
+    "on_first_hover": 12168884
+   }
+  },
+  {
+   "slug": "red-salmon-complex",
+   "fire_name": "RED SALMON COMPLEX",
+   "event_id": "CA4118512343320200728",
+   "sample": "training",
+   "ignition_year": 2020,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 3873324,
+    "frozen_version": 2861880,
+    "on_first_hover": 4434199
+   }
+  },
+  {
+   "slug": "rico",
+   "fire_name": "RICO",
+   "event_id": "CA3605012069320060722",
+   "sample": "training",
+   "ignition_year": 2006,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 501035,
+    "frozen_version": 182833,
+    "on_first_hover": 266317
+   }
+  },
+  {
+   "slug": "sheep-complex",
+   "fire_name": "SHEEP COMPLEX",
+   "event_id": "CA3678311872220100716",
+   "sample": "training",
+   "ignition_year": 2010,
+   "veg_group": "forest",
+   "download_bytes": {
+    "on_choosing": 614948,
+    "frozen_version": 209352,
+    "on_first_hover": 296329
+   }
+  },
+  {
+   "slug": "thomas",
+   "fire_name": "THOMAS",
+   "event_id": "CA3442911910020171205",
+   "sample": "training",
+   "ignition_year": 2017,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 5533646,
+    "frozen_version": 3798089,
+    "on_first_hover": 6612476
+   }
+  },
+  {
+   "slug": "walker",
+   "fire_name": "WALKER",
+   "event_id": "CA3906612247920080622",
+   "sample": "training",
+   "ignition_year": 2008,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 602112,
+    "frozen_version": 216621,
+    "on_first_hover": 354413
+   }
+  },
+  {
+   "slug": "williams",
+   "fire_name": "WILLIAMS",
+   "event_id": "CA3419511777720020922",
+   "sample": "training",
+   "ignition_year": 2002,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 1228535,
+    "frozen_version": 640526,
+    "on_first_hover": 1124906
+   }
+  },
+  {
+   "slug": "witch",
+   "fire_name": "WITCH",
+   "event_id": "CA3307911676620071021",
+   "sample": "training",
+   "ignition_year": 2007,
+   "veg_group": "shrubland",
+   "download_bytes": {
+    "on_choosing": 1875529,
+    "frozen_version": 1005229,
+    "on_first_hover": 1382224
+   }
+  }
+ ]
+}

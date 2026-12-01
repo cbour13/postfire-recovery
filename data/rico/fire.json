@@ -1,0 +1,170 @@
+{
+ "fire_name": "RICO",
+ "event_id": "CA3605012069320060722",
+ "sample": "training",
+ "ignition_year": 2006,
+ "veg_group": "shrubland",
+ "acres": 11807,
+ "share_predicted": 0.5909347908028647,
+ "perimeter_pixels": 53060,
+ "predicted_pixels": 31355,
+ "fire_row": {
+  "fire_name": "RICO",
+  "sample": "training",
+  "ignition_year": 2006,
+  "veg_group": "shrubland",
+  "era": "older",
+  "acres": 11807,
+  "kept_burned_points": 643,
+  "labeled_points": 643,
+  "slow_share": 0.199541174402783,
+  "recall20_logistic": 0.363109660736397,
+  "recall20_severity": 0.3237567223421665,
+  "logistic_lead": 0.0393529383942304
+ },
+ "width": 395,
+ "height": 266,
+ "pixel_size_m": 30.0,
+ "albers_upper_left": [
+  -2186235.0,
+  1733445.0
+ ],
+ "corners_wgs84": {
+  "upper_left": [
+   -120.7742201,
+   36.0724876
+  ],
+  "upper_right": [
+   -120.6458925,
+   36.0996917
+  ],
+  "lower_right": [
+   -120.6229771,
+   36.0308148
+  ],
+  "lower_left": [
+   -120.7511963,
+   36.0036342
+  ]
+ },
+ "merc_bounds": [
+  -13444524.679352999,
+  4301121.4381502,
+  -13427688.39225427,
+  4314347.4782125065
+ ],
+ "versions": [
+  "default",
+  "frozen"
+ ],
+ "version_tags": {
+  "default": "held-out",
+  "frozen": "frozen-in-sample"
+ },
+ "hover_layout": {
+  "order": [
+   "severity_class",
+   "slope_deg",
+   "elevation_m",
+   "northness",
+   "dist_to_edge_m",
+   "baseline_ndvi"
+  ],
+  "byte_order": "little-endian",
+  "arrays": "one full-grid array per field, row-major over width x height, gzip-compressed",
+  "fields": {
+   "severity_class": {
+    "dtype": "<u1",
+    "no_value": 0,
+    "scale": 1
+   },
+   "slope_deg": {
+    "dtype": "<u1",
+    "no_value": 255,
+    "scale": 1
+   },
+   "elevation_m": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 1
+   },
+   "northness": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 10000
+   },
+   "dist_to_edge_m": {
+    "dtype": "<u2",
+    "no_value": 65535,
+    "scale": 1
+   },
+   "baseline_ndvi": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 10000
+   }
+  }
+ },
+ "colour_scale": {
+  "min": 0.0,
+  "max": 1.0,
+  "colours": [
+   "#fcffa4",
+   "#f4df53",
+   "#fcb418",
+   "#f98b0b",
+   "#eb6628",
+   "#d54a41",
+   "#b73557",
+   "#952667",
+   "#721a6e",
+   "#510e6c",
+   "#2b0b57"
+  ],
+  "positions": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   0.9,
+   1.0
+  ],
+  "source": "matplotlib 3.11.2 colormap 'inferno', read from 1.0 down to 0.15 in 10 equal steps, so risk 0 is its pale yellow and risk 1 a dark purple",
+  "interpolation": "linear in sRGB, channels rounded half up",
+  "not_assessed": "#c5c5c5",
+  "outside_perimeter": "transparent",
+  "legend": "higher = more likely slow; not probabilities for a single fire (model card, section 9)"
+ },
+ "severity_colours": {
+  "1": "#f6d444",
+  "2": "#ef6f21",
+  "3": "#af315b",
+  "4": "#59116d"
+ },
+ "files": {
+  "counter.json": 2121,
+  "disagreement.png": 14069,
+  "display_default.png": 97963,
+  "display_frozen.png": 97379,
+  "inputs.bin.gz": 266317,
+  "map.json": 7334,
+  "outline.geojson": 35747,
+  "points.geojson": 227270,
+  "rank_default.png": 47736,
+  "rank_frozen.png": 47736,
+  "reason.png": 15239,
+  "score_default.png": 37610,
+  "score_frozen.png": 37718,
+  "severity.png": 23280
+ },
+ "download_bytes": {
+  "on_choosing": 501035,
+  "frozen_version": 182833,
+  "on_first_hover": 266317
+ }
+}

@@ -1,0 +1,170 @@
+{
+ "fire_name": "AMERICAN RIVER COMPLEX (GOVERNMENT)",
+ "event_id": "CA3920812059620080621",
+ "sample": "training",
+ "ignition_year": 2008,
+ "veg_group": "forest",
+ "acres": 20709,
+ "share_predicted": 0.928085613899365,
+ "perimeter_pixels": 93069,
+ "predicted_pixels": 86376,
+ "fire_row": {
+  "fire_name": "AMERICAN RIVER COMPLEX (GOVERNMENT)",
+  "sample": "training",
+  "ignition_year": 2008,
+  "veg_group": "forest",
+  "era": "older",
+  "acres": 20709,
+  "kept_burned_points": 995,
+  "labeled_points": 866,
+  "slow_share": 0.4610610768021182,
+  "recall20_logistic": 0.4137248635107887,
+  "recall20_severity": 0.3840936532770374,
+  "logistic_lead": 0.0296312102337513
+ },
+ "width": 600,
+ "height": 335,
+ "pixel_size_m": 30.0,
+ "albers_upper_left": [
+  -2090745.0,
+  2073945.0
+ ],
+ "corners_wgs84": {
+  "upper_left": [
+   -120.7216017,
+   39.2279746
+  ],
+  "upper_right": [
+   -120.5181215,
+   39.2691178
+  ],
+  "lower_right": [
+   -120.4881614,
+   39.1824118
+  ],
+  "lower_left": [
+   -120.6914157,
+   39.1413185
+  ]
+ },
+ "merc_bounds": [
+  -13438667.229988974,
+  4741934.497227854,
+  -13412680.777242769,
+  4760294.032498532
+ ],
+ "versions": [
+  "default",
+  "frozen"
+ ],
+ "version_tags": {
+  "default": "held-out",
+  "frozen": "frozen-in-sample"
+ },
+ "hover_layout": {
+  "order": [
+   "severity_class",
+   "slope_deg",
+   "elevation_m",
+   "northness",
+   "dist_to_edge_m",
+   "baseline_ndvi"
+  ],
+  "byte_order": "little-endian",
+  "arrays": "one full-grid array per field, row-major over width x height, gzip-compressed",
+  "fields": {
+   "severity_class": {
+    "dtype": "<u1",
+    "no_value": 0,
+    "scale": 1
+   },
+   "slope_deg": {
+    "dtype": "<u1",
+    "no_value": 255,
+    "scale": 1
+   },
+   "elevation_m": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 1
+   },
+   "northness": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 10000
+   },
+   "dist_to_edge_m": {
+    "dtype": "<u2",
+    "no_value": 65535,
+    "scale": 1
+   },
+   "baseline_ndvi": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 10000
+   }
+  }
+ },
+ "colour_scale": {
+  "min": 0.0,
+  "max": 1.0,
+  "colours": [
+   "#fcffa4",
+   "#f4df53",
+   "#fcb418",
+   "#f98b0b",
+   "#eb6628",
+   "#d54a41",
+   "#b73557",
+   "#952667",
+   "#721a6e",
+   "#510e6c",
+   "#2b0b57"
+  ],
+  "positions": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   0.9,
+   1.0
+  ],
+  "source": "matplotlib 3.11.2 colormap 'inferno', read from 1.0 down to 0.15 in 10 equal steps, so risk 0 is its pale yellow and risk 1 a dark purple",
+  "interpolation": "linear in sRGB, channels rounded half up",
+  "not_assessed": "#c5c5c5",
+  "outside_perimeter": "transparent",
+  "legend": "higher = more likely slow; not probabilities for a single fire (model card, section 9)"
+ },
+ "severity_colours": {
+  "1": "#f6d444",
+  "2": "#ef6f21",
+  "3": "#af315b",
+  "4": "#59116d"
+ },
+ "files": {
+  "counter.json": 2117,
+  "disagreement.png": 41410,
+  "display_default.png": 240961,
+  "display_frozen.png": 241286,
+  "inputs.bin.gz": 629176,
+  "map.json": 7878,
+  "outline.geojson": 35759,
+  "points.geojson": 379721,
+  "rank_default.png": 84907,
+  "rank_frozen.png": 84899,
+  "reason.png": 5720,
+  "score_default.png": 83591,
+  "score_frozen.png": 83776,
+  "severity.png": 39869
+ },
+ "download_bytes": {
+  "on_choosing": 914055,
+  "frozen_version": 409961,
+  "on_first_hover": 629176
+ }
+}

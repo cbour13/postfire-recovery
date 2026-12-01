@@ -1,0 +1,245 @@
+{
+ "fire_name": "THOMAS",
+ "event_id": "CA3442911910020171205",
+ "sample": "training",
+ "in_sample_fire": true,
+ "default_prediction": "held-out",
+ "note": "new work added after the results; the held-out risk comes from the model validation's 30 fits, rebuilt with its own code and settings; the frozen model is not changed",
+ "made": "2026-11-28",
+ "width": 2207,
+ "height": 1434,
+ "pixel_size_m": 30,
+ "grid": "the MTBS 30 m grid, EPSG:5070 (NAD83 / Conus Albers); one image pixel is one model pixel",
+ "corners_wgs84": {
+  "upper_left": [
+   -119.7132111,
+   34.5794465
+  ],
+  "upper_right": [
+   -119.0069344,
+   34.7235015
+  ],
+  "lower_right": [
+   -118.8939503,
+   34.3499741
+  ],
+  "lower_left": [
+   -119.5970445,
+   34.2065499
+  ]
+ },
+ "coordinates_for_maplibre_image_source": [
+  [
+   -119.7132111,
+   34.5794465
+  ],
+  [
+   -119.0069344,
+   34.7235015
+  ],
+  [
+   -118.8939503,
+   34.3499741
+  ],
+  [
+   -119.5970445,
+   34.2065499
+  ]
+ ],
+ "bounds_wgs84": {
+  "west": -119.7132111,
+  "south": 34.2065499,
+  "east": -118.8939503,
+  "north": 34.7235015
+ },
+ "rotation": "the Albers grid is turned against north here: place every image by its four corners",
+ "files": [
+  {
+   "file": "thomas_CA3442911910020171205_held-out_risk.tif",
+   "kind": "risk GeoTIFF",
+   "prediction": "held-out",
+   "encoding": "float32 risk 0 to 1; -9999 where there is no prediction",
+   "prediction_text": "held-out: the mean of the model validation's five fits (one per repeat of the fold assignment) that left out this fire's cross-validation fold; each fit's label cutoffs were chosen on its own training fires, so none used this fire"
+  },
+  {
+   "file": "thomas_CA3442911910020171205_held-out_display.png",
+   "kind": "display PNG",
+   "prediction": "held-out",
+   "encoding": "RGBA: risk on the colour scale, not assessed grey, transparent outside the perimeter",
+   "prediction_text": "held-out: the mean of the model validation's five fits (one per repeat of the fold assignment) that left out this fire's cross-validation fold; each fit's label cutoffs were chosen on its own training fires, so none used this fire"
+  },
+  {
+   "file": "thomas_CA3442911910020171205_held-out_rank.png",
+   "kind": "rank PNG",
+   "prediction": "held-out",
+   "encoding": "grey = ceil(100 x share of predicted pixels with risk at or above this one), 1 to 100; 'top X%' is value <= X; alpha 0 where there is no prediction",
+   "prediction_text": "held-out: the mean of the model validation's five fits (one per repeat of the fold assignment) that left out this fire's cross-validation fold; each fit's label cutoffs were chosen on its own training fires, so none used this fire"
+  },
+  {
+   "file": "thomas_CA3442911910020171205_held-out_disagreement.png",
+   "kind": "disagreement PNG",
+   "prediction": "held-out",
+   "encoding": "grey = 128 + round_half_up(100 x d), d = how far the risk position lies outside the severity class's band (positive: model ranks it higher); 128 inside the band; alpha 0 where there is no prediction",
+   "prediction_text": "held-out: the mean of the model validation's five fits (one per repeat of the fold assignment) that left out this fire's cross-validation fold; each fit's label cutoffs were chosen on its own training fires, so none used this fire"
+  },
+  {
+   "file": "thomas_CA3442911910020171205_frozen-in-sample_risk.tif",
+   "kind": "risk GeoTIFF",
+   "prediction": "frozen-in-sample",
+   "encoding": "float32 risk 0 to 1; -9999 where there is no prediction",
+   "prediction_text": "frozen (in-sample): the frozen logistic, which was fitted on this fire's labeled points"
+  },
+  {
+   "file": "thomas_CA3442911910020171205_frozen-in-sample_display.png",
+   "kind": "display PNG",
+   "prediction": "frozen-in-sample",
+   "encoding": "RGBA: risk on the colour scale, not assessed grey, transparent outside the perimeter",
+   "prediction_text": "frozen (in-sample): the frozen logistic, which was fitted on this fire's labeled points"
+  },
+  {
+   "file": "thomas_CA3442911910020171205_frozen-in-sample_rank.png",
+   "kind": "rank PNG",
+   "prediction": "frozen-in-sample",
+   "encoding": "grey = ceil(100 x share of predicted pixels with risk at or above this one), 1 to 100; 'top X%' is value <= X; alpha 0 where there is no prediction",
+   "prediction_text": "frozen (in-sample): the frozen logistic, which was fitted on this fire's labeled points"
+  },
+  {
+   "file": "thomas_CA3442911910020171205_training_reason.tif",
+   "kind": "reason GeoTIFF",
+   "prediction": null,
+   "encoding": "uint8 reason code (README table); 255 outside the perimeter",
+   "prediction_text": null
+  },
+  {
+   "file": "thomas_CA3442911910020171205_training_severity.png",
+   "kind": "severity PNG",
+   "prediction": null,
+   "encoding": "RGBA: MTBS class 1 to 4 in the ramp's class-midpoint colours, every class 1 to 4 pixel inside the perimeter; transparent elsewhere",
+   "prediction_text": null
+  },
+  {
+   "file": "thomas_CA3442911910020171205_training_inputs.bin.gz",
+   "kind": "hover inputs",
+   "prediction": null,
+   "encoding": "gzip; see hover_layout",
+   "prediction_text": null
+  },
+  {
+   "file": "thomas_CA3442911910020171205_training_points.geojson",
+   "kind": "points GeoJSON",
+   "prediction": null,
+   "encoding": "WGS84, 6 decimals",
+   "prediction_text": null
+  },
+  {
+   "file": "thomas_CA3442911910020171205_training_map.json",
+   "kind": "map JSON",
+   "prediction": null,
+   "encoding": "this file"
+  }
+ ],
+ "colour_scale": {
+  "min": 0.0,
+  "max": 1.0,
+  "colours": [
+   "#fcffa4",
+   "#f4df53",
+   "#fcb418",
+   "#f98b0b",
+   "#eb6628",
+   "#d54a41",
+   "#b73557",
+   "#952667",
+   "#721a6e",
+   "#510e6c",
+   "#2b0b57"
+  ],
+  "positions": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   0.9,
+   1.0
+  ],
+  "source": "matplotlib 3.11.2 colormap 'inferno', read from 1.0 down to 0.15 in 10 equal steps, so risk 0 is its pale yellow and risk 1 a dark purple",
+  "interpolation": "linear in sRGB, channels rounded half up",
+  "not_assessed": "#c5c5c5",
+  "outside_perimeter": "transparent",
+  "legend": "higher = more likely slow; not probabilities for a single fire (model card, section 9)"
+ },
+ "severity_colours": {
+  "1": "#f6d444",
+  "2": "#ef6f21",
+  "3": "#af315b",
+  "4": "#59116d"
+ },
+ "hover_layout": {
+  "order": [
+   "severity_class",
+   "slope_deg",
+   "elevation_m",
+   "northness",
+   "dist_to_edge_m",
+   "baseline_ndvi"
+  ],
+  "byte_order": "little-endian",
+  "arrays": "one full-grid array per field, row-major over width x height, gzip-compressed",
+  "fields": {
+   "severity_class": {
+    "dtype": "<u1",
+    "no_value": 0,
+    "scale": 1
+   },
+   "slope_deg": {
+    "dtype": "<u1",
+    "no_value": 255,
+    "scale": 1
+   },
+   "elevation_m": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 1
+   },
+   "northness": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 10000
+   },
+   "dist_to_edge_m": {
+    "dtype": "<u2",
+    "no_value": 65535,
+    "scale": 1
+   },
+   "baseline_ndvi": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 10000
+   }
+  }
+ },
+ "counts": {
+  "perimeter_pixels": 1267805,
+  "predicted_pixels": 799934,
+  "not_assessed_pixels": 467871,
+  "by_reason": {
+   "predicted": 799934,
+   "baseline_nonpositive_nbr": 309581,
+   "low_nbr": 51595,
+   "developed_or_farm": 45355,
+   "baseline_incomplete": 34325,
+   "mtbs_class_5": 16859,
+   "prior_fire_area": 5731,
+   "no_mtbs_value": 2529,
+   "water": 931,
+   "mtbs_class_6": 815,
+   "low_ndvi": 150
+  },
+  "share_predicted": 0.6309598084878983
+ }
+}

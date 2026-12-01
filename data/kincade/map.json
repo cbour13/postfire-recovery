@@ -1,0 +1,224 @@
+{
+ "fire_name": "KINCADE",
+ "event_id": "CA3879612276720191023",
+ "sample": "external",
+ "in_sample_fire": false,
+ "default_prediction": "out-of-sample",
+ "note": "new work added after the results; nothing refitted",
+ "made": "2026-11-26",
+ "width": 611,
+ "height": 1064,
+ "pixel_size_m": 30,
+ "grid": "the MTBS 30 m grid, EPSG:5070 (NAD83 / Conus Albers); one image pixel is one model pixel",
+ "corners_wgs84": {
+  "upper_left": [
+   -122.9199166,
+   38.790857
+  ],
+  "upper_right": [
+   -122.7152589,
+   38.8363957
+  ],
+  "lower_right": [
+   -122.6126671,
+   38.5627502
+  ],
+  "lower_left": [
+   -122.816624,
+   38.5173824
+  ]
+ },
+ "coordinates_for_maplibre_image_source": [
+  [
+   -122.9199166,
+   38.790857
+  ],
+  [
+   -122.7152589,
+   38.8363957
+  ],
+  [
+   -122.6126671,
+   38.5627502
+  ],
+  [
+   -122.816624,
+   38.5173824
+  ]
+ ],
+ "bounds_wgs84": {
+  "west": -122.9199166,
+  "south": 38.5173824,
+  "east": -122.6126671,
+  "north": 38.8363957
+ },
+ "rotation": "the Albers grid is turned against north here: place every image by its four corners",
+ "files": [
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_risk.tif",
+   "kind": "risk GeoTIFF",
+   "prediction": "out-of-sample",
+   "encoding": "float32 risk 0 to 1; -9999 where there is no prediction",
+   "prediction_text": "out-of-sample: the frozen logistic on one of the 20 external test fires, never seen by the model"
+  },
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_display.png",
+   "kind": "display PNG",
+   "prediction": "out-of-sample",
+   "encoding": "RGBA: risk on the colour scale, not assessed grey, transparent outside the perimeter",
+   "prediction_text": "out-of-sample: the frozen logistic on one of the 20 external test fires, never seen by the model"
+  },
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_rank.png",
+   "kind": "rank PNG",
+   "prediction": "out-of-sample",
+   "encoding": "grey = ceil(100 x share of predicted pixels with risk at or above this one), 1 to 100; 'top X%' is value <= X; alpha 0 where there is no prediction",
+   "prediction_text": "out-of-sample: the frozen logistic on one of the 20 external test fires, never seen by the model"
+  },
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_disagreement.png",
+   "kind": "disagreement PNG",
+   "prediction": "out-of-sample",
+   "encoding": "grey = 128 + round_half_up(100 x d), d = how far the risk position lies outside the severity class's band (positive: model ranks it higher); 128 inside the band; alpha 0 where there is no prediction",
+   "prediction_text": "out-of-sample: the frozen logistic on one of the 20 external test fires, never seen by the model"
+  },
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_reason.tif",
+   "kind": "reason GeoTIFF",
+   "prediction": null,
+   "encoding": "uint8 reason code (README table); 255 outside the perimeter",
+   "prediction_text": null
+  },
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_severity.png",
+   "kind": "severity PNG",
+   "prediction": null,
+   "encoding": "RGBA: MTBS class 1 to 4 in the ramp's class-midpoint colours, every class 1 to 4 pixel inside the perimeter; transparent elsewhere",
+   "prediction_text": null
+  },
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_inputs.bin.gz",
+   "kind": "hover inputs",
+   "prediction": null,
+   "encoding": "gzip; see hover_layout",
+   "prediction_text": null
+  },
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_points.geojson",
+   "kind": "points GeoJSON",
+   "prediction": null,
+   "encoding": "WGS84, 6 decimals",
+   "prediction_text": null
+  },
+  {
+   "file": "kincade_CA3879612276720191023_out-of-sample_map.json",
+   "kind": "map JSON",
+   "prediction": null,
+   "encoding": "this file"
+  }
+ ],
+ "colour_scale": {
+  "min": 0.0,
+  "max": 1.0,
+  "colours": [
+   "#fcffa4",
+   "#f4df53",
+   "#fcb418",
+   "#f98b0b",
+   "#eb6628",
+   "#d54a41",
+   "#b73557",
+   "#952667",
+   "#721a6e",
+   "#510e6c",
+   "#2b0b57"
+  ],
+  "positions": [
+   0.0,
+   0.1,
+   0.2,
+   0.3,
+   0.4,
+   0.5,
+   0.6,
+   0.7,
+   0.8,
+   0.9,
+   1.0
+  ],
+  "source": "matplotlib 3.11.2 colormap 'inferno', read from 1.0 down to 0.15 in 10 equal steps, so risk 0 is its pale yellow and risk 1 a dark purple",
+  "interpolation": "linear in sRGB, channels rounded half up",
+  "not_assessed": "#c5c5c5",
+  "outside_perimeter": "transparent",
+  "legend": "higher = more likely slow; not probabilities for a single fire (model card, section 9)"
+ },
+ "severity_colours": {
+  "1": "#f6d444",
+  "2": "#ef6f21",
+  "3": "#af315b",
+  "4": "#59116d"
+ },
+ "hover_layout": {
+  "order": [
+   "severity_class",
+   "slope_deg",
+   "elevation_m",
+   "northness",
+   "dist_to_edge_m",
+   "baseline_ndvi"
+  ],
+  "byte_order": "little-endian",
+  "arrays": "one full-grid array per field, row-major over width x height, gzip-compressed",
+  "fields": {
+   "severity_class": {
+    "dtype": "<u1",
+    "no_value": 0,
+    "scale": 1
+   },
+   "slope_deg": {
+    "dtype": "<u1",
+    "no_value": 255,
+    "scale": 1
+   },
+   "elevation_m": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 1
+   },
+   "northness": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 10000
+   },
+   "dist_to_edge_m": {
+    "dtype": "<u2",
+    "no_value": 65535,
+    "scale": 1
+   },
+   "baseline_ndvi": {
+    "dtype": "<i2",
+    "no_value": -32768,
+    "scale": 10000
+   }
+  }
+ },
+ "counts": {
+  "perimeter_pixels": 349792,
+  "predicted_pixels": 258288,
+  "not_assessed_pixels": 91504,
+  "by_reason": {
+   "predicted": 258288,
+   "prior_fire_area": 44038,
+   "low_nbr": 17934,
+   "developed_or_farm": 14945,
+   "mtbs_class_5": 10180,
+   "baseline_nonpositive_nbr": 2327,
+   "no_mtbs_value": 1065,
+   "water": 850,
+   "low_ndvi": 159,
+   "outside_sampling_area_other": 3,
+   "baseline_nonpositive_ndvi": 3
+  },
+  "share_predicted": 0.7384045375537462
+ }
+}
