@@ -96,7 +96,7 @@ Step 3 also needs the archived first run (`data/archive_v1/` and `data/results/`
 
 ## How AI tools were used
 
-Developed with Claude Code as a coding assistant; the research design, decisions and review were mine. Used Claude to speed up work process acting as a director, editor, and supervisor. 
+Developed with Claude Code; the research design, decisions and review were mine. Used Claude to speed up work process acting as a director, editor, and supervisor. 
 
 ## Data sources
 
