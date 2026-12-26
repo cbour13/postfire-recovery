@@ -2,7 +2,7 @@
 
 How burned land in 36 large California wildfires recovered on its own, measured from Landsat imagery of 1995 to 2026 against unburned land nearby, with a model that flags land unlikely to recover without help, tested once on 20 new fires drawn at random.
 
-**[Open the live map](https://cbour13.github.io/postfire-recovery/)**: the model's risk maps, one fire at a time.
+**[Open the live map](https://cbour13.github.io/postfire-recovery/)**: the model's risk maps, one fire at a time. **[Open the Tableau dashboard](https://public.tableau.com/views/Post-FireRecoveryinCaliforniaWildfires20022020/Shareofslow-recoveringlandfoundateachfieldbudget)**: recovery by severity, and the model compared with severity.
 
 ![Weighted median NBR recovery index by year since fire for each MTBS severity class, in forest fires and in shrubland fires](docs/figures/day4_curves_by_severity.png)
 
