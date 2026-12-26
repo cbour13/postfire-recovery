@@ -6,6 +6,11 @@
 <title>Risk maps</title>
 <link rel="stylesheet" href="vendor/maplibre-gl-6.18.0/maplibre-gl.css">
 <link rel="stylesheet" href="style.css">
+<script>
+  // The map needs WebGL2. Without it, style.css hides the page's layout and shows the message below.
+  // Kept here, in old-style JavaScript, so that it also runs in browsers that can't read app.mjs.
+  if (!document.createElement("canvas").getContext("webgl2")) document.documentElement.className = "no-webgl2";
+</script>
 <script type="module" src="js/app.mjs"></script>
 </head>
 <body>
@@ -15,6 +20,8 @@
   <p class="sub" data-t="subtitle"></p>
   <p class="after" data-t="added_after_results"></p>
 </header>
+
+<p id="no-webgl2">This map can't be shown: it needs WebGL2, which this browser doesn't support or has turned off. Try an up-to-date version of Chrome, Edge, Firefox or Safari, or <a href="https://github.com/cbour13/postfire-recovery">see the project on GitHub</a>.</p>
 
 <main class="layout">
   <section class="map-area" aria-label="Map">
