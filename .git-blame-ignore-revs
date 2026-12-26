@@ -1,0 +1,16 @@
+# Commits that only renamed files or reworded comments and documentation
+# (the wording cleanup and its follow-up). None of them changes what code computes.
+# To use it with git blame locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Files renamed by content (12 figures, 2 scripts, 40 test files, 4 test functions); references updated to the new names
+1d2cb3885bec6370d133139c5422335c1ad0fee9
+# Demo page text, its README and its code comments reworded
+d76574a504712bfa7e067588e0fc33646dc28472
+# Four comments corrected to match the code
+f5dbbd1f406a013e22dc65d574a5ce5052c7a3e4
+# Deviations log: record entry of the final editing pass
+48620eb30520849ed8ea2aa319407f7c94079c7d
+# Two docstrings reworded (Conley kernel, recovery curves)
+f8a25b37ebe418e8f87a52f44c7150795754d5b5
+# Deviations log: record entry updated for the result-file labels
+3cb6a8d35315bcfbf0d57f50b4cde3a0a2c5bcc7
