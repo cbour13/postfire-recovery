@@ -93,3 +93,8 @@ summary { cursor: pointer; font-weight: 600; }
   .legend { max-width: 62vw; font-size: .74rem; bottom: 1.7rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+/* ---- shown instead of the map when the browser has no WebGL2 (the check is in index.html) */
+#no-webgl2 { display: none; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; }
+.no-webgl2 #no-webgl2 { display: block; }
+.no-webgl2 .layout, .no-webgl2 .skip { display: none; }

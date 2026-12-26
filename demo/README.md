@@ -67,7 +67,7 @@ The build recomputes it and records it in `demo/manifest.json` under `fold_label
 - The frozen version's files load when that version is chosen.
 - `demo/data/fires.json` lists each fire's sizes for each of these moments.
 
-**Text.** Every sentence on the page is in `demo/text.json`.
+**Text.** Every sentence on the page is in `demo/text.json`, except the message for browsers without WebGL2. That one is in `demo/index.html`, so that it shows even when the page's scripts can't run.
 
 ## Third-party sources
 
