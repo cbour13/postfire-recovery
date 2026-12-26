@@ -324,7 +324,6 @@ for number, batch in enumerate(batches, 1):
 
 # MAGIC %md
 # MAGIC ## 6. All finished fires together
-# MAGIC Paste the output of this cell and of the batch cell back.
 
 # COMMAND ----------
 

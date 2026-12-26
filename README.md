@@ -2,6 +2,8 @@
 
 How burned land in 36 large California wildfires recovered on its own, measured from Landsat imagery of 1995 to 2026 against unburned land nearby, with a model that flags land unlikely to recover without help, tested once on 20 new fires drawn at random.
 
+**[Open the live map](https://cbour13.github.io/postfire-recovery/)**: the model's risk maps, one fire at a time.
+
 ![Weighted median NBR recovery index by year since fire for each MTBS severity class, in forest fires and in shrubland fires](docs/figures/day4_curves_by_severity.png)
 
 *Weighted median recovery index by year since fire, by MTBS severity class (1 unburned to low, 4 high); dashed lines are the median bars. Years 1 to 6 use all 36 fires, years 10 to 16 the 18 older fires only.*
@@ -10,7 +12,7 @@ How burned land in 36 large California wildfires recovered on its own, measured 
 
 - **High severity lowers the year-3 recovery index.** High-severity points sit 0.61 lower on the recovery index at year 3 than points in the lowest class (unburned to low) in the same fire. This replicated on 20 new fires (−0.612), though it is partly built in, since severity classes come from the same index.
 - Who looks recovered depends on how recovery is measured. The pre-registered gap between forest and shrubland is largely a property of the ratio index (exploratory, and not reproduced on the 20 test fires). Shrubland's low pre-fire NBR amplifies noise and lowers its bar: the shortfall its bar allows is 3.7 times forest's in index units, but only 1.3 times in raw NBR.
-- A model adds a modest gain over severity alone.At a 20% field budget it finds 6.1 percentage points more recall in validation (Holm p = 0.021), and the pre-set reading held on the external test (+0.064). The gain sits in shrubland, and the typical fire's lead is small (median +0.020).
+- A model adds a modest gain over severity alone. At a 20% field budget it finds 6.1 percentage points more recall in validation (Holm p = 0.021), and the pre-set reading held on the external test (+0.064). The gain sits in shrubland, and the typical fire's lead is small (median +0.020).
 - Shrubland recovery tracks rainfall; forest's doesn't. Each 10 points of normal rain went with a 0.017 faster yearly rise in shrubland's recovery index, and almost none in forest. This is exploratory, and part of it is short-lived greening that fades the following year.
 
 Full results, caveats and limits: [docs/findings.md](docs/findings.md). The model: [docs/model_card.md](docs/model_card.md).
@@ -40,11 +42,14 @@ Full results, caveats and limits: [docs/findings.md](docs/findings.md). The mode
 | `model/` | The slow-recovery model: labels, folds, fits, checks |
 | `external_test/` | The external test's rules and evaluation |
 | `calibration/` | Sensor calibration lines and frozen files |
+| `databricks_port/` | One pipeline step, the summer medians, rebuilt in PySpark on Databricks |
 | `docs/` | Findings, model card, hypotheses, deviations, limits, references |
 | `tests/` | The test suite |
 | `env/` | Pinned Python and R environments |
 
-`data/` is not in the repository (about 15 GB). See [Reproducing it](#reproducing-it).
+The Databricks port gives the same medians as the pipeline's DuckDB query for all 36 fires: 4,263,652 rows, none missing on either side, and no value more than 1.2e-16 apart ([measured results](databricks_port/README.md#measured-results)).
+
+`data/` is not in the repository (about 15 GB). See [Reproducing](#reproducing).
 
 ## Reproducing
 
@@ -96,7 +101,7 @@ Step 3 also needs the archived first run (`data/archive_v1/` and `data/results/`
 
 ## How AI tools were used
 
-Developed with Claude Code; the research design, decisions and review were mine. Used Claude to speed up work process acting as a director, editor, and supervisor. 
+I developed this project with Claude Code to speed up the work, acting as director, editor and supervisor; the research design, decisions and review were mine.
 
 ## Data sources
 

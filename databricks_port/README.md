@@ -32,6 +32,21 @@ The limit was set at 1e-9 before the first run. Differences this small are float
 
 The 18 out-of-range rows are all NDVI values from Landsat 7 in summer 2023, in one fire (Honeydew, 2003). They come from readings with negative red or near-infrared reflectance. They are reported, not clipped.
 
+## Run output
+
+The end of the notebook's last cell, after the final batch:
+
+```
+PASS  one result per finished fire: 36 results, 36 fires
+PASS  input rows, all finished fires: 29,626,555 here, 29,626,555 locally
+PASS  one row per point, summer and satellite, all finished fires: 4,263,652 rows, 4,263,652 distinct keys, 4,263,652 when checked
+largest difference from DuckDB: red 1.1102230246251565e-16, nir 5.551115123125783e-17, swir2 2.7755575615628914e-17, nbr 1.1102230246251565e-16, ndvi 1.1102230246251565e-16
+rows out of range: 18
+time in 6 batches: 34.9 s saving, 39.1 s checking
+
+Spark 4.2.0 | 36 of 36 fires finished
+```
+
 ## The calculation
 
 - A reading is clear when NIR and SWIR2 are both zero or more. The band medians, the NBR median and the clear count use only clear readings. The NDVI median uses every reading.
